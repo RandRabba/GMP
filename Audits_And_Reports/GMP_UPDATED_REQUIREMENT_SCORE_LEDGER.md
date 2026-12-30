@@ -2,7 +2,9 @@
 
 30 December 2026, after the local score improvement task. All evidence uses synthetic data.
 
-**Update after the Arabic names and the food preferences screen, 30 December 2026: R17 changes from 30% to 60% (+0.6 points). R41 stays at 30% in the declared score until its screen is merged in DMS, as R30 did; its conservative rating changes from 0% to 30% (+0.3 points).** No other score, no weight and no rule changed. No catalogue is released, and DMS does not contain the screen. The reasons and the evidence are in section 6.
+**Update after the merge of the food preferences screen in DMS, 30 December 2026: R41 changes from 30% to 60% in both scores (+0.3 points each).** The screen is in DMS commit `b7ad1d5`, and GMP was tested against that commit on one computer. No other score, no weight and no rule changed. It is not 100%: no catalogue is released, and the function is off. **CI against `b7ad1d5` has not run yet.** The evidence is in section 6.
+
+**Update after the Arabic names and the food preferences screen, 30 December 2026: R17 changes from 30% to 60% (+0.6 points). R41 stays at 30% in the declared score until its screen is merged in DMS, as R30 did; its conservative rating changes from 0% to 30% (+0.3 points).** No other score, no weight and no rule changed. No catalogue was released, and DMS did not contain the screen at that time. The reasons and the evidence are in section 6.
 
 **Update after the merge of the app change in DMS, 30 December 2026: R30 changes from 30% to 100% (+0.35 points).** Proven: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. The evidence is in section 5. **CI for this change is green:** [GitHub Actions run 52808451275](https://github.com/RandRabba/GMP/actions/runs/52808451275) (CI run 6), commit `b48808d`: all 9 jobs, including the patient app job with this test, in 4m 27s. A physical phone and a hosted server were not tested.
 
@@ -14,13 +16,15 @@
 
 | | Points of 94.5 | Percent |
 |---|---|---|
-| **Declared, now** | **71.50** | **75.7%** |
-| **Conservative, now** | **69.20** | **73.2%** |
-| Missing to 75% (declared) | 0: 0.625 above it | |
-| Missing to 75% (conservative) | 1.675 | |
-| Missing to 80% (declared) | 4.10 | |
-| Requirements with passing tests (60% or more, declared) | 74.5 | 78.8% (35 of 45) |
+| **Declared, now** | **71.80** | **76.0%** |
+| **Conservative, now** | **69.50** | **73.5%** |
+| Missing to 75% (declared) | 0: 0.925 above it | |
+| Missing to 75% (conservative) | 1.375 | |
+| Missing to 80% (declared) | 3.80 | |
+| Requirements with passing tests (60% or more, declared) | 75.5 | 79.9% (36 of 45) |
 | Integration verified (100%, declared; unchanged) | 53.5 | 56.6% (26 of 45) |
+| History: declared, after the update of R17 and before the merge of the R41 screen | 71.50 | 75.7% |
+| History: conservative, at the same time | 69.20 | 73.2% |
 | History: declared, after the R30 evidence and before the update of R17 and R41 | 70.90 | 75.0% |
 | History: conservative, at the same time | 68.30 | 72.3% |
 | History: declared, after the R31 evidence and before the R30 evidence | 70.55 | 74.7% |
@@ -32,7 +36,7 @@
 
 - **Rubric (unchanged):** 100% proven on this computer across the real components, 60% built and locally verified, 30% an essential part is missing, 0% absent.
 - **Weights:** critical 3, high 2, medium 1, low 0.5.
-- **The conservative score is lower in four rows:** R11, R32, R34 and R40. The reasons are in `GMP_INDEPENDENT_VERIFICATION_REPORT.md`, section 2. R41 is now 30% in both scores (section 6 below).
+- **The conservative score is lower in four rows:** R11, R32, R34 and R40. The reasons are in `GMP_INDEPENDENT_VERIFICATION_REPORT.md`, section 2. R41 is now 60% in both scores (section 6 below).
 
 ## 1. All 45 requirements
 
@@ -80,7 +84,7 @@ The five status columns are separate on purpose. **"Invented values only"** mean
 | R38 | End-to-end with real services | 2 | 30% | 0.6 | 30% | Partly | Partly | Local only | Not needed | No |
 | R39 | Keep the patient's own meals | 2 | 100% | 2 | 100% | Yes | Yes | Yes | Not needed | No |
 | R40 | Substitute an unsafe or unsuitable ingredient | 2 | 60% | 1.2 | 30% | Yes | Yes | Invented values only | Not given | No |
-| R41 | Food preferences | 1 | 30% | 0.3 | 30% | Partly; the screen is not in DMS | Yes | Synthetic release, in a copy of the app | Project lead (D8) | No |
+| R41 | Food preferences | 1 | 60% | 0.6 | 60% | Yes; off by default | Yes | Synthetic release, merged app | Project lead (D8) | No |
 | R42 | Meal slots per patient | 1 | 100% | 1 | 100% | Yes | Yes | Yes | Not needed | No |
 | R43 | Visible only after validation | 3 | 100% | 3 | 100% | Yes | Yes | Yes | Not needed | No |
 | R44 | Real food references only | 1 | 100% | 1 | 100% | Yes | Yes | Yes | Not needed | No |
@@ -111,7 +115,7 @@ R37 left this list on 30 December 2026: its evidence, "All jobs green", now exis
 | R40 | Substitute an unsafe or unsuitable ingredient | 0.8 | Decision U-1 to U-4; approved rules | No | Clinical, project lead | The existing tests, with an approved rule |
 | R09 | Use medications | 0.7 | A medication rule (D6); a way to state "none" | No | Clinical, DMS | Both cases across both backends |
 | R18 | Bahrain Food Composition Database | 0.7 | The licence and the data | No | Licence | A plan with foods of the real database |
-| R41 | Food preferences | 0.7 | The merge of the screen in DMS (R41 may then become 60%, +0.3); a released catalogue | No | DMS, the release decisions | The live test against a DMS that contains the screen |
+| R41 | Food preferences | 0.4 | A released catalogue, and the function switched on. The screen is merged in DMS | No | The release decisions | A patient's choices order a plan made from the released catalogue |
 | R05 | Meal variety | 0.4 | 2 approved variety values | No | Clinical, project lead | The same test with the approved values |
 
 ## 3. Code and tests per requirement
@@ -158,7 +162,7 @@ R37 left this list on 30 December 2026: its evidence, "All jobs green", now exis
 | R38 | `Backend/integration/run_dms_integration.py`<br>`Backend/integration/staging_check.py` | `Backend/tests/test_gmp_dms_integration.py` test_s01_complete_patient_bundle_crosses_the_real_connection_and_production_still_refuses<br>`Backend/tests/test_gmp_cross_backend_scenarios.py`<br>Local only |
 | R39 | `ML/dms_ml/meal_plan/preservation.py` preserve_meal<br>`ML/dms_ml/meal_plan/preservation.py` preservation_options | `ML/tests/test_meal_plan.py` test_a_suitable_confirmed_meal_is_kept_exactly<br>`ML/tests/test_meal_plan.py` test_portion_adjustment_is_preferred_over_substitution<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_a1_a_confirmed_meal_travels_from_the_photo_to_the_stored_plan, test_a3_a_corrected_meal_replaces_the_earlier_version_and_a_change_is_recorded |
 | R40 | `ML/dms_ml/meal_plan/templates.py` SubstitutionRule<br>`ML/dms_ml/meal_plan/preservation.py` preserve_meal<br>`ML/dms_ml/meal_plan/release.py` build_release | `ML/tests/test_meal_plan.py` test_one_substitution_is_used_when_no_portion_change_fits<br>`ML/tests/test_meal_plan_generation.py` test_unapproved_substitutions_are_never_used<br>`ML/tests/test_release.py` test_no_substitution_rule_can_be_released_while_no_reviewer_is_registered, test_a_wrong_substitution_rule_refuses_the_release<br>`ML/tests/test_unsuitable_food_exchange.py` test_the_one_food_with_the_patients_allergen_is_exchanged_and_the_plan_is_validated, test_no_plan_ever_contains_the_allergen_whatever_the_rules_say<br>`ML/tests/test_preservation_oracle.py` test_the_engine_and_the_separate_calculation_decide_the_same<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_a8_an_ingredient_is_replaced_only_under_an_approved_rule, test_a9_a_food_with_the_patients_allergen_is_exchanged_only_under_a_rule_for_that_case. Synthetic rules |
-| R41 | `Patient_App/lib/gmp_food_preferences.dart`, `gmp_food_preferences_screen.dart`<br>`Backend/app/gmp/meal_plans/preferences.py` apply<br>`ML/dms_ml/meal_plan/builder.py` build_days_with_preferences | `ML/tests/test_food_preferences.py` test_a_liking_never_admits_a_food_the_patient_must_not_eat, test_a_dislike_never_costs_the_patient_one_of_their_own_meals<br>`Backend/tests/test_gmp_food_preferences.py` test_off_by_default_nothing_is_offered_stored_or_used<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_a10_food_preferences_kept_by_gmp_order_the_meals_and_never_beat_the_allergy<br>`Patient_App/test/gmp_food_preferences_test.dart`<br>`Backend/integration/gmp_food_preferences_live_test.dart`. Off by default; the screen is not in DMS yet |
+| R41 | `Patient_App/lib/gmp_food_preferences.dart`, `gmp_food_preferences_screen.dart`<br>`Backend/app/gmp/meal_plans/preferences.py` apply<br>`ML/dms_ml/meal_plan/builder.py` build_days_with_preferences | `ML/tests/test_food_preferences.py` test_a_liking_never_admits_a_food_the_patient_must_not_eat, test_a_dislike_never_costs_the_patient_one_of_their_own_meals<br>`Backend/tests/test_gmp_food_preferences.py` test_off_by_default_nothing_is_offered_stored_or_used<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_a10_food_preferences_kept_by_gmp_order_the_meals_and_never_beat_the_allergy<br>`Patient_App/test/gmp_food_preferences_test.dart`<br>`Backend/integration/gmp_food_preferences_live_test.dart`. Off by default; the screen is in DMS since `b7ad1d5` |
 | R42 | `ML/dms_ml/meal_plan/assessment.py` slot_configuration_for<br>`ML/dms_ml/meal_plan/contracts.py` SlotConfiguration | `ML/tests/test_meal_plan.py` test_slot_configuration_rules<br>`ML/tests/test_meal_plan_generation.py` test_the_request_slots_come_from_the_patients_own_targets<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_b1_a_snack_slot_is_planned_within_its_targets_and_read_back, test_b6_four_snacks_a_day_and_several_confirmed_snacks |
 | R43 | `Backend/app/gmp/meal_plans/orchestrator.py` _generate<br>`Backend/app/gmp/meal_plans/plan_store.py` visible_plan | `Backend/tests/test_gmp_meal_plans.py` test_failed_independent_validation_is_never_visible<br>`Backend/tests/test_gmp_meal_plans_firestore.py` test_staged_plan_is_invisible_until_the_state_commit<br>`Backend/tests/test_gmp_storage_failures.py` test_a_change_survives_the_failure_of_any_storage_operation<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_f3_a_storage_failure_leaves_the_current_plan_and_the_retry_creates_one_plan |
 | R44 | `ML/dms_ml/meal_plan/contracts.py` _food_ref | `ML/tests/test_meal_plan.py` test_food_refs_reject_ing_ids_and_unknown_namespaces<br>`ML/tests/test_meal_plan_architecture.py` test_no_synthetic_ing_identifiers_in_the_library<br>All 25 foods in every stored full-chain plan are usda_fdc references |
@@ -233,19 +237,21 @@ Reported by the project owner from the terminal on 30 December 2026. Synthetic d
 
 ## 6. Evidence for R17 and R41: Arabic names and food preferences
 
-Run on 30 December 2026 on one computer, with synthetic patients and a release with synthetic settings. The app is a temporary copy of DMS commit `9140bfb` with GMP's files on top. **CI has not run on this change yet.**
+Run on 30 December 2026 on one computer, with synthetic patients and a release with synthetic settings. The first tests used a temporary copy of DMS commit `9140bfb` with GMP's files on top; the tests after the merge used DMS commit `b7ad1d5`. **[GitHub Actions run 52837700141](https://github.com/RandRabba/GMP/actions/runs/52837700141) (CI run 10), commit `0dd8111`: all 9 jobs green in 5m 15s, still against DMS `9140bfb`.** **CI against `b7ad1d5` has not run yet.**
 
 | Requirement | Before | Now | Why it is higher | Why it is not 100% |
 |---|---|---|---|---|
 | R17 | 30% | 60% | The missing part was the real names. All 39 foods and 19 meals now have one, supplied and reviewed by the project lead (D5-2) | No catalogue is released, so no patient can receive the names. Local dishes stay open |
-| R41 | 30% (conservative 0%) | 30% (both) | Declared: not higher. Conservative: D8 is now (a), and the screen is built and tested with live local servers | DMS does not contain the screen, no catalogue is released, and the function is off |
+| R41 | 30% (conservative 0%) | 60% (both) | D8 is (a), the screen is built and tested with live local servers, and it is merged in DMS | No catalogue is released, and the function is off |
 
-**R41 follows the precedent of R30.** R30 stayed at 30% in the declared score until its app change was merged in DMS. The same applies here: for the app that DMS has today, the screen is missing. The declared rating therefore stays at 30%. The conservative rating is also 30%; it was 0%, because D8 was open and no screen existed. **After the merge in DMS, R41 may become 60%, and the declared total 71.80 (76.0%).**
+**R41 followed the precedent of R30.** R30 stayed at 30% until its app change was merged in DMS, and so did R41: the merge was the missing part. It is done, so the declared rating is 60%, "built and locally verified". **The conservative rating is also 60%, by the standard used for R17.** Both have the same open point: no catalogue is released, so no patient can use the function yet. R17 is rated 60% in the conservative score with that point open, so a lower rating for R41 would use a second standard. That the function is off adds no missing part: it is a finished setting, and it stays off because no catalogue is released. The conservative rating was 0% while D8 was open and no screen existed, and 30% until the merge.
 
 | Total | Calculation | Points of 94.5 | Percent |
 |---|---|---|---|
-| Declared | 70.90 + 2 x (0.6 - 0.3) = 70.90 + 0.60 | 71.50 | 75.7% |
-| Conservative | 68.30 + 2 x (0.6 - 0.3) + 1 x (0.3 - 0) = 68.30 + 0.60 + 0.30 | 69.20 | 73.2% |
+| Declared | 70.90 + 2 x (0.6 - 0.3) + 1 x (0.6 - 0.3) = 70.90 + 0.60 + 0.30 | 71.80 | 76.0% |
+| Conservative | 68.30 + 2 x (0.6 - 0.3) + 1 x (0.6 - 0) = 68.30 + 0.60 + 0.60 | 69.50 | 73.5% |
+
+**Before the merge** (DMS `9140bfb` with GMP's files on top):
 
 | Test run | Passed | Failed | Skipped |
 |---|---|---|---|
@@ -269,4 +275,16 @@ Run on 30 December 2026 on one computer, with synthetic patients and a release w
 | A failed save loses the choices | `Patient_App/test/gmp_food_preferences_test.dart` |
 | The entry is shown while the function is off | The same |
 
-- **Not proven:** the screen in the DMS repository, a physical phone or virtual device, a hosted server, real sign-in, and a released catalogue.
+**After the merge** (30 December 2026; a new temporary export of DMS `b7ad1d5`):
+
+| Item | Result |
+|---|---|
+| Merge in DMS | Pull request 2, `main` is now `b7ad1d5`. It differs from `9140bfb` only in the 4 GMP files of `patient_interface` |
+| Comparison (`check_integration.py`) | All 19 GMP app files are identical in DMS. The list of exceptions is empty |
+| Dart analyzer | No issues |
+| Patient app: widget tests | 111 passed, 0 failed, 0 skipped |
+| Patient app: with live local servers, including the 5 food preferences tests | 29 passed, 0 failed, 0 skipped |
+| Cross-backend, SQLite | 76 passed, 0 failed, 0 skipped |
+| Full DMS app suite, reported by the project owner | 631 passed, 4 skipped, 0 failed: 553 in the full run, and 78 layout tests with a temporary `firebase_options.dart` that was deleted |
+
+- **Not proven:** CI against `b7ad1d5`, a physical phone or virtual device, a hosted server, real sign-in, and a released catalogue.

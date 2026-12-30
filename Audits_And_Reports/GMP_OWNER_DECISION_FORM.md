@@ -48,7 +48,7 @@ For the project lead, the doctor and the nutrition specialist. **Only D8 and the
 | D11 | Who chooses the length of a plan? | (a) the patient (b) GMP recommends, by a written rule | PL, DR | | | | |
 | D12 | May breakfast, lunch or dinner be left out for a patient? | (a) no (b) yes; DMS must change | DR or NS, PL | | | | |
 
-For D8: GMP stores liked and disliked foods and orders the meals by them; an allergy always comes first. The screen exists in `Patient_App/` and still has to be merged into the DMS app. The function stays switched off until then (`Backend/DEPLOYMENT.md`, section 2).
+For D8: GMP stores liked and disliked foods and orders the meals by them; an allergy always comes first. The screen is merged into the DMS app (`b7ad1d5`). The function stays switched off until a food catalogue is released (`Backend/DEPLOYMENT.md`, section 2).
 
 ## 3. The 21 blank release values
 

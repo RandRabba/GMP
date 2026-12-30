@@ -50,9 +50,9 @@ Open decisions (the rest of D3–D12) and every remaining blocker are listed in 
 
 | Measure | Value |
 |---|---|
-| Verified engineering completion | 75.7% |
-| Conservative result (stricter rating of backup, monitoring, nutrition targets and ingredient exchange) | 73.2% |
-| Requirements with passing tests | 78.8% |
+| Verified engineering completion | 76.0% |
+| Conservative result (stricter rating of backup, monitoring, nutrition targets and ingredient exchange) | 73.5% |
+| Requirements with passing tests | 79.9% |
 | Integration verified (synthetic data; locally, R37 on GitHub Actions, R31 on a Firestore test project) | 56.6% |
 | Deployment verified | 0% |
 
@@ -63,7 +63,7 @@ Open decisions (the rest of D3–D12) and every remaining blocker are listed in 
 
 **"Too many requests" in the app (R30):** proven: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data ([record](Audits_And_Reports/GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md), section 5). **CI for this change is green:** [GitHub Actions run 52808451275](https://github.com/RandRabba/GMP/actions/runs/52808451275) (CI run 6), commit `b48808d`: all 9 jobs, including the patient app job with this test, in 4m 27s. A physical phone and a hosted server were not tested.
 
-**Arabic names (R17) and food preferences (R41):** built and tested on one computer, with synthetic patients and a synthetic release ([record](Audits_And_Reports/GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md), section 6). All 39 foods and 19 meals have an Arabic name. **No catalogue is released, the DMS app does not contain the preferences screen yet, the function is switched off, and CI has not run on this change.** R17 is rated 60%. R41 stays at 30% until the screen is merged in DMS.
+**Arabic names (R17) and food preferences (R41):** built and tested on one computer, with synthetic patients and a synthetic release ([record](Audits_And_Reports/GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md), section 6). All 39 foods and 19 meals have an Arabic name. The preferences screen is merged in DMS (`b7ad1d5`), and GMP is tested against that commit on one computer. Both are rated 60%. [GitHub Actions run 52837700141](https://github.com/RandRabba/GMP/actions/runs/52837700141) (CI run 10), commit `0dd8111`: all 9 jobs green in 5m 15s, still against DMS `9140bfb`. **CI against `b7ad1d5` has not run yet, no catalogue is released, and the function is switched off.**
 
 Start with the [executive summary](Audits_And_Reports/SUBMISSION_2026-12-29/GMP_EXECUTIVE_SUMMARY.md). Older documents contain
 other percentages (60.9% over 38 requirements, 47.2% with a formula that includes clinical approval); they are history.

@@ -71,9 +71,6 @@ def test_after_the_merge_the_list_must_be_emptied(check):
     assert ok and "all 3 GMP files match the app" in text and "NOT IN DMS" not in text
 
 
-def test_the_real_list_names_the_food_preferences_and_nothing_else():
+def test_the_real_list_is_empty_so_every_gmp_file_must_be_identical_in_dms():
     listed = json.loads((FOLDER / "not_in_dms_yet.json").read_text(encoding="utf-8"))
-    assert listed["new"] == ["lib/gmp_food_preferences.dart", "lib/gmp_food_preferences_screen.dart",
-                             "test/gmp_food_preferences_test.dart"]
-    assert list(listed["changed"]) == ["lib/gmp_meal_plan_screen.dart"]
-    assert all((FOLDER / name).is_file() for name in [*listed["new"], *listed["changed"]])
+    assert listed["new"] == [] and listed["changed"] == {}
