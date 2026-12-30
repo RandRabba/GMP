@@ -14,9 +14,9 @@
 | 4 | **Done:** Arabic names (R17); decisions D5-2 (names) and D8 | 0.6, counted | 75.7% | Ledger, section 6 |
 | 5 | **Done:** food preferences screen (R41) merged in DMS as `b7ad1d5` and tested. CI against this commit has not run yet: push the change and check that all 9 jobs are green | 0.3, counted | 76.0% | Ledger, section 6 |
 | 6 | Get D3 decided by the doctor and record it | 1.2 | 77.2% | Section 3 |
-| 7 | Choose a host and region for a test version | 2.0 | 79.4% | Section 5 |
-| 8 | Run one synthetic patient on a real phone | 1.4 | 80.8% | Section 6 |
-| 9 | Get the 2 variety values or the 6 portion values approved | 0.4 or 0.8 | 81.3% or more | `GMP_OWNER_DECISION_FORM.md` |
+| 7 | Do the hosted test on Render by hand: `GMP_RENDER_TEST_GUIDE.md`. Without a clinical release R33 can reach 60% (rule in the ledger, section 7) | 1.2 | 78.5% | Section 5 |
+| 8 | Run one synthetic patient on a real phone | 1.4 | 80.0% | Section 6 |
+| 9 | Get the 2 variety values or the 6 portion values approved | 0.4 or 0.8 | 80.4% or more | `GMP_OWNER_DECISION_FORM.md` |
 
 - **Points are earned by the evidence, not by the action.** For example, a red CI run earns nothing.
 - **If D3 is answered with (b)**, DMS must build it first.

@@ -1,0 +1,7 @@
+{
+  "firestore": {
+    "rules": "firestore.gmp-test.rules",
+    "indexes": "firestore.indexes.render-test.json",
+    "predeploy": "node integration/refuse_production_project.js gmp-verification-test"
+  }
+}

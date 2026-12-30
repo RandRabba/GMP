@@ -37,13 +37,13 @@
 | 4. Arabic names (R17) | 0.6, counted | **71.50 (75.7%)** | **Done**; CI is green (run 52837700141, commit `0dd8111`) |
 | 5. Food preferences screen merged in DMS (R41) | 0.3, counted | **71.80 (76.0%)** | **Done** as `b7ad1d5`, tested on this computer; CI against this commit has not run yet |
 | 6. Decision D3 (R23) | 1.2 | 73.00 (77.2%) | Answers (a) "yes" and (c) "no" implemented and integration tested; (b) needs a change in DMS; not approved |
-| 7. Hosting for a test version (R33) | 2 | 75.00 (79.4%) | Container image built and started by CI, check prepared; never hosted |
-| 8. One synthetic patient on a real phone (R38) | 1.4 | 76.40 (80.8%) | Needs step 7 |
-| 9. The 2 variety values (R05) or the 6 portion values (R04) | 0.4 or 0.8 | **76.80 (81.3%) or more** | Implemented; values blank |
+| 7. Hosted test on Render (R33), without a clinical release | 1.2 of 2 | 74.20 (78.5%) | Rating rule recorded before the run (ledger, section 7), steps in `GMP_RENDER_TEST_GUIDE.md`; never hosted. The other 0.8 points need a released catalogue |
+| 8. One synthetic patient on a real phone (R38) | 1.4 | 75.60 (80.0%) | Needs step 7 |
+| 9. The 2 variety values (R05) or the 6 portion values (R04) | 0.4 or 0.8 | **76.00 (80.4%) or more** | Implemented; values blank |
 
 - **75% was reached with step 3.** 70.875 points are required; steps 4 and 5 add a margin of 0.925.
-- **Steps 6, 7 and 8 together reach 80%.** 75.6 points are required, 3.80 more than today.
-- **With the conservative score, steps 1 to 9 give 74.50 points or more (78.8%).**
+- **Steps 6, 7 and 8 together reach exactly 80%, without a margin.** 75.6 points are required, 3.80 more than today.
+- **With the conservative score, steps 1 to 9 give 73.10 points or more (77.4%).**
 
 ## 4. Firebase projects
 

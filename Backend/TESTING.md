@@ -135,7 +135,12 @@ $env:GMP_STAGING_FIREBASE_PROJECT = "<project id>"
 | Exit status 3, 15 PASS, only `isolation` NOT RUN | The most that is possible while nothing is released: there is no plan to test with |
 | Any FAIL, or another NOT RUN | Not accepted |
 
+What each result means for the score of R33: `../Audits_And_Reports/GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md`, section 7.
+
 - The report contains no address of an account, password, token or id, and an existing report is never overwritten.
+- **For Render, follow `../Audits_And_Reports/GMP_RENDER_TEST_GUIDE.md`.** `integration/render_test_accounts.py` makes the three accounts and
+  deletes them, and `firebase.render-test.json` deploys GMP's indexes and rules and the index `patients.patientUid` that DMS needs.
+  Both refuse the production project and `gmp-verification-test`.
 - The script refuses the production project and any address without https. On `http://127.0.0.1` it is only a rehearsal, and the
   report says so. `tests/test_gmp_staging_check.py` and the cross-backend test `test_g3` rehearse it.
 - It does not test a phone, alerts that reach a person, or a restore. Those stay manual.

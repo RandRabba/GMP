@@ -84,6 +84,8 @@ or a secret file that a host puts into the build folder, cannot get into an imag
 
 ## 3a. Render, one free instance (prepared, not deployed)
 
+**The whole hosted test, with a DMS test service, step by step in Arabic:** `../Audits_And_Reports/GMP_RENDER_TEST_GUIDE.md`.
+
 Read from Render's documentation on 2026-12-30: `render.com/docs/` with `docker-secrets`, `web-services`, `deploys`,
 `health-checks`, `free` and `infrastructure-as-code`.
 
@@ -106,7 +108,7 @@ could deploy.
 | Secret File | name `gmp-firebase-key.json` |
 | `DMS_FIREBASE_CREDENTIALS` | `/etc/secrets/gmp-firebase-key.json` |
 | `DMS_FIREBASE_PROJECT_ID`, `DMS_SYSTEM_BACKEND_URL`, `DMS_GMP_SERVICE_SECRET` | section 2; entered at Render only |
-| `DMS_CORS_ORIGIN_REGEX` | empty value; the web app's address goes into `DMS_CORS_ORIGINS` |
+| `DMS_CORS_ORIGIN_REGEX` | empty value, or `^$` (matches no address) when the form does not accept an empty one; the web app's address goes into `DMS_CORS_ORIGINS` |
 | `PORT` | leave unset: Render sets it (10000) and the service uses it |
 
 - **The first deploy starts when the service is created.** Every later one is started by a person: Manual Deploy on the service page.

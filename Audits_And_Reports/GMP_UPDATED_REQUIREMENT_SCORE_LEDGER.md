@@ -2,6 +2,8 @@
 
 30 December 2026, after the local score improvement task. All evidence uses synthetic data.
 
+**Rating rule for R33, recorded on 30 December 2026 BEFORE any hosted run:** section 7. R33 stays at 0%, and both totals are unchanged. Nothing is hosted.
+
 **Update after the merge of the food preferences screen in DMS, 30 December 2026: R41 changes from 30% to 60% in both scores (+0.3 points each).** The screen is in DMS commit `b7ad1d5`, and GMP was tested against that commit on one computer. No other score, no weight and no rule changed. It is not 100%: no catalogue is released, and the function is off. **CI against `b7ad1d5` has not run yet.** The evidence is in section 6.
 
 **Update after the Arabic names and the food preferences screen, 30 December 2026: R17 changes from 30% to 60% (+0.6 points). R41 stays at 30% in the declared score until its screen is merged in DMS, as R30 did; its conservative rating changes from 0% to 30% (+0.3 points).** No other score, no weight and no rule changed. No catalogue was released, and DMS did not contain the screen at that time. The reasons and the evidence are in section 6.
@@ -101,7 +103,7 @@ R37 left this list on 30 December 2026: its evidence, "All jobs green", now exis
 | R15 | A food database adequate for real patients | 2.1 | Approved foods, including local ones (D5) | No | Data, clinical | A released food list |
 | R16 | Enough meals for 90 days and for restricted patients | 2.1 | Many more meals with confirmed amounts | No | Data, clinical | Plans for all durations and restricted patients from released meals |
 | R21 | Allergic patients receive plans | 2.1 | Allergen evidence for enough foods | No | Data | A plan for an allergic patient from released foods (0 of 154 runs today) |
-| R33 | Deployment (hosting, address, secrets) | 2 | Hosting, address and secrets | No | External, your permission | `Backend/integration/staging_check.py` against the hosted service |
+| R33 | Deployment (hosting, address, secrets) | 2 | Hosting, address and secrets | No | External, your permission | `Backend/integration/staging_check.py` against the hosted service: exit status 0, 16 PASS. Without a clinical release at most 60% (section 7) |
 | R10 | Use glucose readings and patterns | 1.4 | A definition of a critical reading (D7); the event from DMS | No | Clinical, DMS | A real DMS event that changes or stops a plan |
 | R22 | Restrictions honoured; restricted patients receive plans | 1.4 | Restriction data for the foods | No | Data | A plan for a restricted patient from released foods |
 | R38 | End-to-end with real services | 1.4 | Hosting, real sign-in, a phone | No | External | One synthetic patient completes the flow on a phone |
@@ -288,3 +290,20 @@ Run on 30 December 2026 on one computer, with synthetic patients and a release w
 | Full DMS app suite, reported by the project owner | 631 passed, 4 skipped, 0 failed: 553 in the full run, and 78 layout tests with a temporary `firebase_options.dart` that was deleted |
 
 - **Not proven:** CI against `b7ad1d5`, a physical phone or virtual device, a hosted server, real sign-in, and a released catalogue.
+
+## 7. Rating rule for R33, recorded before the first hosted run
+
+Recorded on 30 December 2026. At this moment no GMP or DMS test service is hosted and no run has been made. The general rubric does not change; this rule says what it means for R33. "Exit status", PASS and NOT RUN are those of `Backend/integration/staging_check.py` (16 checks).
+
+| Rating | Condition |
+|---|---|
+| 0% | No hosted service, or only one of the two test services answers over https |
+| 30% | Both test services answer over https, but any check of `staging_check.py` fails, or a check other than `isolation` is NOT RUN |
+| 60% | Exit status 3 with 15 PASS and only `isolation` NOT RUN, because it needs a clinical release. The unedited report is saved |
+| 100% | Exit status 0, 16 PASS |
+
+- **Conservative rating:** 30% in the 60% case.
+- **R38 does not change** through this test.
+- **Today:** R33 is 0% in both scores. The totals stay 71.80 (76.0%) declared and 69.50 (73.5%) conservative.
+- **What the 60% case would add:** 1.2 points declared and 0.6 conservative. It is not counted.
+- The steps are in `GMP_RENDER_TEST_GUIDE.md`.

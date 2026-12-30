@@ -128,7 +128,7 @@ The steps below are kept for a repetition. **Each one needs your explicit permis
 2. Build: `docker build -f Backend/Dockerfile -t gmp-backend .` in the repository folder. The container listens on the port in the variable `PORT`, else on **8000**. For Render, see `Backend/DEPLOYMENT.md`, section 3a.
 3. Enter the settings and secrets listed in `Backend/DEPLOYMENT.md` in the host's secret store, never in a file of the repository. The service does not start when one is missing.
 4. Use one instance at first: request limits and counters are kept in the memory of each instance.
-5. **Evidence for R33:** `Backend/integration/staging_check.py` passes against the https address (`Backend/TESTING.md`, section 4c).
+5. **Evidence for R33:** `Backend/integration/staging_check.py` against the https address (`Backend/TESTING.md`, section 4c). The rating rule is in `GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md`, section 7; the steps for Render are in `GMP_RENDER_TEST_GUIDE.md`.
 
 **Checked today without Docker:** the files of the official Python image and the locked packages ran GMP's tests on Linux. GitHub Actions has since built the image itself and started it.
 
