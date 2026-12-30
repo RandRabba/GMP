@@ -1,12 +1,13 @@
 # GMP: roadmap to 80% and 100%
 
-29 December 2026. The scoring rule is in `GMP_VERIFIED_ENGINEERING_MATRIX.md`.
+29 December 2026, updated 30 December 2026 (step 1 is done). The scoring rule is in `GMP_VERIFIED_ENGINEERING_MATRIX.md`.
 
 | | Declared | Conservative |
 |---|---|---|
-| Now | 68.55 of 94.5 = **72.5%** | 65.95 = **69.8%** |
-| Missing to 75% (70.875 points) | **2.325** | 4.925 |
-| Missing to 80% (75.6 points) | **7.05** | 9.65 |
+| Now | 69.35 of 94.5 = **73.4%** | 66.75 = **70.6%** |
+| History: before step 1 | 68.55 = 72.5% | 65.95 = 69.8% |
+| Missing to 75% (70.875 points) | **1.525** | 4.125 |
+| Missing to 80% (75.6 points) | **6.25** | 8.85 |
 
 The points below are upper limits. They count only after the new evidence exists. **A signed decision or a document alone earns nothing.**
 
@@ -14,26 +15,26 @@ The points below are upper limits. They count only after the new evidence exists
 
 | Step | Requirements | Points | Total, declared | Total, conservative | Needs | Proof required |
 |---|---|---|---|---|---|---|
-| 1. CI on GitHub | R37 | 0.8 | 69.35 (73.4%) | 66.75 (70.6%) | Permission to push | All jobs green, nothing skipped by mistake |
+| 1. CI on GitHub: **done** | R37 | 0.8, counted | 69.35 (73.4%) | 66.75 (70.6%) | - | Run 52766873999, commit `2c5ce69` only: all 9 jobs green, 15 worksheet tests skipped (section 3) |
 | 2. "Too many requests" message | R30 | 0.35 | 69.70 (73.8%) | 67.10 (71.0%) | A change in the DMS app | App test with the default limits |
 | 3. Decision D3 | R23 | 1.2 | 70.90 (**75.0%**) | 68.30 (72.3%) | Doctor, project lead | The chosen behaviour across both backends; both answers are already tested |
 | 4. Test database | R31 | 1.2 | 72.10 (76.3%) | 69.50 (73.5%) | A non-production Firebase project | `Backend/tests/test_gmp_firestore_real_project.py` passes on the real project: 15 passed, 0 skipped (`Backend/TESTING.md`, section 4a) |
 | 5. Staging | R33, R38 | 3.4 | 75.50 (79.9%) | 72.90 (**77.1%**) | Hosting, real sign-in, a phone | The 8 checks in `GMP_DEPLOYMENT_AND_OPERATIONAL_GAPS.md`; `Backend/integration/staging_check.py` does most of them |
 | 6. Approved release values and target protocol | R04, R05, R06, R08, R11 | 4.4 (5.3) | 79.90 (**84.6%**) | 78.20 (**82.8%**) | Doctor, nutrition specialist, project lead; activity level in DMS | The cross-backend tests with the approved release |
 
-- **Steps 1 to 3 are the quickest.** Their code exists and is tested. They reach 75% (70.90 points, 70.875 are needed), but only if all three succeed.
-- **75% (declared) needs steps 1 to 3.** The conservative result passes 75% with step 5 or step 6.
+- **Steps 2 and 3 are the quickest that remain.** Their code exists and is tested, except answer (b) to D3. With step 1 they reach 75% (70.90 points, 70.875 are needed), but only if both succeed.
+- **75% (declared) needs steps 1 to 3.** Step 1 is done. The conservative result passes 75% with step 5 or step 6.
 - **80% needs step 6, the approved values.** Steps 1 to 5 end at 79.9%.
 - In step 6, R11 gives 1.2 points in the declared result and 2.1 in the conservative one. It counts only if D4 is decided and, when D4 asks for it, DMS collects the activity level.
 
 ### What each kind of work can give
 
-Each requirement is counted once, under its main blocker. Together these are the 25.95 missing points.
+Each requirement is counted once, under its main blocker. Together these are the 25.15 missing points.
 
 | Kind of work | Requirements | Points |
 |---|---|---|
 | Possible now, without any permission | None | 0 |
-| Permission of the project lead | R37 (push) | 0.8 |
+| Permission of the project lead | None left (R37 is complete) | 0 |
 | Decision of the project lead | R40, R41 | 1.5 |
 | Clinical or nutrition approval, with the values or data | R01, R04, R05, R06, R08, R09, R10, R11, R15, R16, R17, R18, R21, R22, R23 | 18.7 |
 | Change in DMS only | R30 | 0.35 |
@@ -71,6 +72,12 @@ R08, R09, R10 and R11 need a change in DMS as well.
 **100% is not clinical readiness.** Real patients also need a clinical safety assessment, an independent security review, data-protection approval and a supervised pilot.
 
 ## 3. First run on GitHub Actions
+
+**Done.** [GitHub Actions run 52766873999](https://github.com/RandRabba/GMP/actions/runs/52766873999), commit `2c5ce69`: all 9 jobs green (result reported by the project lead). **15 worksheet tests were skipped in that run**, because `openpyxl` was not installed. **The later changes have been verified locally but are not covered by GitHub Actions run 52766873999, which verifies commit `2c5ce69` only.** These later changes require a subsequent green CI run; pushing them is not enough. They are: the 15 worksheet tests now run, the storage failure tests also cover `update`, and the access rule tests are added to CI.
+
+The rest of this section is the plan of 29 December, kept as history. Its commands were not updated.
+
+> **Warning: do not run `git add --all`.** It would stage protected files: `Doctor_Hold_Dashboard/patches/gmp_hold_dashboard_integration.patch`, `Backend/integration/dms_patches/`, `.vscode/`, `Backend/requirements.lock.txt.bak` and `Backend/pip-freeze-local.txt`. Stage files by name instead.
 
 These commands publish the work, including the reports, to `https://github.com/RandRabba/GMP.git`. **The repository is public, so everyone can then read them.** Run the commands only after the project lead agrees.
 

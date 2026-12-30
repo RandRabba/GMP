@@ -44,15 +44,18 @@ Open decisions (D3–D12) and every remaining blocker are listed in [`Documentat
 
 ## Status
 
-**Measured on 29 December 2026 over 45 weighted requirements** ([matrix](Audits_And_Reports/SUBMISSION_2026-12-29/GMP_VERIFIED_ENGINEERING_MATRIX.md)):
+**Measured on 30 December 2026 over 45 weighted requirements** ([matrix](Audits_And_Reports/SUBMISSION_2026-12-29/GMP_VERIFIED_ENGINEERING_MATRIX.md)):
 
 | Measure | Value |
 |---|---|
-| Verified engineering completion | 71.6% |
-| Conservative result (stricter rating of backup, monitoring and nutrition targets) | 69.8% |
-| Requirements with passing tests | 74.1% |
-| Integration verified (locally, synthetic data) | 50.8% |
+| Verified engineering completion | 73.4% |
+| Conservative result (stricter rating of backup, monitoring and nutrition targets) | 70.6% |
+| Requirements with passing tests | 76.2% |
+| Integration verified (synthetic data; locally, and R37 on GitHub Actions) | 52.9% |
 | Deployment verified | 0% |
+
+**CI:** [GitHub Actions run 52766873999](https://github.com/RandRabba/GMP/actions/runs/52766873999), commit `2c5ce69`: all 9 jobs green (result reported by the project lead). **15 worksheet tests were skipped in that run**, because `openpyxl` was not installed.
+**The later changes have been verified locally but are not covered by GitHub Actions run 52766873999, which verifies commit `2c5ce69` only.** These later changes require a subsequent green CI run; pushing them is not enough. They are: the 15 worksheet tests now run, the storage failure tests also cover `update`, and the access rule tests are added to CI.
 
 Start with the [executive summary](Audits_And_Reports/SUBMISSION_2026-12-29/GMP_EXECUTIVE_SUMMARY.md). Older documents contain
 other percentages (60.9% over 38 requirements, 47.2% with a formula that includes clinical approval); they are history.

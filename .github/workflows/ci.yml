@@ -120,9 +120,23 @@ jobs:
           python -m pytest -q -rs tests/test_gmp_meal_plans_firestore.py tests/test_gmp_firestore_timeouts.py \
             tests/test_gmp_production_engineering_firestore.py tests/test_gmp_check_test_project.py | tee "$RUNNER_TEMP/tests.log"
           if grep -qE '[0-9]+ skipped' "$RUNNER_TEMP/tests.log"; then echo "::error::emulator tests were skipped"; exit 1; fi
+      - name: Start a second emulator, with GMP's access rules
+        run: |
+          cd "$RUNNER_TEMP"
+          java -jar "$EMULATOR" --host 127.0.0.1 --port 8191 \
+            --rules "$GITHUB_WORKSPACE/Backend/firestore.gmp-test.rules" > rules-emulator.log 2>&1 &
+          curl -fsS --retry 60 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:8191/
+      - name: Access rule tests (none may be skipped)
+        working-directory: Backend
+        env:
+          PYTHONPATH: ../ML
+          GMP_FIRESTORE_RULES_EMULATOR: 127.0.0.1:8191
+        run: |
+          python -m pytest -q -rs tests/test_gmp_firestore_rules.py | tee "$RUNNER_TEMP/rules-tests.log"
+          if grep -qE '[0-9]+ skipped' "$RUNNER_TEMP/rules-tests.log"; then echo "::error::access rule tests were skipped"; exit 1; fi
       - name: Emulator log
         if: failure()
-        run: tail -n 50 "$RUNNER_TEMP/emulator.log"
+        run: tail -n 50 "$RUNNER_TEMP"/*emulator.log
 
   container:
     name: Container image (built and started, not published)

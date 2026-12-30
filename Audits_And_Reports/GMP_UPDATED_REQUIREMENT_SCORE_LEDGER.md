@@ -2,14 +2,18 @@
 
 30 December 2026, after the local score improvement task. All evidence uses synthetic data.
 
+**Update after the first green CI run, 30 December 2026: R37 changes from 60% to 100% (+0.8 points).** No other score, weight or rule changed. Evidence: [GitHub Actions run 52766873999](https://github.com/RandRabba/GMP/actions/runs/52766873999), commit `2c5ce69`: all 9 jobs green (result reported by the project lead). **15 worksheet tests were skipped in that run**, because `openpyxl` was not installed. **The later changes have been verified locally but are not covered by GitHub Actions run 52766873999, which verifies commit `2c5ce69` only.** These later changes require a subsequent green CI run; pushing them is not enough. They are: the 15 worksheet tests now run, the storage failure tests also cover `update`, and the access rule tests are added to CI.
+
 **Update after the 80% sprint, 30 December 2026: all 45 scores and both totals are unchanged.** Five defects were fixed in R25, R26, R27, R28, R31, R36 and R37 (`GMP_80_PERCENT_COMPLETION_SPRINT_REPORT.md`). For R23, only the answers (a) and (c) to decision D3 are built; (b) needs a change in DMS.
 
 | | Points of 94.5 | Percent |
 |---|---|---|
-| **Declared, before and after this task** | **68.55** | **72.5%** |
-| **Conservative, before and after this task** | **65.95** | **69.8%** |
-| Missing to 75% (declared) | 2.325 | |
-| Missing to 80% (declared) | 7.05 | |
+| **Declared, now** | **69.35** | **73.4%** |
+| **Conservative, now** | **66.75** | **70.6%** |
+| Missing to 75% (declared) | 1.525 | |
+| Missing to 80% (declared) | 6.25 | |
+| History: declared, before the CI evidence | 68.55 | 72.5% |
+| History: conservative, before the CI evidence | 65.95 | 69.8% |
 
 - **Rubric (unchanged):** 100% proven on this computer across the real components, 60% built and locally verified, 30% an essential part is missing, 0% absent.
 - **Weights:** critical 3, high 2, medium 1, low 0.5.
@@ -57,7 +61,7 @@ The five status columns are separate on purpose. **"Invented values only"** mean
 | R34 | Logging and monitoring | 1 | 100% | 1 | 60% | Yes | Yes | Yes | Not needed | No |
 | R35 | Configuration checks | 0.5 | 100% | 0.5 | 100% | Yes | Yes | Yes | Not needed | No |
 | R36 | Rate limiting | 1 | 100% | 1 | 100% | Yes | Yes | Yes | Not needed | No |
-| R37 | Automated tests | 2 | 60% | 1.2 | 60% | Yes | Yes | No | Not needed | No |
+| R37 | Automated tests | 2 | 100% | 2 | 100% | Yes | Yes | Yes (GitHub Actions) | Not needed | No |
 | R38 | End-to-end with real services | 2 | 30% | 0.6 | 30% | Partly | Partly | Local only | Not needed | No |
 | R39 | Keep the patient's own meals | 2 | 100% | 2 | 100% | Yes | Yes | Yes | Not needed | No |
 | R40 | Substitute an unsafe or unsuitable ingredient | 2 | 60% | 1.2 | 30% | Yes | Yes | Invented values only | Not given | No |
@@ -67,7 +71,9 @@ The five status columns are separate on purpose. **"Invented values only"** mean
 | R44 | Real food references only | 1 | 100% | 1 | 100% | Yes | Yes | Yes | Not needed | No |
 | R45 | Patient information entry | 2 | 100% | 2 | 100% | Yes | Yes | Yes | Not needed | No |
 
-## 2. The 22 open requirements, largest gain first
+## 2. The 21 open requirements, largest gain first
+
+R37 left this list on 30 December 2026: its evidence, "All jobs green", now exists for commit `2c5ce69`.
 
 **The points are estimates:** the most a row can still earn if its last column is achieved. None of these rows can be completed inside GMP alone.
 
@@ -88,7 +94,6 @@ The five status columns are separate on purpose. **"Invented values only"** mean
 | R31 | Firestore storage | 1.2 | A real non-production Firestore project | No | External, your permission | `Backend/tests/test_gmp_firestore_real_project.py`: 15 passed |
 | R04 | Personal portion sizes within limits | 0.8 | 6 approved portion values | No | Clinical | The integrated plan test with the approved values |
 | R08 | Use age, sex, height, weight, BMI | 0.8 | An approved target protocol; the activity level | No | Clinical, DMS | Targets from the approved protocol, across both backends |
-| R37 | Automated tests | 0.8 | A green CI run on GitHub | No | Project lead: push | All jobs green |
 | R40 | Substitute an unsafe or unsuitable ingredient | 0.8 | Decision U-1 to U-4; approved rules | No | Clinical, project lead | The existing tests, with an approved rule |
 | R09 | Use medications | 0.7 | A medication rule (D6); a way to state "none" | No | Clinical, DMS | Both cases across both backends |
 | R18 | Bahrain Food Composition Database | 0.7 | The licence and the data | No | Licence | A plan with foods of the real database |
@@ -136,7 +141,7 @@ The five status columns are separate on purpose. **"Invented values only"** mean
 | R34 | `Backend/app/main.py` gmp_request_log<br>`Backend/app/routers/gmp_meal_plans.py` _pid<br>`Backend/app/gmp/meal_plans/metrics.py`<br>`Backend/app/gmp/meal_plans/monitor.py` Delivery | `Backend/tests/test_gmp_production_engineering.py` test_logs_contain_route_templates_and_pseudonymous_ids_only<br>`Backend/tests/test_gmp_monitoring.py` test_the_monitor_reports_a_real_failure_over_http_and_is_quiet_otherwise, test_an_alert_that_cannot_be_delivered_is_reported_kept_and_sent_later<br>`Backend/tests/test_gmp_storage_failures.py` test_storage_failures_refused_logins_and_repeats_are_counted_without_ids<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_g1_when_the_system_backend_stops_the_monitor_tells_somebody. The receiver was a local stand-in |
 | R35 | `Backend/app/gmp/meal_plans/preflight.py` check<br>`Backend/app/gmp/meal_plans/release_inputs.py` load_pinned<br>`Backend/app/gmp/meal_plans/serve.py` main | `Backend/tests/test_gmp_preflight.py` test_each_production_misconfiguration_is_an_error<br>`Backend/tests/test_gmp_release_integrity.py` test_a_wrong_sha256_is_rejected<br>`Backend/tests/test_gmp_serve.py` test_it_serves_with_a_complete_configuration_and_nothing_is_released<br>Builder, start-up check and engine agree on the same release files |
 | R36 | `Backend/app/gmp/meal_plans/rate_limit.py` SlidingWindowLimiter | `Backend/tests/test_gmp_production_engineering.py` test_endpoints_answer_429_with_retry_after<br>Active by default in the app's own flow, which it interrupted in the first audit (see R30) |
-| R37 | `.github/workflows/ci.yml` | `Backend/tests/`<br>`ML/tests/`<br>All suites pass locally (`GMP_TEST_EVIDENCE.md`). CI has never run on GitHub |
+| R37 | `.github/workflows/ci.yml` | `Backend/tests/`<br>`ML/tests/`<br>All suites pass locally (`GMP_TEST_EVIDENCE.md`). GitHub Actions run 52766873999: all 9 jobs green for commit `2c5ce69` only; 15 worksheet tests skipped |
 | R38 | `Backend/integration/run_dms_integration.py`<br>`Backend/integration/staging_check.py` | `Backend/tests/test_gmp_dms_integration.py` test_s01_complete_patient_bundle_crosses_the_real_connection_and_production_still_refuses<br>`Backend/tests/test_gmp_cross_backend_scenarios.py`<br>Local only |
 | R39 | `ML/dms_ml/meal_plan/preservation.py` preserve_meal<br>`ML/dms_ml/meal_plan/preservation.py` preservation_options | `ML/tests/test_meal_plan.py` test_a_suitable_confirmed_meal_is_kept_exactly<br>`ML/tests/test_meal_plan.py` test_portion_adjustment_is_preferred_over_substitution<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_a1_a_confirmed_meal_travels_from_the_photo_to_the_stored_plan, test_a3_a_corrected_meal_replaces_the_earlier_version_and_a_change_is_recorded |
 | R40 | `ML/dms_ml/meal_plan/templates.py` SubstitutionRule<br>`ML/dms_ml/meal_plan/preservation.py` preserve_meal<br>`ML/dms_ml/meal_plan/release.py` build_release | `ML/tests/test_meal_plan.py` test_one_substitution_is_used_when_no_portion_change_fits<br>`ML/tests/test_meal_plan_generation.py` test_unapproved_substitutions_are_never_used<br>`ML/tests/test_release.py` test_no_substitution_rule_can_be_released_while_no_reviewer_is_registered, test_a_wrong_substitution_rule_refuses_the_release<br>`ML/tests/test_unsuitable_food_exchange.py` test_the_one_food_with_the_patients_allergen_is_exchanged_and_the_plan_is_validated, test_no_plan_ever_contains_the_allergen_whatever_the_rules_say<br>`ML/tests/test_preservation_oracle.py` test_the_engine_and_the_separate_calculation_decide_the_same<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_a8_an_ingredient_is_replaced_only_under_an_approved_rule, test_a9_a_food_with_the_patients_allergen_is_exchanged_only_under_a_rule_for_that_case. Synthetic rules |

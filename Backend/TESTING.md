@@ -13,6 +13,7 @@ PowerShell, from the `Backend` folder:
 ```powershell
 py -3.13 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt -c constraints.txt
+.venv\Scripts\python -m pip install openpyxl et_xmlfile -c constraints.txt
 $env:PYTHONPATH = "..\ML"
 ```
 
@@ -177,7 +178,7 @@ Linux:
 |---|---|
 | Repository checks | `git diff --check` on the change |
 | Backend, Engine | sections 2 and 3, on Python 3.12 and 3.13 |
-| Firestore emulator | section 4, with its own emulator (fixed version and SHA-256) |
+| Firestore emulator | section 4, with its own emulator (fixed version and SHA-256); then section 4b, on a second one |
 | Cross-backend (SQLite) | section 5 |
 | Container image | builds `Dockerfile`, starts it without any configuration, checks `/gmp/health` and that every plan stays refused |
 | Patient app screens | section 5 with `--skip-scenarios --patient-app`, and the Dart analyzer |
@@ -185,7 +186,11 @@ Linux:
 - **The cross-backend and patient app jobs use the public DMS-Backend repository at a fixed commit** (`DMS_COMMIT`), which is only read. After a DMS
   change that GMP should be tested against, update that value. If the repository becomes private, these jobs fail.
 - `integration/dms_constraints.txt` holds the versions for the DMS side, because its own requirements are not exact.
-- **Local only:** the access rules (section 4b), the doctor page in a browser, the app on an Android device, and the integration run with plans in the emulator.
+- **Access rules (section 4b):** the Firestore emulator job starts a second emulator from the same file on `127.0.0.1:8191`, with
+  the rules file `firestore.gmp-test.rules`, and sets `GMP_FIRESTORE_RULES_EMULATOR=127.0.0.1:8191`. It then runs
+  `tests/test_gmp_firestore_rules.py` and fails if a test is skipped. This emulator runs only inside the job, uses a `demo-`
+  project and no credentials, and never contacts a real Firebase project. It does not check the rules deployed anywhere.
+- **Local only:** the access rules of another project (section 4b with its rules file), the doctor page in a browser, the app on an Android device, and the integration run with plans in the emulator.
 
 ## 7. Dart errors in VS Code
 

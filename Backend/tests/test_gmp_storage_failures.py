@@ -29,7 +29,7 @@ from app.routers import gmp_meal_plans as routes  # noqa: E402
 from app.store import CreateOutcomeUnknown, StoreReadFailed, StoreWriteOutcomeUnknown  # noqa: E402
 from test_gmp_meal_replacement import A, H, confirm, env, make_plan, suitable  # noqa: E402,F401
 
-OPS = ("get", "query", "create", "set", "delete")
+OPS = ("get", "query", "create", "set", "update", "delete")
 
 
 def assert_consistent(store, uid):
@@ -156,6 +156,7 @@ def then_run(env, client, uid):
     assert run_owed(env, client, uid).status_code == 200
 
 
+HELD = "new plan during a hold"                   # the only request here whose correct answer is a refusal (409)
 # request: (preparation, the request, what the scheduler does later, the only correct final state)
 CHANGES = {
     "new plan": (prepare_nothing, lambda e, c, u, p: ask(c, u), None, dict(versions=1)),
@@ -165,6 +166,7 @@ CHANGES = {
     "second critical reading": (prepare_episode, lambda e, c, u, p: critical(e, c, u, 2), then_run,
                                 dict(versions=2, hold=True)),
     "clearing a hold": (prepare_hold, lambda e, c, u, p: clear(c, u), None, dict(versions=2, cleared=1)),
+    HELD: (prepare_hold, lambda e, c, u, p: ask(c, u, "req-held-01"), None, dict(versions=2, hold=True)),
 }
 
 
@@ -177,18 +179,26 @@ def test_a_change_survives_the_failure_of_any_storage_operation(env, client, mon
         env["clock"]["now"] = fx.NOW
         env["source"].bundles[uid] = fx.bundle(uid)
         prepared = prepare(env, client, uid)
+        before = plan_store.load_state(env["store"], uid)
         with Failing(env["store"], monkeypatch, n, applied) as failing:
             first = request(env, client, uid, prepared)
         where = f"operation {n} ({failing.hit})"
-        assert first.status_code in (200, 201, 202, 503), f"{where}: {first.status_code} {first.text[:200]}"
+        answers = (409, 503) if name == HELD else (200, 201, 202, 503)
+        assert first.status_code in answers, f"{where}: {first.status_code} {first.text[:200]}"
         assert_consistent(env["store"], uid)
         again = request(env, client, uid, prepared)
         done = (200, 201, 202) if name != "clearing a hold" else (200, 409)      # 409: it was already cleared
+        if name == HELD:
+            done = (409,)
         assert again.status_code in done, f"{where}: {again.status_code} {again.text[:200]}"
         if later:
             later(env, client, uid)
         st = assert_consistent(env["store"], uid)
         expect(st, **final)
+        if name == HELD:                                                         # no new plan, and the same hold
+            assert again.json()["status"] == "on_hold", where
+            assert (st.versions, st.active_plan_id, st.active_hold) == \
+                (before.versions, before.active_plan_id, before.active_hold), where
         if "plan" in again.json():
             assert again.json()["plan"]["plan_id"] == st.active_plan_id
         if failing.hit is None:
