@@ -46,7 +46,7 @@ No output means that the job "Repository checks" will pass.
 
 ## 2. App patch for "too many requests" (R30): done
 
-**Done on 30 December 2026.** The patch is commit `9d6d28e`, merged into the `main` branch of DMS as `9140bfb`. GMP has copied the changed files back. Proven: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. **CI for this change is still pending.** A physical phone and a hosted server were not tested. Record: `GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md`, section 5.
+**Done on 30 December 2026.** The patch is commit `9d6d28e`, merged into the `main` branch of DMS as `9140bfb`. GMP has copied the changed files back. Proven: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. **CI for this change is green:** [GitHub Actions run 52808451275](https://github.com/RandRabba/GMP/actions/runs/52808451275) (CI run 6), commit `b48808d`: all 9 jobs, including the patient app job with this test, in 4m 27s. A physical phone and a hosted server were not tested. Record: `GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md`, section 5.
 
 **Do not apply the patch again.** The rest of this section is kept as history.
 

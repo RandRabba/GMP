@@ -2,7 +2,7 @@
 
 30 December 2026, after the local score improvement task. All evidence uses synthetic data.
 
-**Update after the merge of the app change in DMS, 30 December 2026: R30 changes from 30% to 100% (+0.35 points).** Proven: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. The evidence is in section 5. **CI for this change is still pending.** A physical phone and a hosted server were not tested.
+**Update after the merge of the app change in DMS, 30 December 2026: R30 changes from 30% to 100% (+0.35 points).** Proven: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. The evidence is in section 5. **CI for this change is green:** [GitHub Actions run 52808451275](https://github.com/RandRabba/GMP/actions/runs/52808451275) (CI run 6), commit `b48808d`: all 9 jobs, including the patient app job with this test, in 4m 27s. A physical phone and a hosted server were not tested.
 
 **Update after the tests on a real Firestore project, 30 December 2026: R31 changes from 60% to 100% (+1.2 points).** No other score, weight or rule changed. The evidence, with both runs, is in section 4. **Production Firestore remains untested, and nothing was deployed to `dmsa-d5604`.**
 
@@ -190,7 +190,7 @@ Reported by the project owner from the terminal on 30 December 2026. Synthetic d
 
 ## 5. Evidence for R30: the merged app and the default request limits
 
-**Proven:** the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. **CI for this change is still pending.** A physical phone and a hosted server were not tested.
+**Proven:** the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. **CI for this change is green:** [GitHub Actions run 52808451275](https://github.com/RandRabba/GMP/actions/runs/52808451275) (CI run 6), commit `b48808d`: all 9 jobs, including the patient app job with this test, in 4m 27s. A physical phone and a hosted server were not tested.
 
 **The change in DMS**, reported by the project owner on 30 December 2026:
 

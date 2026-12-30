@@ -25,7 +25,7 @@
 
 - **R37 (0.8 points):** GitHub Actions runs 52766873999 and 52782371084, all 9 jobs green in each.
 - **R31 (1.2 points):** the first run on `gmp-verification-test` had 8 failures, because the indexes were not ready. The second had 15 passed, 0 skipped. Record: `GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md`, section 4.
-- **R30 (0.35 points):** the app change is merged in DMS as `9140bfb`. Proven: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. **CI for this change is still pending.** A physical phone and a hosted server were not tested. Record: the same file, section 5.
+- **R30 (0.35 points):** the app change is merged in DMS as `9140bfb`. Proven: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. **CI for this change is green:** [GitHub Actions run 52808451275](https://github.com/RandRabba/GMP/actions/runs/52808451275) (CI run 6), commit `b48808d`: all 9 jobs, including the patient app job with this test, in 4m 27s. A physical phone and a hosted server were not tested. Record: the same file, section 5.
 
 ## 3. Safest way to 80%
 
@@ -33,7 +33,7 @@
 |---|---|---|---|
 | 1. Green CI run (R37) | 0.8, counted | 69.35 (73.4%) | **Done** |
 | 2. Test Firebase project (R31) | 1.2, counted | 70.55 (74.7%) | **Done** |
-| 3. App patch in DMS (R30) | 0.35, counted | **70.90 (75.0%)** | **Done**; CI for this change is still pending |
+| 3. App patch in DMS (R30) | 0.35, counted | **70.90 (75.0%)** | **Done**; CI for this change is green (run 52808451275, commit `b48808d`) |
 | 4. Decision D3 (R23) | 1.2 | 72.10 (76.3%) | Answers (a) "yes" and (c) "no" implemented and integration tested; (b) needs a change in DMS; not approved |
 | 5. Hosting for a test version (R33) | 2 | 74.10 (78.4%) | Container image built and started by CI, check prepared; never hosted |
 | 6. One synthetic patient on a real phone (R38) | 1.4 | 75.50 (79.9%) | Needs step 5 |

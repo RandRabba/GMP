@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 1 | **Done:** green CI runs (R37) | 0.8, counted | 73.4% | Section 1 |
 | 2 | **Done:** tests on `gmp-verification-test` (R31), 15 passed in the second run | 1.2, counted | 74.7% | Section 4 |
-| 3 | **Done:** app change merged in DMS and tested with the default limits (R30). CI for this change is still pending | 0.35, counted | 75.0% | Section 2 |
+| 3 | **Done:** app change merged in DMS and tested with the default limits (R30). CI for this change is green (run 52808451275, commit `b48808d`) | 0.35, counted | 75.0% | Section 2 |
 | 4 | Get D3 decided by the doctor and record it | 1.2 | 76.3% | Section 3 |
 | 5 | Choose a host and region for a test version | 2.0 | 78.4% | Section 5 |
 | 6 | Run one synthetic patient on a real phone | 1.4 | 79.9% | Section 6 |

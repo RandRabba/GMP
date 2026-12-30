@@ -59,7 +59,7 @@ Open decisions (D3–D12) and every remaining blocker are listed in [`Documentat
 
 **Firestore (R31):** tested on `gmp-verification-test`, a dedicated non-production project, with synthetic data and commit `5c7bdf2` (result reported by the project owner). The first run had 8 failures, because the indexes were not ready. The second, without a code change, had 15 passed and 0 skipped ([record](Audits_And_Reports/GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md), section 4). **Production Firestore remains untested, and nothing was deployed to `dmsa-d5604`.**
 
-**"Too many requests" in the app (R30):** proven: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data ([record](Audits_And_Reports/GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md), section 5). **CI for this change is still pending.** A physical phone and a hosted server were not tested.
+**"Too many requests" in the app (R30):** proven: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data ([record](Audits_And_Reports/GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md), section 5). **CI for this change is green:** [GitHub Actions run 52808451275](https://github.com/RandRabba/GMP/actions/runs/52808451275) (CI run 6), commit `b48808d`: all 9 jobs, including the patient app job with this test, in 4m 27s. A physical phone and a hosted server were not tested.
 
 Start with the [executive summary](Audits_And_Reports/SUBMISSION_2026-12-29/GMP_EXECUTIVE_SUMMARY.md). Older documents contain
 other percentages (60.9% over 38 requirements, 47.2% with a formula that includes clinical approval); they are history.

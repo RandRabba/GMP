@@ -33,7 +33,7 @@
 
 ## What the last tasks changed
 
-**"Too many requests" in the app (+0.35 points, R30).** The app now says how many seconds to wait and locks the buttons until then. Before, it showed a general error. Proven: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. **CI for this change is still pending.** A physical phone and a hosted server were not tested.
+**"Too many requests" in the app (+0.35 points, R30).** The app now says how many seconds to wait and locks the buttons until then. Before, it showed a general error. Proven: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. **CI for this change is green:** [GitHub Actions run 52808451275](https://github.com/RandRabba/GMP/actions/runs/52808451275) (CI run 6), commit `b48808d`: all 9 jobs, including the patient app job with this test, in 4m 27s. A physical phone and a hosted server were not tested.
 
 **Storage on a real Firestore project (+1.2 points, R31).** GMP's storage was tested on the dedicated project `gmp-verification-test`, with synthetic data and commit `5c7bdf2`. The project owner reported both runs:
 
@@ -114,7 +114,7 @@ Two of the four increases (0.8 points, backup and alerts) are judgements: their 
 
 | Step | Points | Total after it | Who |
 |---|---|---|---|
-| 1. "Too many requests" message in the DMS app: **done**; CI for this change is still pending | 0.35, counted | **75.0%** | - |
+| 1. "Too many requests" message in the DMS app: **done**; CI for this change is green (run 52808451275, commit `b48808d`) | 0.35, counted | **75.0%** | - |
 | 2. Decision D3 on allergies entered by patients | up to 1.2 | 76.3% | Doctor, project lead |
 | 3. Hosting, real sign-in and a phone | up to 3.4 | 79.9% | Project lead |
 | 4. Approved release values and target protocol | up to 4.4 | **84.6%** | Doctor, nutrition specialist, project lead; activity level in DMS |

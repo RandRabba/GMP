@@ -26,7 +26,7 @@ The conservative result differs in five requirements:
 | R30 | 0.5 | 30% = 0.15 | 100% = 0.5 | **+0.35** | `Backend/integration/gmp_rate_limit_live_test.dart`: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. 2 passed in each of 3 runs, and again in the whole patient app job (92 passed, 0 skipped). DMS: 588 passed, 4 skipped, 0 failed (result reported by the project owner) |
 
 - **The test finds the original defect:** with the app code of `8dfa309` it fails, because the app shows a general error after the server's 429.
-- **CI for this change is still pending.** A physical phone and a hosted server were not tested.
+- **CI for this change is green:** [GitHub Actions run 52808451275](https://github.com/RandRabba/GMP/actions/runs/52808451275) (CI run 6), commit `b48808d`: all 9 jobs, including the patient app job with this test, in 4m 27s. A physical phone and a hosted server were not tested.
 - Full record: `../GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md`, section 5.
 
 ## Earlier change: storage on a real Firestore project, +1.2 points
