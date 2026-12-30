@@ -420,3 +420,174 @@ def test_plans_replacements_critical_readings_and_clearances_at_the_same_time(en
                 assert b.holds[-1].cleared_by == "doctor1"                       # only a doctor ends it
     assert len([o for (fn, _), o in zip(jobs, out) if fn is doctor and o.kind == "cleared"]) == \
         sum(h.cleared_at is not None for h in st.holds)
+
+
+# ------------------------------------------------------------------- one plan request sent twice, around a hold
+# The two copies are interleaved by hooks at exact storage operations: no sleeps and no random timing.
+class Twice:
+    def __init__(self, env):
+        self.env, self.store, self.second = env, env["store"], 0
+        self.who = fx.FakeVerifier().verify(f"tok-{A}")
+
+    def now(self):
+        self.second += 1
+        return fx.NOW + timedelta(seconds=self.second)
+
+    def request(self, rid="req-twice-1"):
+        return orchestrator.request_plan(self.store, identity=self.who, request_id=rid, duration_days=7,
+                                         start_date=fx.START, time_zone="Asia/Bahrain", source=self.env["source"],
+                                         engine=self.env["engine"]["engine"], now=self.now())
+
+    def hold(self):
+        for eid in ("ev-twice-1", "ev-twice-2"):                                 # regenerated once, then the hold
+            at = self.now()
+            orchestrator.handle_glucose_event(
+                self.store, bundle=fx.bundle(A), engine=self.env["engine"]["engine"], now=at, event=GlucoseEvent(
+                    event_id=eid, patient_id=A, reading_id=f"r-{eid}", measured_at=at, classification="critical",
+                    classification_source="SYNTHETIC"))
+        assert self.state().active_hold is not None
+
+    def clear(self):
+        assert orchestrator.clear_hold(self.store, patient_id=A, doctor_uid="doctor1", decision_reference="ref-twice",
+                                       now=self.now()).kind == "cleared"
+
+    def state(self):
+        return plan_store.load_state(self.store, A)
+
+    def check(self, *answers):
+        """Every copy got the same answer, it is the true one, and it stays the answer."""
+        st = assert_consistent(self.store, A)
+        stored = st.version_for_request("req-twice-1")
+        expected = "on_hold" if stored is None else "generated"
+        again = [self.request() for _ in range(2)]
+        assert [o.kind for o in (*answers, *again)] == [expected] * (len(answers) + 2)
+        if stored is not None:
+            assert {o.plan.plan_id for o in (*answers, *again)} == {stored.plan_id}
+        assert self.state().versions == st.versions
+        assert self.request("req-other-1").kind == "generated"                   # the hold is over for new requests
+        return expected
+
+
+@pytest.fixture
+def twice(env):
+    make_plan(env)
+    return Twice(env)
+
+
+def once_before(monkeypatch, target, name, when, action):
+    """``action`` runs one time, directly before the first matching call of ``target.name``."""
+    real, done = getattr(target, name), []
+
+    def call(*a, **k):
+        if not done and when(*a, **k):
+            done.append(1)
+            action()
+        return real(*a, **k)
+    monkeypatch.setattr(target, name, call)
+    return done
+
+
+def on_hold_record(coll, _id, data, *a, **k):
+    return coll == plan_store.REQUESTS and data["outcome"] == "on_hold"
+
+
+def test_a_copy_that_saw_the_hold_does_not_answer_on_hold_after_its_twin_stored_the_plan(twice, monkeypatch):
+    twice.hold()
+    twin = []
+
+    def meanwhile():
+        twice.clear()
+        twin.append(twice.request())
+    assert (done := once_before(monkeypatch, twice.store, "create", on_hold_record, meanwhile)) == []
+    slow = twice.request()
+    assert done and twice.check(slow, twin[0]) == "generated"
+
+
+@pytest.mark.parametrize("hold_set", ["before the second copy starts", "while the second copy generates"])
+def test_a_copy_that_generated_before_the_hold_stores_nothing_after_on_hold_was_answered(twice, monkeypatch, hold_set):
+    second = []
+
+    def meanwhile():                                                             # the first copy is about to store
+        if hold_set.startswith("before"):
+            twice.hold()
+        else:
+            fetched = once_before(monkeypatch, twice.env["source"], "fetch_bundle", lambda *a: True, twice.hold)
+        second.append(twice.request())
+        assert hold_set.startswith("before") or fetched
+        assert second[0].kind == "on_hold"
+        twice.clear()
+    done = once_before(monkeypatch, plan_store, "stage_plan", lambda *a: True, meanwhile)
+    first = twice.request()
+    assert done and twice.check(first, second[0]) == "on_hold"
+    assert {o.refusal.reasons[0].code for o in (first, second[0])} == {"generation_on_hold"}
+
+
+def test_on_hold_met_while_storing_stays_the_answer_after_the_hold_is_cleared(twice, monkeypatch):
+    """One copy after the other, without any overlap (GitHub Actions, seed 0): hold set during the first copy's
+    generation -> on_hold -> cleared by the doctor -> the second copy arrives."""
+    done = once_before(monkeypatch, plan_store, "stage_plan", lambda *a: True, twice.hold)
+    first = twice.request()
+    assert done and first.kind == "on_hold" and first.extra["hold"].status == "active"
+    twice.clear()
+    assert twice.check(first, twice.request()) == "on_hold"
+
+
+def test_a_twin_about_to_store_its_plan_cannot_do_so_after_on_hold_was_answered(twice, monkeypatch):
+    """The hold ends while on_hold is being recorded, and the twin has already checked everything: the last moment."""
+    twice.hold()
+    ready, answered, twin = threading.Event(), threading.Event(), []
+
+    def twin_waits():
+        ready.set()
+        assert answered.wait(60)
+
+    def meanwhile():
+        twice.clear()
+        once_before(monkeypatch, twice.store, "create", lambda coll, _id, data, *a, **k:
+                    coll == plan_store.STATES and any(v["request_id"] == "req-twice-1" for v in data["versions"]),
+                    twin_waits)
+        thread.start()
+        assert ready.wait(60)
+    thread = threading.Thread(target=lambda: twin.append(twice.request()))
+    once_before(monkeypatch, twice.store, "create", on_hold_record, meanwhile)
+    first = twice.request()
+    answered.set()
+    thread.join(60)
+    twice.check(first, twin[0])
+
+
+def test_on_hold_is_final_for_its_request_and_repeating_it_stores_nothing(twice):
+    twice.hold()
+    before = twice.state()
+    first = twice.request()
+    assert first.kind == "on_hold" and first.extra["hold"] == before.active_hold
+    assert twice.request().kind == "on_hold" and twice.state() == before         # the hold blocks, nothing changes
+    twice.clear()
+    revision = twice.state().revision
+    assert [twice.request().kind for _ in range(3)] == ["on_hold"] * 3 and twice.state().revision == revision
+    assert twice.check(first) == "on_hold"
+
+
+@pytest.mark.parametrize("outcome", ["on_hold", "refused"])
+def test_a_stored_plan_wins_over_a_record_without_a_plan(twice, outcome):
+    """Such records were left behind when a slower copy wrote its answer after its twin had stored the plan."""
+    twice.request()
+    twice.hold()
+    refusal = json.loads(twice.request("req-held-1").refusal.model_dump_json())
+    twice.clear()
+    rec = plan_store.get_request_record(twice.store, A, "req-twice-1")
+    del rec["plan_id"]
+    twice.store.set(plan_store.REQUESTS, f"{A}_req-twice-1", {**rec, "outcome": outcome, "refusal": refusal})
+    assert twice.check() == "generated"
+
+
+def test_on_hold_is_only_answered_when_it_could_be_recorded(twice, monkeypatch):
+    twice.hold()
+
+    def down():
+        raise StoreWriteOutcomeUnknown("synthetic")
+    once_before(monkeypatch, twice.store, "create", on_hold_record, down)
+    assert twice.request().kind == "retryable_failure"
+    first = twice.request()                                                      # the repeated request
+    twice.clear()
+    assert twice.check(first) == "on_hold"

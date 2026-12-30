@@ -62,6 +62,11 @@ def _next(state: MealPlanPatientState, now: datetime, **changes) -> MealPlanPati
     return MealPlanPatientState.model_validate(MealPlanPatientState(**data).model_dump())
 
 
+def unchanged_revision(state: MealPlanPatientState, now: datetime) -> MealPlanPatientState:
+    """The same content as the next revision: every writer that decided on ``state`` must load and decide again."""
+    return _next(state, now)
+
+
 def _record(state, event: GlucoseEvent, outcome: str, now) -> tuple[ProcessedEvent, ...]:
     entry = ProcessedEvent(event_id=event.event_id, classification=event.classification, outcome=outcome, at=now)
     return (*state.processed_events, entry)[-MAX_PROCESSED_EVENTS:]

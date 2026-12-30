@@ -246,6 +246,14 @@ def put_request_record(store: Store, patient_id: str, request_id: str, record: d
         return get_request_record(store, patient_id, request_id)
 
 
+def settle_request_record(store: Store, patient_id: str, request_id: str, record: dict) -> None:
+    """Mark a recorded answer as final: no plan can be stored for this request any more."""
+    store.update(
+        REQUESTS,
+        f"{patient_id}_{request_id}",
+        {"settled": True},
+    )
+
 def _h(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 

@@ -2,7 +2,8 @@
 
     1 idempotency   the same (patient, request_id) returns the stored outcome (or the plan already committed for it
                     when the outcome record was lost); a different body -> conflict
-    2 hold check    an active generation hold refuses new plans (lifecycle refusal, recorded)
+    2 hold check    an active generation hold refuses new plans (lifecycle refusal, recorded; final for the request
+                    id, see _answer_on_hold)
     3 patient data  System Backend bundle (retryable failure if unavailable; never cached, never guessed)
     4 snapshot      auditable, hash-bound PatientDataSnapshot (a retry reuses the stored one)
     5 assessment    dms_ml.meal_plan.assessment (the ML assessment - never re-implemented here); a missing,
@@ -199,6 +200,53 @@ def _already_stored(store, uid, request_id, fp, state, during: str) -> Outcome |
         return _storage_failure(exc, during)
 
 
+class _AnsweredMeanwhile(Exception):
+    """The same request, sent twice: the other copy was already answered without a plan."""
+
+    def __init__(self, record: dict):
+        super().__init__("this request was already answered")
+        self.record = record
+
+
+def _hold_refusal(lib, request_id, uid, now):
+    return _refusal(lib, request_id=request_id, patient_id=uid, now=now, stage="lifecycle", code="generation_on_hold",
+                    field_name="hold", detail="plan generation is paused until a doctor evaluates and clears it")
+
+
+def _answer_on_hold(lib, store, uid, request_id, fp, now, rec=None) -> Outcome:
+    """Answer "on_hold" only when no plan is, or can still be, stored for this request id.
+
+    The same request may be sent twice, and the hold may be cleared while this copy answers; the other copy could
+    then store a plan. So the order is: (1) record the answer; (2) look at the state again. A copy reads the record
+    after loading the state it builds on (``activate``), so a copy that missed the record builds on the state seen in
+    (2) or an older one. It cannot commit if that state has a hold or has moved on. Otherwise an unchanged revision is
+    committed, which makes that copy decide again - or its plan was stored first, and is then the answer."""
+    try:
+        if rec is None:
+            rec = plan_store.put_request_record(store, uid, request_id, {
+                "fingerprint": fp, "outcome": "on_hold",
+                "refusal": json.loads(_hold_refusal(lib, request_id, uid, now).model_dump_json())})
+        if rec.get("fingerprint") != fp:
+            return Outcome("conflict", detail="this request id was used with different content", status=409)
+        if rec["outcome"] != "on_hold" or rec.get("settled"):
+            return _replay(lib, store, uid, rec)
+        state = _commit(store, uid, now, lambda st: st if st.active_hold is not None
+                        or st.version_for_request(request_id) is not None else lifecycle.unchanged_revision(st, now))
+    except (StoreError, plan_store.PlanUnreadable) as exc:
+        return _storage_failure(exc, "plan request during a hold")
+    if state is None:
+        return Outcome("retryable_failure", detail="concurrent updates; try again", status=503)
+    stored = _already_stored(store, uid, request_id, fp, state, "repeated plan request")
+    if stored is not None:
+        return stored
+    try:
+        plan_store.settle_request_record(store, uid, request_id, rec)
+    except StoreError as exc:                             # the answer is final; a repeat only checks it once more
+        logger.warning("GMP: request record not marked as final (%s)", type(exc).__name__)
+    return Outcome("on_hold", refusal=lib.contracts.GenerationRefusal.model_validate(rec["refusal"]),
+                   extra={"hold": state.active_hold})
+
+
 def request_plan(store, *, identity: VerifiedIdentity, request_id: str, duration_days: int, start_date: date,
                  time_zone: str, source, engine: EngineConfig, now: datetime) -> Outcome:
     lib = ml()
@@ -212,16 +260,19 @@ def request_plan(store, *, identity: VerifiedIdentity, request_id: str, duration
         state = plan_store.load_or_new_state(store, uid, now)
     except StoreError:
         return Outcome("retryable_failure", detail="storage unavailable", status=503)
+    if rec is not None and rec.get("fingerprint") != fp:
+        return Outcome("conflict", detail="this request id was used with different content", status=409)
+    if rec is None or rec["outcome"] != "generated":      # outcome record lost, or written by a slower copy
+        stored = _already_stored(store, uid, request_id, fp, state, "repeated plan request")
+        if stored is not None:
+            return stored
     if rec is not None:
-        if rec.get("fingerprint") != fp:
-            return Outcome("conflict", detail="this request id was used with different content", status=409)
+        if rec["outcome"] == "on_hold":
+            return _answer_on_hold(lib, store, uid, request_id, fp, now, rec)
         try:
             return _replay(lib, store, uid, rec)
         except (StoreError, plan_store.PlanUnreadable) as exc:
             return _storage_failure(exc, "repeated plan request")
-    stored = _already_stored(store, uid, request_id, fp, state, "repeated plan request")   # outcome record lost
-    if stored is not None:
-        return stored
     try:
         today = now.astimezone(ZoneInfo(time_zone)).date()
     except (ZoneInfoNotFoundError, ValueError, OSError):   # OSError: Python 3.12, a name that is a folder ("Asia")
@@ -235,12 +286,7 @@ def request_plan(store, *, identity: VerifiedIdentity, request_id: str, duration
                        status=422)
     # 2 hold ------------------------------------------------------------------------------------------------------
     if state.active_hold is not None:
-        refusal = _refusal(lib, request_id=request_id, patient_id=uid, now=now, stage="lifecycle",
-                           code="generation_on_hold", field_name="hold",
-                           detail="plan generation is paused until a doctor evaluates and clears it")
-        _record_outcome(store, uid, request_id, {"fingerprint": fp, "outcome": "on_hold",
-                                                 "refusal": json.loads(refusal.model_dump_json())})
-        return Outcome("on_hold", refusal=refusal, extra={"hold": state.active_hold})
+        return _answer_on_hold(lib, store, uid, request_id, fp, now)
     if plan_store.history_full(state):
         return _history_full()
     # 3 patient data ----------------------------------------------------------------------------------------------
@@ -274,6 +320,9 @@ def request_plan(store, *, identity: VerifiedIdentity, request_id: str, duration
         def activate(st):
             if st.version_for_request(request_id) is not None:   # a concurrent attempt of this request won
                 return st
+            answered = plan_store.get_request_record(store, uid, request_id)     # after loading st: _answer_on_hold
+            if answered is not None and answered["outcome"] == "on_hold":
+                raise _AnsweredMeanwhile(answered)
             return lifecycle.activate_plan(st, lifecycle.next_version(
                 st, plan=result, trigger="patient_request", trigger_event_id=None, now=now), now)
         final = _commit(store, uid, now, activate)
@@ -283,8 +332,10 @@ def request_plan(store, *, identity: VerifiedIdentity, request_id: str, duration
         plan = result if winner.plan_id == result.plan_id else plan_store.visible_plan(store, final, winner.plan_id)
     except (StoreError, plan_store.PlanUnreadable) as exc:
         return _storage_failure(exc, "plan generation")
-    except lifecycle.LifecycleError as exc:            # a hold was set while generating
-        return Outcome("on_hold", detail=str(exc), status=409)
+    except _AnsweredMeanwhile as exc:
+        return _answer_on_hold(lib, store, uid, request_id, fp, now, exc.record)
+    except lifecycle.LifecycleError:                   # a hold was set while generating
+        return _answer_on_hold(lib, store, uid, request_id, fp, now)
     _record_outcome(store, uid, request_id, {"fingerprint": fp, "outcome": "generated", "plan_id": winner.plan_id})
     return Outcome("generated", plan=plan)
 
