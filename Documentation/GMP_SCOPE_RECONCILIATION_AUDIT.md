@@ -6,6 +6,8 @@ Date: 2026-12-28. **Investigation only:** no source, configuration, release sett
 
 **Decision update (2026-12-28):** you decided **D1 = option (b)**. Only the Critical Glucose Hold view / clear is in GMP's required integration with the DMS doctor dashboard; every approval screen is excluded. See §5 and §12. D1 and D2 are decided; **D3–D12 remain open**. No code, configuration or repository was changed.
 
+**Decision update (2026-12-29): D1 confirmed and enforced in code.** A doctor has exactly three GMP functions: view the active Critical Glucose Hold, view the hold history, and clear the hold when linked and authorised. The read-only assessment preview and the doctor's plan / replacement history were removed from doctor access. Internal assessment and safety logic is unchanged. See §5. Older reports that mention those doctor views describe the earlier state.
+
 **Sources inspected:**
 
 | Source | What it is |
@@ -144,7 +146,7 @@ Legend:
   | Target approval, allergy / restriction review, approval history | **4: outside GMP**, and **not needed** under "no doctor" |
   | Doctor-entered targets | **4 (SB / DMS)**. Needed only if targets are not calculated by GMP (D4). |
   | Hold view / clear | **Required by D2 = (a); client decided by D1 = (b):** the DMS doctor dashboard, hold view / clear only (see below). |
-  | Plan / replacement history for the doctor | **3: optional** |
+  | Plan / replacement history for the doctor | **Excluded** (D1 confirmed 2026-12-29; it was "3: optional" before) |
 
 - **Would removing the dependency affect generation?** Yes, unless D3 (the SB acceptance defaults) and D4 (targets calculated by GMP) are decided first. The dashboard itself can be left as it is; GMP would no longer need its outputs.
 
@@ -152,21 +154,28 @@ Legend:
 
 **Included in GMP's required integration scope:** only the Critical Glucose Hold interface. The linked doctor can:
 1. view the patient's active Critical Glucose Hold;
-2. review the relevant hold information and history;
-3. evaluate the patient;
-4. clear the hold with the required authorisation and a written decision reference.
+2. review the relevant hold information and the **hold** history;
+3. clear the hold with the required authorisation and a written decision reference, after evaluating the patient outside GMP.
 
 **Explicitly excluded:**
 - nutrition-target approval screens;
 - allergy or dietary-restriction approval screens;
 - meal-plan approval workflows;
 - meal-replacement approval workflows;
+- the assessment preview, and any other view of a patient assessment (confirmed 2026-12-29);
+- viewing the patient's meal plans, plan history or meal replacements (confirmed 2026-12-29);
 - any other doctor approval process.
 
 **Architecture:**
 - The doctor dashboard remains part of the DMS / System Backend application.
 - The GMP Backend and the System Backend remain separate systems. They are not merged, and neither accesses the other's database directly.
 - Only the hold view / clear capability is required for their integration.
+
+**Enforcement (2026-12-29):**
+- GMP Backend: the routes `GET /gmp/clinician/patients/{uid}/assessment-preview` and `GET /gmp/clinician/patients/{uid}/plans/history` no longer exist (404 for everyone). `GET /gmp/clinician/patients/{uid}/hold` and `POST /gmp/meal-plans/holds/clear` are the only doctor routes of the meal-plan API, and both still require a doctor linked to the patient.
+- Hold page: the plan / replacement table, its API call and its texts were removed. It never had an assessment preview.
+- Kept: every assessment, nutrition, allergy, glucose, generation and validation function, and the patient's own assessment, plan and history.
+- Not changed: the DMS dashboard's own Clinical Review page (`review.html`), which belongs to DMS-Backend and depends on the open decisions D3 and D4.
 
 **What this decision does not change:** D2 = (a) stays as recorded in §7, and D3–D12 remain open. Implementation is not authorised by this decision.
 
@@ -277,7 +286,7 @@ Legend:
 |---|---|
 | **1 — Core GMP** | R01 (+ full coverage), R03 (+ no visible invalid plan), R04, R05, R06, R10a, R10b (persistent critical → doctor safety hold, D2 = (a); + the doctor's hold view / clear in the DMS dashboard, D1 = (b)), R11 (+ R08 merged, activity, slots, tolerances), R12, R13, R15, R16, R17, R18, R19, R20, R21, R22, R25 (+ visible suitability), R27, R29, R39, R40, R42, R43, R45 |
 | **2 — Supporting technical** | R02, R07 (+ meal analyses), R14 (+ versions), R24, R26, R28, R31, R32, R33, R34, R35, R36, R37, R38, R44, R30 |
-| **3 — Optional enhancements** | Doctor-facing plan / replacement history; cross-category replacement matrix; multi-instance scaling |
+| **3 — Optional enhancements** | Cross-category replacement matrix; multi-instance scaling |
 | **4 — Outside GMP** | Registration / sign-in; SB data storage and APIs; glucose classification; SB review defaults (R23, a dependency); doctor target entry / approval; dashboard approval screens (targets, allergies / restrictions, plans, replacements); the rest of the doctor dashboard except the hold view / clear (D1 = (b)); DMS glucose forecasting / Phase 5.5; the chatbot; caregiver app |
 | **5 — Unresolved** | R10c / R10d (glucose adjustment, D7); R09 (medication rule, D6); R41 (preferences, D8); retention / deletion / PDF (D9); outcome evaluation and adaptive reassessment (D10); duration recommendation (D11); optional main meals (D12) |
 
@@ -296,7 +305,7 @@ Legend:
 
 | # | Question | Why needed | Options | Consequences | Blocks | Other work continues? |
 |---|---|---|---|---|---|---|
-| **D1** | Is the doctor dashboard part of GMP? **DECIDED 2026-12-28: (b) SELECTED** | Scope, and the hold UI | (a) No: a DMS app; GMP needs none of its outputs once D3 / D4 are decided · **(b) only the hold view / clear (if D2 = a): SELECTED** · (c) yes, fully | (a) simplest · (b) keeps a safety UI · (c) re-introduces approval screens (conflicts with #167). **Selected (b):** hold view, hold information and history, evaluation, clearance with authorisation and a written reference; no approval screens; the dashboard stays in DMS; the backends stay separate (§5). | none (the hold UI is now in Category 1 with R10b) | yes |
+| **D1** | Is the doctor dashboard part of GMP? **DECIDED 2026-12-28: (b) SELECTED** | Scope, and the hold UI | (a) No: a DMS app; GMP needs none of its outputs once D3 / D4 are decided · **(b) only the hold view / clear (if D2 = a): SELECTED** · (c) yes, fully | (a) simplest · (b) keeps a safety UI · (c) re-introduces approval screens (conflicts with #167). **Selected (b):** hold view, hold information and hold history, clearance with authorisation and a written reference; no approval screens; the dashboard stays in DMS; the backends stay separate (§5). | none (the hold UI is now in Category 1 with R10b) | yes |
 | **D2** | What happens when readings stay critical after the one regeneration? **DECIDED 2026-12-28: (a) SELECTED** | The earlier rule vs "no doctor": **resolved**. The doctor's role is limited to this safety hold; there are no approvals of plans or replacements. | §7 (a)–(d); **(a) selected** | §7: suspend → doctor evaluation and authorisation → resume; history preserved | none (R10b now in Category 1) | yes |
 | **D3** | May the SB send patient-entered allergies / restrictions to GMP without a doctor review? (SB setting; DMS-side change) | Otherwise every real patient is refused | (a) yes, set the two SB flags · (b) yes, but only "no allergies / no restrictions" · (c) no | (a) no doctor needed · (c) GMP cannot serve patients without a doctor | real patients | yes |
 | **D4** | Target protocol (equation, activity factor or collect activity level, BMI bands, carbohydrate, slot split, tolerance, age range, protein / fat) | No values exist anywhere | as listed | Without it targets must be doctor-entered (conflicts with "no doctor") | R11 | yes |

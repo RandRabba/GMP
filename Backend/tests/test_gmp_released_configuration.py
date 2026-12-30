@@ -30,11 +30,11 @@ ML_ROOT = Path(dms_ml.__file__).resolve().parents[1]
 NOW = datetime(2027, 1, 3, 9, 0, tzinfo=timezone.utc)
 
 
-def _release(tmp_path):
+def _release(tmp_path, **settings):
     sys.path.insert(0, str(ML_ROOT / "tests"))
     import test_release as rel_tests            # the ML repository's SYNTHETIC release settings
     from dms_ml.meal_plan.release import build_release
-    res = build_release(rel_tests.settings(), rel_tests.CAND, rel_tests.EVID, rel_tests.DEFS, rel_tests.PROP)
+    res = build_release(rel_tests.settings(**settings), rel_tests.CAND, rel_tests.EVID, rel_tests.DEFS, rel_tests.PROP)
     files = {}
     for name, obj in (("catalogue", res.catalogue), ("templates", res.registry), ("policy", res.policy)):
         p = tmp_path / f"{name}.json"
@@ -59,8 +59,8 @@ def _production_bundle(uid, allergies=None):
     return b
 
 
-def test_a_released_configuration_generates_production_plans_without_any_approval(env, tmp_path, monkeypatch):
-    files = _release(tmp_path)
+def _load(files, monkeypatch):
+    """Pin and register the files as a deployment would, and load them with the REAL production loader."""
     cat, reg, pol = files["catalogue"][1], files["templates"][1], files["policy"][1]
     for var, key in (("CATALOGUE", "catalogue"), ("TEMPLATE_REGISTRY", "templates"), ("POLICY", "policy")):
         monkeypatch.setenv(f"DMS_GMP_{var}_PATH", str(files[key][0]))
@@ -71,6 +71,13 @@ def test_a_released_configuration_generates_production_plans_without_any_approva
     engine = orchestrator.production_engine_config()                   # the REAL production loader
     assert engine.data_use == "production" and engine.catalogue is not None and engine.registry is not None \
         and engine.policy is not None
+    return engine
+
+
+def test_a_released_configuration_generates_production_plans_without_any_approval(env, tmp_path, monkeypatch):
+    files = _release(tmp_path)
+    cat = files["catalogue"][1]
+    engine = _load(files, monkeypatch)
     app.dependency_overrides[r.get_engine_config] = lambda: engine
     c = env["client"]
     assert c.get("/gmp/health").json()["production_inputs_ready"] is True
@@ -82,6 +89,34 @@ def test_a_released_configuration_generates_production_plans_without_any_approva
     assert plan["validation"]["passed"] and len(plan["days"]) == 7
     used = {it["food_ref"] for d in plan["days"] for s in d["slots"] for it in s["meal"]["items"]}
     assert used and used <= set(cat.foods)                             # only released foods
+
+
+def test_released_arabic_names_reach_the_patient_with_the_plan_and_the_meal_choices(env, tmp_path, monkeypatch):
+    """SYNTHETIC names. A released template used to lose its Arabic name here, because only "reviewed" was accepted."""
+    plain = _release(tmp_path)
+    foods, meals = plain["catalogue"][1].foods, plain["templates"][1].templates
+    missing = meals[0].template_id                                                 # stays English, nothing is invented
+    ar = {**{r: f"طعام تجريبي {n}" for n, r in enumerate(foods)},
+          **{t.template_id: f"وجبة تجريبية {n}" for n, t in enumerate(meals) if t.template_id != missing}}
+    source = {"name": "SYNTHETIC names", "version": "1", "licence": "SYNTHETIC: no real data", "supplied_by": "test file"}
+    engine = _load(_release(tmp_path, arabic_names=ar, sources={"synthetic": source},
+                            arabic_name_sources=dict.fromkeys(ar, "synthetic")), monkeypatch)
+    app.dependency_overrides[r.get_engine_config] = lambda: engine
+    env["source"].bundles[A] = _production_bundle(A)
+    c = env["client"]
+    res = c.post("/gmp/meal-plans", json={"request_id": "req-prod-ar01", "duration_days": 7,
+                                          "start_date": fx.START.isoformat(), "time_zone": "Asia/Bahrain"}, headers=H(A))
+    assert res.status_code == 201, res.text
+    active = c.get("/gmp/meal-plans/active", headers=H(A)).json()
+    for answer in (res.json(), active):
+        assert answer["meal_names"] and all(n["name_en"] and n["name_ar"] == ar.get(n["template_id"])
+                                            for n in answer["meal_names"])
+        assert answer["plan"]["foods"] and all(f["name_en"] and f["name_ar"] == ar[ref]
+                                               for ref, f in answer["plan"]["foods"].items())
+    choices = c.get(f"/gmp/meal-plans/{active['plan']['plan_id']}/replacements/meals?day_index=1&slot_id=lunch",
+                    headers=H(A)).json()["meals"]
+    assert choices and all(m["name_ar"] == ar.get(m["template_id"]) for m in choices)
+    assert missing in {m["template_id"] for m in choices}
 
 
 def test_without_the_release_registry_the_same_files_are_not_used(env, tmp_path, monkeypatch):

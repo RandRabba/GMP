@@ -2,7 +2,7 @@
 // Backend (fetch injected). SYNTHETIC data only. Run: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const mem = new Map();
 const store = () => ({ getItem: k => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: k => mem.delete(k), clear: () => mem.clear() });
@@ -21,12 +21,6 @@ const HOLD = { active_hold: { hold_id: 'h1', reason: 'critical_after_regeneratio
   set_at: '2027-01-04T08:00:00Z', status: 'active', cleared_by: null, cleared_at: null, decision_reference: null },
   open_episode: { episode_id: 'ep1', status: 'on_hold', regeneration: 'refused', opened_at: '2027-01-04T07:00:00Z' },
   holds: [{ status: 'active', set_at: '2027-01-04T08:00:00Z' }], doctor_evaluation_required: true };
-const HIST = { active_plan_id: 'mp-3', versions: [
-  { version: { version_number: 3, status: 'active', trigger: 'critical_glucose_regeneration', start_date: '2027-01-04', end_date: '2027-01-10' }, replacement: null },
-  { version: { version_number: 2, status: 'superseded', trigger: 'patient_meal_replacement', start_date: '2027-01-03', end_date: '2027-01-09', activated_at: '2027-01-03T09:00:00Z' },
-    replacement: { day_index: 2, slot_id: 'breakfast', new_template: { template_id: 'MT-T-B2' }, previous_meal: { template: { template_id: 'MT-T-B1' } }, requested_kind: 'chosen_meal', replaced_at: '2027-01-03T09:00:00Z' } },
-  { version: { version_number: 1, status: 'superseded', trigger: 'patient_request', start_date: '2027-01-03', end_date: '2027-01-09' }, replacement: null }] };
-
 function fakeFetch(routes, log) {
   return async (url, init = {}) => {
     log.push({ url: String(url), method: init.method ?? 'GET', headers: init.headers, body: init.body ? JSON.parse(init.body) : null });
@@ -43,7 +37,7 @@ test('scope D1 = (b): the hold page and its modules contain and import no approv
     assert.doesNotMatch(s, /nutrition-targets|approveTargets|rejectTargets|submitTargets|createTargets|editTargets|confirmSection|\/review['"`]/, f);
   }
   const calls = [...src('js/data/gmp-clinician.js').matchAll(/gmpRequest\('(GET|POST)', [`'"]([^`'"$]+)/g)].map(m => `${m[1]} ${m[2]}`);
-  assert.deepEqual(calls.sort(), ['GET /gmp/clinician/patients/', 'GET /gmp/clinician/patients/', 'POST /gmp/meal-plans/holds/clear'].sort());
+  assert.deepEqual(calls.sort(), ['GET /gmp/clinician/patients/', 'POST /gmp/meal-plans/holds/clear'].sort());
   assert.match(src('js/data/gmp-hold-patient.js'), /http\.get\(p\)/);           // the System Backend is only read
   for (const f of ['js/pages/gmp-hold.js', 'js/data/gmp-hold-patient.js']) assert.doesNotMatch(src(f), /http\.(post|put|patch|delete)/);
 });
@@ -120,12 +114,31 @@ test('active hold: the clear form needs the evaluation confirmation and a 3-200 
   assert.match(none, /data-gmp-hold="none"/);
 });
 
-test('history after the D2 sequence: regenerated plan active, the patient replacement kept as version 2', () => {
-  const hist = ui.gmpHistoryHtml(g.normalizeHistory(HIST));
-  assert.match(hist, /data-version="3"[\s\S]*glucose update/);
-  assert.match(hist, /data-version="2"[\s\S]*patient meal replacement[\s\S]*MT-T-B1 → MT-T-B2/);
-  assert.match(ui.gmpHistoryHtml(g.normalizeHistory({ versions: [] })), /data-gmp-history="none"/);
-  assert.doesNotMatch(hist + ui.gmpHoldHtml(g.normalizeHold(HOLD)), /gh\.[a-z_.]+/);          // no raw key on screen
+test('hold history: every cleared hold is listed with its documented reference, and no raw text key is shown', () => {
+  const html = ui.gmpHoldHtml(g.normalizeHold({ ...HOLD, holds: [
+    { status: 'cleared', set_at: '2027-01-01T08:00:00Z', cleared_at: '2027-01-02T08:00:00Z', decision_reference: 'REF-1' },
+    { status: 'cleared', set_at: '2027-01-02T09:00:00Z', cleared_at: '2027-01-03T08:00:00Z', decision_reference: 'REF-2' }, ...HOLD.holds] }));
+  assert.match(html, /REF-1[\s\S]*REF-2/);
+  assert.equal([...html.matchAll(/<li>/g)].length, 2);                       // the active hold is not "past"
+  assert.doesNotMatch(html, /gh\.[a-z_.]+/);
+});
+
+test('scope D1: no assessment preview, plan or replacement view in navigation, pages, modules or texts', async () => {
+  const outside = /assessment|preview|plans\/history|PlanHistory|gmpHistoryHtml|replacements?\//i;
+  const layout = src('js/ui/layout.js');
+  const gmpEntries = [...layout.matchAll(/\['([a-z]+)', '[a-z]+', '(gmp[^']*)'/g)].map(m => [m[1], m[2]]);
+  assert.deepEqual(gmpEntries, [['gmphold', 'gmp-hold.html']]);
+  assert.doesNotMatch(layout, /assessment|preview|plan-history/i);
+  const pages = readdirSync(new URL('../', import.meta.url)).filter(f => f.endsWith('.html'));
+  assert.deepEqual(pages.filter(f => /gmp|assess|preview|plan/i.test(f)), ['gmp-hold.html']);
+  for (const f of ['js/data/gmp-clinician.js', 'js/pages/gmp-hold.js', 'js/ui/gmp-hold-ui.js']) {
+    assert.doesNotMatch(src(f).replace(/^\s*\/\/.*$/gm, ''), outside, f);        // code, not comments
+  }
+  assert.deepEqual(Object.keys(g).filter(k => /^(get|clear)/.test(k)).sort(), ['clearHold', 'getHold']);
+  for (const lang of ['en', 'ar']) {
+    const keys = Object.keys((await import(`../js/i18n/${lang}.js`)).default);
+    assert.deepEqual(keys.filter(k => /^gh\.(plans_|col\.|vs\.|tr\.|replaced|unreadable)/.test(k)), [], lang);
+  }
 });
 
 test('backend text is escaped; the patient list links each patient to its hold page only', () => {

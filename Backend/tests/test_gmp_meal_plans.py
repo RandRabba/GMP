@@ -3,7 +3,7 @@ storage and commit, retrieval, replacement, history, glucose-triggered regenerat
 clearance. Uses SYNTHETIC fixtures and TEST DOUBLES (tests/gmp_meal_plan_fixtures.py)."""
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -370,6 +370,75 @@ def test_non_critical_reading_while_the_attempt_is_owed_keeps_the_episode_open(e
     assert state(env).open_episode is not None
 
 
+# "unclassified" is not "normal": it has no effect on the lifecycle (GMP_GLUCOSE_CLASSIFICATION_REVIEW_PACKAGE.md, 1)
+def _lifecycle(st):
+    """Everything the lifecycle decides; the revision and the event audit trail are left out."""
+    return st.active_plan_id, st.versions, st.episodes, st.holds
+
+
+def test_an_unclassified_reading_after_the_regeneration_never_closes_the_episode(env):
+    make_plan(env)
+    event(env, "ev-crit-1", "critical")
+    before = state(env)
+    for i in range(3):
+        res = event(env, f"ev-unknown-{i}", "unclassified")               # measured after the attempt completed
+        assert res.status_code == 202 and res.json()["action"] == "recorded" and res.json()["regeneration"] is None
+    after = state(env)
+    assert _lifecycle(after) == _lifecycle(before) and after.open_episode is not None
+    assert [(p.classification, p.outcome) for p in after.processed_events[-3:]] == [("unclassified", "recorded")] * 3
+    # still the same episode: the next critical reading sets the hold, it never starts a second regeneration
+    assert event(env, "ev-crit-2", "critical").json()["action"] == "hold_set"
+    st = state(env)
+    assert len(st.versions) == 2 and len(st.episodes) == 1 and st.active_hold is not None
+
+
+def test_an_unclassified_reading_while_the_attempt_is_owed_changes_nothing(env):
+    make_plan(env)
+    event(env, "ev-crit-1", "critical", with_bundle=False)                # the attempt waits for patient data
+    before = state(env)
+    assert before.open_episode is not None and not before.open_episode.attempt_completed
+    assert event(env, "ev-unknown-1", "unclassified", with_bundle=False).json()["action"] == "recorded"
+    now = state(env)
+    assert len(now.episodes) == 1 and now.open_episode is not None and now.active_hold is None
+    assert not now.open_episode.attempt_completed and now.versions == before.versions
+    assert event(env, "ev-crit-2", "critical").json()["action"] == "already_regenerating"   # data arrives: it runs
+    assert ep(env).regeneration == "succeeded" and len(state(env).versions) == 2            # exactly one regeneration
+
+
+def test_an_unclassified_reading_during_a_hold_never_clears_it(env):
+    make_plan(env)
+    event(env, "ev-crit-1", "critical")
+    event(env, "ev-crit-2", "critical")
+    before = state(env)
+    assert event(env, "ev-unknown-1", "unclassified").json()["action"] == "recorded_during_hold"
+    assert _lifecycle(state(env)) == _lifecycle(before) and state(env).active_hold is not None
+    c = env["client"]
+    assert c.post("/gmp/meal-plans", json=body("req-000003"), headers=H(A)).status_code == 409
+    clear = {"patient_uid": A, "decision_reference": "consult-2027-01-03"}
+    assert c.post("/gmp/meal-plans/holds/clear", json=clear, headers=H("doctor2")).status_code == 403
+    assert c.post("/gmp/meal-plans/holds/clear", json=clear, headers=H("doctor1")).status_code == 200
+    assert state(env).active_hold is None and make_plan(env, rid="req-000009")
+
+
+def test_an_unclassified_reading_without_an_episode_or_measured_earlier_decides_nothing(env):
+    make_plan(env)
+    assert event(env, "ev-unknown-1", "unclassified").json()["action"] == "recorded"
+    assert state(env).episodes == () and state(env).active_hold is None and len(state(env).versions) == 1
+    event(env, "ev-crit-1", "critical")
+    before = state(env)
+    late = event(env, "ev-unknown-2", "unclassified", measured=ep(env).completed_at - timedelta(minutes=5))
+    assert late.json()["action"] == "late_reading" and _lifecycle(state(env)) == _lifecycle(before)
+
+
+@pytest.mark.parametrize("classification", ["normal", "abnormal_controlled"])
+def test_a_classified_non_critical_reading_still_closes_the_episode_after_an_unclassified_one(env, classification):
+    make_plan(env)
+    event(env, "ev-crit-1", "critical")
+    event(env, "ev-unknown-1", "unclassified")
+    assert event(env, "ev-ok-1", classification).json()["action"] == "episode_resolved"
+    assert state(env).open_episode is None and ep(env).status == "resolved"
+
+
 def test_doctor_clearance_releases_the_hold_and_generation_resumes(env):
     make_plan(env)
     event(env, "ev-crit-1", "critical")
@@ -388,6 +457,153 @@ def test_doctor_clearance_releases_the_hold_and_generation_resumes(env):
     again = c.post("/gmp/meal-plans/holds/clear", json={"patient_uid": A, "decision_reference": "x-1"},
                    headers=H("doctor1"))
     assert again.status_code == 409                       # nothing to clear
+
+
+# Late critical readings and the doctor's clearance (PROPOSED RULE, awaiting clinical approval; see lifecycle.py)
+CLEAR = {"patient_uid": A, "decision_reference": "consult-2027-01-03"}
+
+
+def _cleared(env):
+    """One episode, one regeneration, a hold, and the linked doctor's clearance. -> the clearance time"""
+    make_plan(env)
+    event(env, "ev-crit-1", "critical")
+    tick(env, 30)
+    event(env, "ev-crit-2", "critical")
+    tick(env, 60)
+    assert env["client"].post("/gmp/meal-plans/holds/clear", json=CLEAR, headers=H("doctor1")).status_code == 200
+    return state(env).holds[-1].cleared_at
+
+
+def _ledger(env, eid):
+    return env["store"].get(plan_store.EVENTS, f"{A}_{plan_store._h(eid)[:40]}")
+
+
+def test_a_late_critical_reading_from_before_the_clearance_cannot_undo_it(env, caplog):
+    cleared_at = _cleared(env)
+    before = state(env)
+    measured = cleared_at - timedelta(minutes=40)
+    with caplog.at_level("INFO", logger="gmp.audit"):
+        res = event(env, "ev-late", "critical", measured=measured)
+    assert res.status_code == 202
+    assert res.json() == {"status": "accepted", "action": "late_reading", "regeneration": None}
+    st = state(env)
+    assert _lifecycle(st) == _lifecycle(before) and st.open_episode is None and st.active_hold is None
+    assert run_endpoint(env).json()["action"] == "nothing_to_run" and len(state(env).versions) == 2
+    # recorded in the audit trail with its own times
+    assert (st.processed_events[-1].event_id, st.processed_events[-1].outcome) == ("ev-late", "late_reading")
+    entry = _ledger(env, "ev-late")
+    assert datetime.fromisoformat(entry["measured_at"]) == measured
+    assert datetime.fromisoformat(entry["at"]) == env["clock"]["now"] > cleared_at
+    assert (entry["outcome"], entry["reading_id"], entry["classification"], entry["classification_source"]) == \
+        ("late_reading", "rd-ev-late", "critical", "TEST authoritative classifier")
+    lines = [r_.getMessage() for r_ in caplog.records if "late_reading_recorded" in r_.getMessage()]
+    assert len(lines) == 1 and A not in lines[0]                          # pseudonymous
+    assert make_plan(env, rid="req-000009")                               # generation stays available
+
+
+def test_the_clearance_time_is_the_exact_boundary(env):
+    cleared_at = _cleared(env)
+    assert event(env, "ev-b1", "critical", measured=cleared_at - timedelta(microseconds=1)).json()["action"] == \
+        "late_reading"
+    assert event(env, "ev-b2", "critical", measured=cleared_at).json()["action"] == "episode_opened"
+
+
+def test_new_critical_readings_after_the_clearance_follow_the_normal_rules(env):
+    cleared_at = _cleared(env)
+    event(env, "ev-late-1", "critical", measured=cleared_at - timedelta(minutes=40))
+    assert event(env, "ev-new-1", "critical").json()["action"] == "episode_opened"
+    st = state(env)
+    assert [e.status for e in st.episodes] == ["cleared", "open"] and len(st.versions) == 3     # one regeneration
+    assert event(env, "ev-late-2", "critical", measured=cleared_at - timedelta(minutes=30)).json()["action"] == \
+        "late_reading"
+    assert state(env).active_hold is None                                 # the old reading is not "still critical"
+    assert event(env, "ev-new-2", "critical").json()["action"] == "hold_set"
+    assert [h.status for h in state(env).holds] == ["cleared", "active"] and len(state(env).versions) == 3
+    assert event(env, "ev-late-3", "critical", measured=cleared_at - timedelta(minutes=20)).json()["action"] == \
+        "recorded_during_hold"
+    tick(env, 10)
+    assert env["client"].post("/gmp/meal-plans/holds/clear", json=CLEAR, headers=H("doctor1")).status_code == 200
+    between = state(env).holds[-1].cleared_at - timedelta(minutes=5)      # after clearance 1, before clearance 2
+    assert event(env, "ev-late-4", "critical", measured=between).json()["action"] == "late_reading"
+
+
+def test_a_late_reading_does_not_consume_or_block_the_owed_attempt_of_a_new_episode(env):
+    cleared_at = _cleared(env)
+    event(env, "ev-new-1", "critical", with_bundle=False)                 # new episode: the attempt waits for data
+    late = event(env, "ev-late", "critical", with_bundle=False, measured=cleared_at - timedelta(minutes=40))
+    assert late.json()["action"] == "late_reading"
+    assert not state(env).open_episode.attempt_completed and state(env).open_episode.opened_by_event == "ev-new-1"
+    assert event(env, "ev-new-2", "critical").json()["action"] == "already_regenerating"
+    assert ep(env).regeneration == "succeeded" and len(state(env).versions) == 3
+
+
+def test_duplicate_delivery_and_retry_of_a_late_reading_change_nothing(env, monkeypatch):
+    cleared_at = _cleared(env)
+    measured = cleared_at - timedelta(minutes=40)
+    before = state(env)
+    real, calls = env["store"].create, {"n": 0}
+
+    def ledger_fails_once(coll, doc_id, data):
+        if coll == plan_store.EVENTS and not calls["n"]:
+            calls["n"] += 1
+            raise CreateNotApplied("test: ledger write failed")
+        return real(coll, doc_id, data)
+    monkeypatch.setattr(env["store"], "create", ledger_fails_once)
+    assert event(env, "ev-late", "critical", measured=measured).status_code == 503      # the sender must resend
+    processed_at = state(env).processed_events[-1].at
+    for _ in range(3):
+        assert event(env, "ev-late", "critical", measured=measured).json()["action"] == "duplicate"
+    st = state(env)
+    assert _lifecycle(st) == _lifecycle(before) and st.revision == before.revision + 1  # processed exactly once
+    entry = _ledger(env, "ev-late")                                       # the real outcome, never "duplicate"
+    assert entry["outcome"] == "late_reading" and datetime.fromisoformat(entry["at"]) == processed_at
+    assert datetime.fromisoformat(entry["measured_at"]) == measured
+
+
+@pytest.mark.parametrize("first", ["clearance", "reading"])
+def test_a_clearance_racing_with_an_old_critical_reading_always_ends_cleared(env, monkeypatch, first):
+    """The other write lands between load and commit: the loser is decided again on the new state."""
+    make_plan(env)
+    event(env, "ev-crit-1", "critical")
+    event(env, "ev-crit-2", "critical")
+    now = tick(env, 60)
+    old = _ev("ev-old", measured=now - timedelta(minutes=40))
+
+    def clear():
+        return orchestrator.clear_hold(env["store"], patient_id=A, doctor_uid="doctor1", decision_reference="c-1",
+                                       now=now)
+
+    def deliver():
+        return orchestrator.record_glucose_event(env["store"], event=old, bundle=None, now=now)
+    winner, loser = (clear, deliver) if first == "clearance" else (deliver, clear)
+    real, calls = plan_store.commit_state, {"n": 0}
+
+    def interleaved(store, previous, new):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            assert winner().kind in ("cleared", "recorded")
+        return real(store, previous, new)
+    monkeypatch.setattr(plan_store, "commit_state", interleaved)
+    out = loser()
+    assert calls["n"] == 3                                                # the loser conflicted and was decided again
+    assert out.kind == ("recorded" if first == "clearance" else "cleared")
+    st = state(env)
+    assert st.active_hold is None and [e.status for e in st.episodes] == ["cleared"] and len(st.versions) == 2
+    assert st.processed("ev-old").outcome == ("late_reading" if first == "clearance" else "recorded_during_hold")
+
+
+def test_after_a_normal_reading_closed_the_episode_an_older_critical_still_opens_a_new_one(env):
+    """UNCHANGED, UNDECIDED behaviour, not an approved rule: only the processing time of the closing reading is
+    stored, so an older critical reading (first) cannot be told from a genuinely new one (second)."""
+    make_plan(env)
+    event(env, "ev-crit-1", "critical")
+    normal = tick(env, 60) - timedelta(minutes=20)
+    assert event(env, "ev-ok-1", "normal", measured=normal).json()["action"] == "episode_resolved"
+    closed = state(env)
+    for i, measured in enumerate((normal - timedelta(minutes=10), normal + timedelta(minutes=10))):
+        assert measured < closed.episodes[-1].closed_at                   # both look "old" by the stored time
+        new, action = lifecycle.on_glucose_event(closed, _ev(f"ev-x{i}", measured=measured), env["clock"]["now"])
+        assert action == "episode_opened" and new.active_hold is None
 
 
 def test_clinical_refusal_completes_the_attempt_and_keeps_the_active_plan(env):

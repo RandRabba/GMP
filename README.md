@@ -37,21 +37,25 @@ GMP Backend ◀──service assertion──▶ DMS System Backend      (patient
 | Decision | What it means |
 |---|---|
 | **D2 = (a)** | A critical glucose event triggers **exactly one** plan regeneration. If readings stay critical, new plan generation is suspended (a Critical Glucose Hold) until the patient's linked doctor evaluates the patient and clears the hold with a written decision reference. This is a medical safety stop, not an approval workflow. |
-| **D1 = (b)** | The doctor dashboard includes **only** the hold view / history / clearance. There are no target, allergy, restriction, plan or replacement approval screens. |
+| **D1 = (b)** | The doctor dashboard includes **only** the hold view / history / clearance. There is no assessment preview, no view of plans or replacements, and no target, allergy, restriction, plan or replacement approval screen. |
 | **Replacements** | Meal replacements are blocked **only while a Critical Glucose Hold is active**. An open glucose episode alone does not block them. |
 
 Open decisions (D3–D12) and every remaining blocker are listed in [`Documentation/GMP_REMAINING_BLOCKERS.md`](Documentation/GMP_REMAINING_BLOCKERS.md).
 
 ## Status
 
-**Measured on a fixed 38-requirement rubric** ([`Documentation/GMP_REQUIREMENT_COMPLETION_MATRIX.xlsx`](Documentation/GMP_REQUIREMENT_COMPLETION_MATRIX.xlsx)):
+**Measured on 29 December 2026 over 45 weighted requirements** ([matrix](Audits_And_Reports/SUBMISSION_2026-12-29/GMP_VERIFIED_ENGINEERING_MATRIX.md)):
 
 | Measure | Value |
 |---|---|
-| Overall verified completion | 60.9% |
-| Engineering implementation | 74.8% |
-| Requirements with passing tests | 59.4% |
-| Backend integration readiness | 68.8% |
+| Verified engineering completion | 71.6% |
+| Conservative result (stricter rating of backup, monitoring and nutrition targets) | 69.8% |
+| Requirements with passing tests | 74.1% |
+| Integration verified (locally, synthetic data) | 50.8% |
+| Deployment verified | 0% |
+
+Start with the [executive summary](Audits_And_Reports/SUBMISSION_2026-12-29/GMP_EXECUTIVE_SUMMARY.md). Older documents contain
+other percentages (60.9% over 38 requirements, 47.2% with a formula that includes clinical approval); they are history.
 
 **Not production-ready:** GMP is not deployed, and real patients cannot yet receive plans (see the blockers document).
 
@@ -65,7 +69,9 @@ Open decisions (D3–D12) and every remaining blocker are listed in [`Documentat
 
 | Component | Command |
 |---|---|
-| ML | `cd ML && pip install pydantic pytest && python -m pytest tests` |
-| Backend | `cd Backend && pip install -r requirements.txt && PYTHONPATH=../ML python -m pytest tests` |
+| ML | `cd ML && pip install -c ../Backend/constraints.txt pydantic pytest tzdata && python -m pytest tests` |
+| Backend | `cd Backend && pip install -r requirements.txt -c constraints.txt && PYTHONPATH=../ML python -m pytest tests` |
+
+Windows commands, the Firestore emulator and the integration tests: `Backend/TESTING.md`.
 
 The patient-app and dashboard files are meant to be placed into `patient_interface/` and `doctor_dashboard/`; see their READMEs.

@@ -85,3 +85,18 @@ def test_entered_targets_win_over_the_protocol(env):
     env["source"].bundles[A] = _person(A).model_copy(update={"nutrition_targets": fx.bundle(A).nutrition_targets})
     res = _plan(env)
     assert res.status_code == 201 and res.json()["plan"]["targets_used"]["target_set_id"] == "test-targets"
+
+
+def test_a_protocol_that_gives_no_usable_targets_is_a_counted_refusal_and_not_an_error(env):
+    import dataclasses
+    from app.gmp.meal_plans.metrics import metrics
+    metrics.reset()
+    _with_protocol(env)
+    env["source"].bundles[A] = _person(A)
+    bad = PROTOCOL.model_copy(update={"slot_distribution": {"breakfast": 0.00001, "lunch": 0.4, "dinner": 0.59999}})
+    env["engine"]["engine"] = dataclasses.replace(env["engine"]["engine"], target_protocol=bad)
+    res = _plan(env)
+    assert res.status_code == 200 and res.json()["status"] == "refused"
+    assert "targets_missing" in {x["code"] for x in res.json()["refusal"]["reasons"]}
+    text = metrics.render()
+    assert 'gmp_target_calculations_refused_total{reason="targets_not_usable"} 1' in text and A not in text

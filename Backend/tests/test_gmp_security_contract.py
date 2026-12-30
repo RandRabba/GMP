@@ -88,6 +88,16 @@ def test_odd_time_zones_are_refused_cleanly_never_a_server_error(env, tz):
     assert r.status_code < 500, (tz, r.status_code)
 
 
+@pytest.mark.parametrize("tz", ["Asia", "America/Argentina"])
+def test_a_folder_of_time_zones_is_refused_as_an_unknown_time_zone(env, tz):
+    """Python 3.12 raises an OSError for these names (3.13 reports them as not found)."""
+    r = env["client"].post("/gmp/meal-plans", json={"request_id": "req-tz-00002", "duration_days": 7,
+                                                    "start_date": fx.START.isoformat(), "time_zone": tz},
+                           headers=H(A))
+    assert r.status_code == 422, (tz, r.status_code)
+    assert "unknown time zone" in r.text
+
+
 @pytest.mark.parametrize("exclude", [["   "], ["MT-X"] * 60, ["../../etc"], [""]])
 def test_odd_exclusion_lists_never_cause_a_server_error(env, exclude):
     plan = make_plan(env)

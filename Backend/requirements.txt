@@ -1,10 +1,13 @@
 fastapi>=0.110
 uvicorn>=0.29
 pydantic>=2.6
+# Time zone data for zoneinfo. Windows and minimal images have none; without it every plan request is refused.
+tzdata==2026.6
 PyJWT>=2.8
 # Only needed when DMS_FIREBASE_CREDENTIALS is set (Firestore storage).
 firebase-admin>=6.5
-
-# tests
-pytest>=8
+# Requests to the System Backend, and for Google's signing certificates.
 httpx>=0.27
+
+# tests (exact tested versions of everything: constraints.txt; how to run: TESTING.md)
+pytest>=8

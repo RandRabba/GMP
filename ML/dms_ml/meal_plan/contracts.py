@@ -26,8 +26,8 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import AfterValidator, AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field, field_validator, \
-    model_serializer, model_validator
+from pydantic import AfterValidator, AwareDatetime, BaseModel, BeforeValidator, ConfigDict, Field, Strict, \
+    ValidationError, field_validator, model_serializer, model_validator
 
 MEAL_PLAN_SCHEMA_VERSION = "1.0.0"
 # Plan CONTENT (MealPlanDraft / MealPlan) is at 1.1.0: MealChange.fixes added (optional, so 1.0.0 plans still read).
@@ -88,6 +88,24 @@ def _not_a_number(v):
 
 
 UtcDatetime = Annotated[AwareDatetime, BeforeValidator(_not_a_number), AfterValidator(_utc)]
+
+
+def _a_number(v):
+    if isinstance(v, (bool, str, bytes)):
+        raise ValueError("write the value as a number")
+    return v
+
+
+# Values of a release setting (policy, target protocol) must be written as what they are: without this, true would
+# silently become 1.0, "45" would become 45.0, and 1 or "no" would answer a yes / no safety setting.
+SettingNumber = Annotated[float, BeforeValidator(_a_number)]
+SettingInt = Annotated[int, BeforeValidator(_a_number)]
+SettingBool = Annotated[bool, Strict()]
+
+
+def setting_problems(exc: ValidationError) -> list[str]:
+    """Every wrong setting by name, for the release tools (no input values: a settings file can hold anything)."""
+    return [f"{'.'.join(map(str, e['loc'])) or 'the values together'}: {e['msg']}" for e in exc.errors()]
 
 
 def _food_ref(v: str) -> str:
@@ -234,7 +252,7 @@ class GenerationRequest(Contract):
     def _zone(cls, v: str) -> str:
         try:
             ZoneInfo(v)
-        except (ZoneInfoNotFoundError, ValueError):
+        except (ZoneInfoNotFoundError, ValueError, OSError):   # OSError: Python 3.12, a folder name ("Asia")
             raise ValueError("time_zone must be an IANA zone name") from None
         return v
 

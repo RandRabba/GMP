@@ -1,0 +1,32 @@
+{
+  "_readme": "INVENTED VALUES to show how scripts/plan_feasibility.py works. Nobody proposed or approved them. For another experiment, copy this file and change the copy.",
+  "status": "EXPERIMENTAL - NOT APPROVED",
+  "experiment_id": "example-portions-and-variety",
+  "purpose": "How much do the largest portion (P02) and the repetition of a meal (P08) decide whether a plan is possible?",
+  "release": {"alternative_energy": "accept", "allergen_absence_basis": "none", "include_draft_template_amounts": true},
+  "policy": {
+    "portion.min_scale": 0.5, "portion.scale_step": 0.1, "portion.amount_step": 5,
+    "portion.min_adjustment": 0.5, "portion.max_adjustment": 1.5, "variety.window_days": 7,
+    "preservation.enabled": true, "preservation.accept_estimated_portions": false,
+    "preservation.max_history_meals_per_type": 0,
+    "eligible_diabetes_types": ["type2"], "required_patient_fields": [], "require_known_conditions": true,
+    "condition_rules": {}, "require_known_medications": true, "medication_rule": "block_when_active",
+    "require_known_restrictions": true, "allow_ambiguous_basis": false,
+    "max_candidates_per_slot": 8, "max_search_steps": 20000,
+    "disclaimers": ["EXPERIMENT. Not a meal plan for a person."]
+  },
+  "vary": {"portion.max_scale": [1.5, 2, 3], "variety.max_uses_in_window": [4, 7]},
+  "cases": {
+    "energy_kcal": [1400, 1600, 1800, 2000, 2200, 2400, 2600],
+    "carbohydrate_percent_of_energy": [40, 45, 50],
+    "meal_shares": [
+      {"breakfast": 0.25, "lunch": 0.35, "dinner": 0.30, "snack_1": 0.10},
+      {"breakfast": 0.30, "lunch": 0.35, "dinner": 0.25, "snack_1": 0.10},
+      {"breakfast": 0.20, "lunch": 0.40, "dinner": 0.30, "snack_1": 0.10}
+    ],
+    "tolerance_percent": [10, 15, 20],
+    "duration_days": [7],
+    "allergies": [[]],
+    "restrictions": [[]]
+  }
+}

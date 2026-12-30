@@ -12,8 +12,8 @@ Checks (all objective - no clinical judgement)
   * required fields present (allergy status, diabetes type, nutritional targets, policy-required measurements,
     conditions / medications / restrictions when the policy requires their status) - eligibility.check_eligibility;
   * targets approved, effective for the whole plan, matching the configured slots - targets.check_targets;
-  * INVALID data: dates in the future relative to the bundle (date of birth, measurements, readings, confirmed
-    meals) - such optional data are reported and NOT used;
+  * INVALID data: dates in the future relative to the bundle (date of birth, measurements after
+    targets.last_measurement_day, readings, confirmed meals) - such optional data are reported and NOT used;
   * CONTRADICTORY targets: a daily minimum that the per-slot maxima can never reach, or slot minimums that exceed
     the daily maximum (arithmetic infeasibility - the plan would otherwise fail later without a clear reason).
 """
@@ -29,7 +29,7 @@ from .contracts import (ID, NUTRIENT_UNITS, REQUEST_ID, Contract, GenerationRefu
                         UtcDatetime)
 from .eligibility import check_eligibility
 from .policy import GenerationPolicy
-from .targets import check_targets
+from .targets import check_targets, last_measurement_day
 
 ASSESSMENT_VERSION = "1.0.0"
 TARGET_CODES = frozenset({"targets_missing", "targets_not_approved", "targets_not_effective",
@@ -178,7 +178,7 @@ def assess_patient(bundle: PatientDataBundle, request: GenerationRequest, policy
         invalidate("date_of_birth", "date of birth is in the future", "date_of_birth" in required_fields)
     for name in ("height", "weight"):
         m = getattr(bundle, name)
-        if m.status == "provided" and m.measured_on > today:
+        if m.status == "provided" and m.measured_on > last_measurement_day(bundle):
             invalidate(name, f"{name} was measured in the future", name in required_fields)
     if any(r.measured_at > ref_time for r in bundle.glucose_readings.items):
         invalidate("glucose_readings", "a reading is dated after the bundle was generated", False)

@@ -373,6 +373,71 @@ def test_snacks_single_food_and_combination(src, pub):
         recipe("SNK-0003", method="calculated_from_ingredients")              # snacks: food / combination / dish
 
 
+def _engine_catalogue(src):
+    """Every step from Bahrain-shaped source records to what the engine reads: review, approval, publication."""
+    def meal(rid, meal_types, *parts):
+        snack = rid.startswith("SNK")
+        return recipe(rid, method="single_food" if snack else "calculated_from_ingredients", meal_types=meal_types,
+                      serving=None if snack else RecipeServing(definition="fraction_of_batch", servings_per_batch=1,
+                                                               label_en="SYNTHETIC", source="SYNTHETIC", record=D()),
+                      comps=tuple(RecipeComponent(component_id=f"c{i}", food_ref=ref(n), quantity=q, unit="g",
+                                                  role="food" if snack else "ingredient", quantity_source="SYNTHETIC")
+                                  for i, (n, q) in enumerate(parts, 1)))
+    main = ("breakfast", "lunch", "dinner")
+    defs = [meal("RCP-0011", main, (9001, 150), (9004, 40)), meal("RCP-0012", main, (9001, 200), (9004, 20)),
+            meal("RCP-0013", main, (9002, 150), (9004, 30)), meal("RCP-0015", main, (9001, 120), (9004, 60)),
+            meal("SNK-0011", ("snack",), (9004, 30)), meal("SNK-0012", ("snack",), (9001, 80)),
+            meal("RCP-0014", ("lunch",), (9003, 200))]                          # 9003 is never approved
+    reviews = [*approved(src, 9001, 9004), approve(complete_review(
+        src[ref(9002)], allergens={**ALL_CLEAR, "milk": "contains"}), src[ref(9002)]), complete_review(src[ref(9003)])]
+    r = build(src, reviews, defs)
+    assert catalogue_check.check_published(r.catalogue, r.registry, src, reviews, defs) == []
+    return r
+
+
+def _bahrain_plan(src, **bundle_kwargs):
+    import meal_plan_fixtures as fx
+    from dms_ml.meal_plan.generator import generate_meal_plan
+    from dms_ml.meal_plan.policy import VarietyRules
+    r = _engine_catalogue(src)
+    R_ = fx.R
+    targets = fx.targets(daily={"energy_kcal": R_(700, 1900), "carbohydrate_g": R_(80, 300)}, per_slot={
+        **{s: {"energy_kcal": R_(150, 600), "carbohydrate_g": R_(20, 110)} for s in ("breakfast", "lunch", "dinner")},
+        "snack_1": {"energy_kcal": R_(40, 250), "carbohydrate_g": R_(5, 45)}})
+    return r, generate_meal_plan(now=fx.NOW, **fx.inputs(
+        bundle_kwargs={"target_set": targets, **bundle_kwargs}, cat=r.catalogue, reg=r.registry,
+        pol=fx.policy(variety=VarietyRules(window_days=7, max_uses_in_window=7))))
+
+
+def _items(plan):
+    return [i for d in plan.days for s in d.slots for i in s.meal.items]
+
+
+def test_bahrain_shaped_records_become_a_validated_plan_of_bahrain_foods(src):
+    """The whole path with SYNTHETIC records in the format of the Bahrain food composition tables. The real tables are not
+    used: their licence and the reviews of their foods are still open."""
+    from dms_ml.meal_plan.contracts import MealPlan
+    r, plan = _bahrain_plan(src)
+    assert isinstance(plan, MealPlan), plan
+    assert plan.validation.passed and len(plan.days) == 7
+    used = {i.food_ref for i in _items(plan)}
+    assert used == {ref(9001), ref(9002), ref(9004)}                            # never the food nobody approved
+    assert {f.source for f in r.catalogue.foods.values()} == {"bahrain_fct"}
+    energy = {ref(9001): 130.0, ref(9002): 180.0, ref(9004): 250.0}             # printed in the source, per 100 g
+    for d in plan.days:
+        for s in d.slots:
+            expected = sum(energy[i.food_ref] * i.amount / 100 for i in s.meal.items)
+            assert s.meal.totals["energy_kcal"].lower == pytest.approx(expected, abs=0.6)
+
+
+def test_an_allergen_recorded_for_a_bahrain_food_keeps_it_out_of_the_plan(src):
+    from dms_ml.meal_plan.contracts import AllergyField, MealPlan
+    r, plan = _bahrain_plan(src, allergies=AllergyField(status="provided", allergens=("milk",), source="test"))
+    assert "milk" in r.catalogue.foods[ref(9002)].contains_allergens
+    assert isinstance(plan, MealPlan), plan
+    assert {i.food_ref for i in _items(plan)} == {ref(9001), ref(9004)}
+
+
 def test_synthetic_ing_identifiers_from_the_79_dish_catalogue_are_never_food_references():
     with pytest.raises(ValidationError):
         RecipeComponent(component_id="c1", food_ref="ING001", role="ingredient", quantity=100, unit="g")

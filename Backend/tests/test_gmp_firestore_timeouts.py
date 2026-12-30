@@ -10,13 +10,14 @@ Part 2 - opt-in (FIRESTORE_EMULATOR_HOST = a LOCAL emulator; demo- projects; SYN
 from __future__ import annotations
 
 import os
+import threading
 import time
 import urllib.request
 
 import pytest
 
-from app.store import (AlreadyExists, CreateOutcomeUnknown, FirestoreStore, SqliteStore, StoreReadFailed,
-                       StoreWriteOutcomeUnknown)
+from app.store import (AlreadyExists, CreateAborted, CreateOutcomeUnknown, FirestoreStore, SqliteStore, StoreError,
+                       StoreReadFailed, StoreWriteOutcomeUnknown)
 
 
 # ============================================================================================ Part 1 (no network)
@@ -88,6 +89,21 @@ def test_with_a_timeout_reads_get_a_bounded_retry_and_writes_a_single_attempt():
             assert kw["retry"] is None                                        # no automatic re-send of a write
 
 
+def test_an_aborted_create_is_a_conflict_and_every_other_failure_stays_outcome_unknown():
+    from google.api_core import exceptions as gexc
+    for timeout in (None, 7):
+        with pytest.raises(CreateAborted) as caught:
+            _store(_Recorder(fail=gexc.Aborted("Transaction lock timeout.")), timeout).create("c", "d", {})
+        assert isinstance(caught.value, CreateOutcomeUnknown)             # callers that do not distinguish it
+        for error in (gexc.ServiceUnavailable("x"), gexc.DeadlineExceeded("x"), gexc.InternalServerError("x"),
+                      gexc.ResourceExhausted("x")):
+            with pytest.raises(CreateOutcomeUnknown) as other:
+                _store(_Recorder(fail=error), timeout).create("c", "d", {})
+            assert not isinstance(other.value, CreateAborted)
+        with pytest.raises(AlreadyExists):
+            _store(_Recorder(fail=gexc.AlreadyExists("x")), timeout).create("c", "d", {})
+
+
 def test_opting_in_never_changes_the_shared_store():
     db = _Recorder()
     shared = _store(db)
@@ -110,6 +126,36 @@ def test_timeouts_are_translated_and_writes_stay_outcome_unknown(op, expected):
                 "update": lambda: s.update("c", "d", {"a": 1}), "delete": lambda: s.delete("c", "d")}[op]
         with pytest.raises(expected):
             call()
+
+
+@pytest.mark.parametrize("error, level, words", [
+    ("FailedPrecondition", "ERROR", "index is missing"), ("PermissionDenied", "ERROR", "no access"),
+    ("Unauthenticated", "ERROR", "key was not accepted"), ("ServiceUnavailable", "WARNING", "failed during"),
+    ("DeadlineExceeded", "WARNING", "failed during")])
+def test_the_log_names_the_cause_of_a_firestore_failure_without_ids(error, level, words, caplog):
+    """A missing index or permission makes every request answer 503 for ever; the log must say so. The emulator checks
+    neither, so the errors are injected here."""
+    from google.api_core import exceptions as gexc
+    s = _store(_Recorder(fail=getattr(gexc, error)("for patient-7: https://console.example/index")), timeout=1)
+    for op, call in {"query": lambda: s.query("coll", [("patient_id", "==", "patient-7")]),
+                     "get": lambda: s.get("coll", "patient-7_1"), "create": lambda: s.create("coll", "patient-7_1", {}),
+                     "set": lambda: s.set("coll", "patient-7_1", {}), "delete": lambda: s.delete("coll", "patient-7_1"),
+                     "update": lambda: s.update("coll", "patient-7_1", {"a": 1})}.items():
+        caplog.clear()
+        with pytest.raises(StoreError):
+            call()
+        (record,) = [x for x in caplog.records if x.name == "app.store"]
+        text = record.getMessage()
+        assert record.levelname == level and words in text and f"{op} on coll" in text and error in text
+        assert "patient-7" not in caplog.text and "https" not in caplog.text
+
+
+def test_an_expected_conflict_is_not_logged_as_a_failure(caplog):
+    from google.api_core import exceptions as gexc
+    for error in (gexc.AlreadyExists("x"), gexc.Aborted("x")):
+        with pytest.raises((AlreadyExists, CreateAborted)):
+            _store(_Recorder(fail=error)).create("c", "d", {})
+    assert not [x for x in caplog.records if x.name == "app.store"]
 
 
 def test_gmp_timeout_configuration(monkeypatch):
@@ -216,7 +262,7 @@ class LostResponse:
 
     def __init__(self, store, collections, times=1):
         self.store, self.collections, self.left = store, set(collections), times
-        self.hits = []
+        self.hits, self.lock = [], threading.Lock()        # the days of a plan are written at the same time
         real_ref = store._ref
 
         def ref(coll, doc_id):
@@ -230,19 +276,22 @@ class LostResponse:
                     return getattr(doc, name)
 
                 def create(self, data, **kw):
-                    doc.create(data, **kw)
-                    return outer._lose(coll)
+                    done = doc.create(data, **kw)
+                    return outer._lose(coll, done)
 
                 def set(self, data, **kw):
-                    doc.set(data, **kw)
-                    return outer._lose(coll)
+                    done = doc.set(data, **kw)
+                    return outer._lose(coll, done)
             return Proxy()
         store._ref = ref
 
-    def _lose(self, coll):
+    def _lose(self, coll, done):
         from google.api_core.exceptions import DeadlineExceeded
-        self.left -= 1
-        self.hits.append(coll)
+        with self.lock:
+            if self.left <= 0:                             # another write already lost its answer
+                return done
+            self.left -= 1
+            self.hits.append(coll)
         raise DeadlineExceeded("SIMULATED: applied, response lost")
 
 

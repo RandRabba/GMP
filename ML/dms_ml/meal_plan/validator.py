@@ -484,9 +484,8 @@ def _run(plan, request, snapshot, catalogue, registry, policy, c: _Checks, categ
         if prod and ts.provenance.approval_status not in ("approved", "pending_approval", "released"):
             c.fail("V15_policy_targets", "production targets are neither submitted nor calculated by a released protocol")
         if prod and ts.provenance.kind == "approved_method":
-            from .targets import APPROVED_METHODS, RELEASED_TARGET_PROTOCOLS
-            key = (ts.provenance.method_id, ts.provenance.method_version)
-            if key not in APPROVED_METHODS and key not in RELEASED_TARGET_PROTOCOLS:
+            from .targets import is_released_method
+            if not is_released_method(ts.provenance):
                 c.fail("V15_policy_targets", "the target protocol is not released")
         if ts.effective_from > plan.start_date or (ts.effective_until and ts.effective_until < plan.end_date):
             c.fail("V15_policy_targets", "targets are not effective for the whole plan")

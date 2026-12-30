@@ -11,7 +11,8 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from .contracts import ID, SEMVER, TEST_PREFIX, Contract, DataUse, UtcDatetime, sha256_of
+from .contracts import (ID, SEMVER, TEST_PREFIX, Contract, DataUse, SettingBool, SettingInt, SettingNumber, UtcDatetime,
+                        sha256_of)
 from .text_screen import engine_text_problem
 
 POLICY_SCHEMA_VERSION = "1.0.0"
@@ -35,24 +36,24 @@ class PolicyApproval(Contract):
 class PortionRules(Contract):
     """Scale = planned amount / template reference amount (new meals). Adjustment = new / original amount
     (portion adjustment of a confirmed meal). Amounts are rounded to amount_step in the food's unit."""
-    min_scale: float = Field(gt=0, le=1)
-    max_scale: float = Field(ge=1, le=5)
-    scale_step: float = Field(gt=0, le=1)
-    amount_step: float = Field(gt=0, le=100)
-    min_adjustment: float = Field(gt=0, le=1)
-    max_adjustment: float = Field(ge=1, le=5)
+    min_scale: SettingNumber = Field(gt=0, le=1)
+    max_scale: SettingNumber = Field(ge=1, le=5)
+    scale_step: SettingNumber = Field(gt=0, le=1)
+    amount_step: SettingNumber = Field(gt=0, le=100)
+    min_adjustment: SettingNumber = Field(gt=0, le=1)
+    max_adjustment: SettingNumber = Field(ge=1, le=5)
 
 
 class VarietyRules(Contract):
-    window_days: int = Field(ge=1, le=90)
-    max_uses_in_window: int = Field(ge=1, le=90)
+    window_days: SettingInt = Field(ge=1, le=90)
+    max_uses_in_window: SettingInt = Field(ge=1, le=90)
 
 
 class PreservationRules(Contract):
-    enabled: bool
-    accept_estimated_portions: bool = Field(description="may confirmed meals whose portions are photo estimates / "
-                                                        "typed amounts be preserved? (a clinical/product decision)")
-    max_history_meals_per_type: int = Field(ge=0, le=20)
+    enabled: SettingBool
+    accept_estimated_portions: SettingBool = Field(description="may confirmed meals whose portions are photo "
+                                                               "estimates / typed amounts be preserved? (a clinical/product decision)")
+    max_history_meals_per_type: SettingInt = Field(ge=0, le=20)
 
 
 class GenerationPolicy(Contract):
@@ -67,14 +68,14 @@ class GenerationPolicy(Contract):
     eligible_diabetes_types: tuple[Literal["type1", "type2", "gestational", "prediabetes", "other"], ...] = \
         Field(min_length=1)
     required_patient_fields: tuple[Literal["date_of_birth", "sex", "height", "weight"], ...]
-    require_known_conditions: bool
+    require_known_conditions: SettingBool
     condition_rules: dict[str, Literal["no_dietary_rule_needed", "block"]]
-    require_known_medications: bool
+    require_known_medications: SettingBool
     medication_rule: Literal["block_when_active", "approved_no_rule_needed"]
-    require_known_restrictions: bool
-    allow_ambiguous_basis: bool
-    max_candidates_per_slot: int = Field(ge=1, le=50)
-    max_search_steps: int = Field(ge=100, le=2_000_000)
+    require_known_restrictions: SettingBool
+    allow_ambiguous_basis: SettingBool
+    max_candidates_per_slot: SettingInt = Field(ge=1, le=50)
+    max_search_steps: SettingInt = Field(ge=100, le=2_000_000)
     disclaimers: tuple[str, ...] = Field(min_length=1)
 
     @model_validator(mode="after")

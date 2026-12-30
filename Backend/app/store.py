@@ -8,6 +8,7 @@ Every returned document includes its `id`.
 from __future__ import annotations
 
 import json
+import logging
 import re
 import sqlite3
 import threading
@@ -19,6 +20,13 @@ from .config import get_settings
 Filter = tuple[str, str, Any]
 _OPS = {"==": "=", "<": "<", "<=": "<=", ">": ">", ">=": ">="}
 _FIELD = re.compile(r"^[a-z_]+$")
+logger = logging.getLogger(__name__)
+# Firestore answers that repeating cannot change: the project or its access must be corrected
+_SETUP_ERRORS = {"FailedPrecondition": "a required index is missing or still being built",
+                 "PermissionDenied": "the service account has no access to this database",
+                 "Unauthenticated": "the service account's key was not accepted",
+                 "NotFound": "the project has no such database",
+                 "InvalidArgument": "Firestore does not accept this document or query"}
 
 
 class AlreadyExists(Exception):
@@ -46,6 +54,12 @@ class CreateNotApplied(StoreError):
 class CreateOutcomeUnknown(StoreError):
     """create(): commit() failed. Whether the insert reached durable storage is NOT known (some errors are reported
     after the commit point); the connection is quarantined. Never treat this as 'not applied'."""
+
+
+class CreateAborted(CreateOutcomeUnknown):
+    """create(): Firestore ABORTED the write because of concurrent writers of the same document. It is a conflict,
+    not an outage: a compare-and-set caller reloads and decides again (plan_store.commit_state). Callers that do not
+    distinguish it keep handling it as CreateOutcomeUnknown."""
 
 
 class StoreWriteNotApplied(StoreError):
@@ -297,6 +311,17 @@ class FirestoreStore:
         from google.api_core.exceptions import GoogleAPIError, NotFound as Missing
         return Conflict, Missing, GoogleAPIError
 
+    @staticmethod
+    def _log_failure(op: str, coll: str, e: Exception) -> None:
+        """The cause for the operators: operation, collection and error type. Never a document id, content or the
+        error's own text (they can contain patient ids)."""
+        kind = type(e).__name__
+        if kind in _SETUP_ERRORS:
+            logger.error("Firestore refused %s on %s (%s): %s; repeating will not help", op, coll, kind,
+                         _SETUP_ERRORS[kind])
+        else:
+            logger.warning("Firestore failed during %s on %s (%s)", op, coll, kind)
+
     def _ref(self, coll, doc_id):
         return self._db.collection(coll).document(doc_id)
 
@@ -305,17 +330,23 @@ class FirestoreStore:
         try:
             snap = self._ref(coll, doc_id).get(**self._read_kwargs())
         except service as e:
+            self._log_failure("get", coll, e)
             raise StoreReadFailed(f"{coll}/{doc_id}: {type(e).__name__}") from e
         return {**snap.to_dict(), "id": snap.id} if snap.exists else None
 
     def create(self, coll, doc_id, data):
+        from google.api_core.exceptions import Aborted
+
         conflict, _, service = self._service_errors()
         doc = {**data, "id": doc_id}
         try:
             self._ref(coll, doc_id).create(doc, **self._write_kwargs())
         except conflict as e:
             raise AlreadyExists(f"{coll}/{doc_id}") from e
+        except Aborted as e:
+            raise CreateAborted(f"{coll}/{doc_id}: {type(e).__name__}") from e
         except service as e:
+            self._log_failure("create", coll, e)
             raise CreateOutcomeUnknown(f"{coll}/{doc_id}: {type(e).__name__}") from e
         return doc
 
@@ -325,6 +356,7 @@ class FirestoreStore:
         try:
             self._ref(coll, doc_id).set(doc, **self._write_kwargs())
         except service as e:
+            self._log_failure("set", coll, e)
             raise StoreWriteOutcomeUnknown(f"{coll}/{doc_id}: {type(e).__name__}") from e
         return doc
 
@@ -335,6 +367,7 @@ class FirestoreStore:
         except missing as e:
             raise NotFound(f"{coll}/{doc_id}") from e
         except service as e:
+            self._log_failure("update", coll, e)
             raise StoreWriteOutcomeUnknown(f"{coll}/{doc_id}: {type(e).__name__}") from e
         return self.get(coll, doc_id)
 
@@ -343,6 +376,7 @@ class FirestoreStore:
         try:
             self._ref(coll, doc_id).delete(**self._write_kwargs())
         except service as e:
+            self._log_failure("delete", coll, e)
             raise StoreWriteOutcomeUnknown(f"{coll}/{doc_id}: {type(e).__name__}") from e
 
     def query(self, coll, where=(), order_by=None, descending=False, limit=None):
@@ -359,6 +393,7 @@ class FirestoreStore:
         try:
             return [{**d.to_dict(), "id": d.id} for d in q.stream(**self._read_kwargs())]
         except service as e:
+            self._log_failure("query", coll, e)
             raise StoreReadFailed(f"{coll}: {type(e).__name__}") from e
 
 
@@ -370,9 +405,18 @@ def _checked_timeout(seconds: float | None) -> float | None:
     return float(seconds)
 
 
-@lru_cache
+_opening = threading.Lock()
+
+
 def get_store() -> Store:
-    """FastAPI dependency. Tests override it with a temporary SqliteStore."""
+    """FastAPI dependency. Tests override it with a temporary SqliteStore. One store per process: the lock makes the
+    first requests wait for each other (lru_cache alone would open several, and Firebase refuses a second one)."""
+    with _opening:
+        return _open_store()
+
+
+@lru_cache
+def _open_store() -> Store:
     s = get_settings()
     if s.firebase_credentials:
         return FirestoreStore(s.firebase_credentials)

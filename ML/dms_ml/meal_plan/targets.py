@@ -14,9 +14,16 @@ distribution has been approved, and none is invented here. compute_targets() the
 """
 from __future__ import annotations
 
+from datetime import date, timedelta
 from typing import Callable, Protocol
 
 from .contracts import GenerationRequest, PatientDataBundle, RefusalReason, TargetSet
+
+
+def last_measurement_day(bundle: PatientDataBundle) -> date:
+    """The last date a height or weight may carry. One day of margin: the measurement carries the patient's local date, the
+    bundle a UTC time (in Bahrain it is already the next day from 21:00 UTC)."""
+    return bundle.generated_at.date() + timedelta(days=1)
 
 
 class TargetMethod(Protocol):
@@ -42,6 +49,17 @@ def compute_targets(bundle: PatientDataBundle, request: GenerationRequest, *, me
     return method(bundle, request)
 
 
+def is_released_method(provenance) -> bool:
+    """The calculation method of a production target set is approved: a registered method, or a released protocol with
+    exactly the registered content (its name and version alone are not enough)."""
+    key = (provenance.method_id, provenance.method_version)
+    if key in APPROVED_METHODS:
+        return True
+    from .target_protocol import protocol_reference
+    sha = RELEASED_TARGET_PROTOCOLS.get(key)
+    return sha is not None and provenance.source_reference == protocol_reference(sha)
+
+
 def check_targets(bundle: PatientDataBundle, request: GenerationRequest) -> tuple[TargetSet | None,
                                                                                 list[RefusalReason]]:
     field = bundle.nutrition_targets
@@ -62,8 +80,7 @@ def check_targets(bundle: PatientDataBundle, request: GenerationRequest) -> tupl
                                      detail="production targets are entered and submitted, or calculated by a "
                                             "released protocol"))
     if request.data_use == "production" and ts.provenance.kind == "approved_method" and \
-            (ts.provenance.method_id, ts.provenance.method_version) not in APPROVED_METHODS and \
-            (ts.provenance.method_id, ts.provenance.method_version) not in RELEASED_TARGET_PROTOCOLS:
+            not is_released_method(ts.provenance):
         reasons.append(RefusalReason(code="targets_not_approved", field="nutrition_targets",
                                      detail="the target method is not in the approved method registry"))
     if ts.effective_from > request.start_date or (ts.effective_until is not None and

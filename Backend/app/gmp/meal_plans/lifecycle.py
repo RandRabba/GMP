@@ -16,10 +16,18 @@ Critical episode (precise semantics)
   * While the attempt is not completed: further critical or non-critical events are only recorded.
   * After completion:
         critical reading measured AFTER completed_at     -> "still critical": temporary generation HOLD
-        non-critical reading measured AFTER completed_at -> episode RESOLVED (closed); a later critical reading opens
+        normal or controlled reading measured AFTER completed_at
+                                                         -> episode RESOLVED (closed); a later critical reading opens
                                                             a NEW episode with its own single attempt
+        unclassified reading                             -> only recorded: it is not "normal", so it proves nothing
+                                                            and the episode stays open
         any reading measured at/before completed_at      -> recorded as a late reading (decides nothing)
   * A hold is released only by a documented doctor clearance; the episode is then CLEARED (closed).
+  * A critical reading measured BEFORE the last doctor clearance (GenerationHold.cleared_at) but received after it is
+    recorded as a late reading: it opens no episode, sets no hold and causes no regeneration, so it cannot undo the
+    clearance. PROPOSED RULE, AWAITING CLINICAL APPROVAL. A reading measured at or after the clearance is new.
+    Not covered: an episode closed by a normal reading. Only the time that reading was PROCESSED is stored
+    (closed_at), so an older critical reading cannot be told from a new one and still opens a new episode.
 Controlled abnormal readings never set a hold and never stop GMP. An updated plan for them is generated only when an
 approved policy requires it (none is approved: CONTROLLED_UPDATE_RULE is None).
 Duplicate event ids change nothing. A hold never disables GMP permanently and never removes plans or history.
@@ -70,6 +78,11 @@ def _episode(state, episode_id) -> CriticalEpisode:
     return ep
 
 
+def _before_last_clearance(state: MealPlanPatientState, event: GlucoseEvent) -> bool:
+    cleared = [h.cleared_at for h in state.holds if h.status == "cleared"]
+    return bool(cleared) and event.measured_at < max(cleared)
+
+
 def attempt_runnable(ep: CriticalEpisode | None, now: datetime) -> bool:
     """The episode's attempt is owed and nobody holds a live claim on it."""
     if ep is None or ep.status != "open":
@@ -89,10 +102,11 @@ def on_glucose_event(state: MealPlanPatientState, event: GlucoseEvent,
     if state.active_hold is not None:
         return _next(state, now, processed_events=_record(state, event, "recorded_during_hold", now)), \
             "recorded_during_hold"
-    if ep is not None and ep.attempt_completed and event.measured_at <= ep.completed_at:
+    if event.classification == "critical" and _before_last_clearance(state, event) or \
+            ep is not None and ep.attempt_completed and event.measured_at <= ep.completed_at:
         return _next(state, now, processed_events=_record(state, event, "late_reading", now)), "late_reading"
     if event.classification != "critical":
-        if ep is not None and ep.attempt_completed:
+        if ep is not None and ep.attempt_completed and event.classification != "unclassified":
             closed = ep.model_copy(update={"status": "resolved", "closed_at": now})
             return _next(state, now, episodes=_replace(state.episodes, ep, closed),
                          processed_events=_record(state, event, "episode_resolved", now)), "episode_resolved"

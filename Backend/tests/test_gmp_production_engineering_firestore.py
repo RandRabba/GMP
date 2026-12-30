@@ -1,4 +1,4 @@
-"""The production-engineering and backup tests again, on a REAL local Firestore emulator (opt-in through
+"""The production-engineering, backup and storage-failure tests again, on a REAL local Firestore emulator (opt-in through
 FIRESTORE_EMULATOR_HOST; demo- project only). Verifies the purge query (range + order on expires_at), the doctor
 views and the backup round trip with the app's FirestoreStore. SYNTHETIC data only."""
 from __future__ import annotations
@@ -15,6 +15,7 @@ pytest.importorskip("google.cloud.firestore", reason="google-cloud-firestore is 
 from test_gmp_meal_plans_firestore import _clear, emulator_store  # noqa: E402
 from test_gmp_production_engineering import *  # noqa: E402,F401,F403
 from test_gmp_backup import *  # noqa: E402,F401,F403
+from test_gmp_storage_failures import *  # noqa: E402,F401,F403
 from app.gmp.meal_plans import plan_store as _ps  # noqa: E402
 from app.main import app as _app  # noqa: E402
 from app.store import FirestoreStore, get_store  # noqa: E402
@@ -27,6 +28,12 @@ def store():
     _app.dependency_overrides[get_store] = lambda: s
     yield s
     _app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def connect():
+    """Overrides test_gmp_storage_failures.connect: every worker is its own Firestore client, like another server."""
+    return lambda env: emulator_store().with_operation_timeout(_ps.DEFAULT_GMP_TIMEOUT_SECONDS)
 
 
 def test_this_module_really_uses_firestore(store):

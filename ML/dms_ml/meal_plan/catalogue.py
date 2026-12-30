@@ -75,14 +75,14 @@ class FoodCatalogue(Contract):
         return tuple(sorted(r for r, f in self.foods.items() if f.usable))
 
 
-def _strict_json(data: bytes):
+def strict_json(data: bytes):
+    """The ONE parser of every pinned release file (also used by the GMP Backend for templates, policy, category rules
+    and target protocol): plain UTF-8 JSON; a duplicate key at any level or a NaN / Infinity constant is refused."""
     def no_dup(pairs):
-        out = {}
-        for k, v in pairs:
-            if k in out:
-                raise CatalogueError("duplicate key in JSON")
-            out[k] = v
-        return out
+        # compared without surrounding whitespace: the contracts strip it, so "x" and "x " would become one key
+        if len({k.strip() for k, _ in pairs}) != len(pairs):
+            raise CatalogueError("duplicate key in JSON")
+        return dict(pairs)
 
     def no_constant(name):
         raise CatalogueError(f"non-standard JSON constant {name}")
@@ -90,6 +90,8 @@ def _strict_json(data: bytes):
         return json.loads(data.decode("utf-8"), object_pairs_hook=no_dup, parse_constant=no_constant)
     except (UnicodeDecodeError, json.JSONDecodeError):
         raise CatalogueError("not valid UTF-8 JSON") from None
+    except RecursionError:
+        raise CatalogueError("JSON is nested too deeply") from None
 
 
 def load_catalogue(path, *, expected_sha256: str) -> FoodCatalogue:
@@ -99,7 +101,7 @@ def load_catalogue(path, *, expected_sha256: str) -> FoodCatalogue:
     except OSError:
         raise CatalogueError("the catalogue file cannot be read") from None
     try:
-        cat = FoodCatalogue.model_validate(_strict_json(raw))
+        cat = FoodCatalogue.model_validate(strict_json(raw))
     except ValueError as exc:
         if isinstance(exc, CatalogueError):
             raise
@@ -239,7 +241,7 @@ def load_usda_subset(path, *, expected_sha256: str) -> UsdaSubset:
     except OSError:
         raise CatalogueError("the USDA subset file cannot be read") from None
     try:
-        subset = UsdaSubset.model_validate(_strict_json(raw))
+        subset = UsdaSubset.model_validate(strict_json(raw))
     except ValueError as exc:
         if isinstance(exc, CatalogueError):
             raise

@@ -8,8 +8,13 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import re
+import shutil
+import subprocess
 from pathlib import Path
+
+import pytest
 
 from app.gmp.meal_plans import plan_store
 
@@ -57,6 +62,27 @@ def test_every_query_needing_a_composite_index_has_one():
     missing = needed - have
     assert not missing, f"composite indexes missing from {INDEX_FILE.name}: {sorted(missing)}"
     assert needed                                              # at least the known ones
+
+
+def test_the_files_for_the_test_project_use_these_indexes_and_allow_no_client():
+    config = json.loads((BACKEND / "firebase.gmp-test.json").read_text(encoding="utf-8"))
+    assert set(config) == {"firestore"} and config["firestore"]["indexes"] == INDEX_FILE.name
+    rules = (BACKEND / config["firestore"]["rules"]).read_text(encoding="utf-8")
+    assert re.findall(r"allow [^;]*;", rules) == ["allow read, write: if false;"] and "match /{document=**}" in rules
+    assert (BACKEND / config["firestore"]["predeploy"].split()[1]).is_file()
+    # a plain "firebase deploy" in this repository finds no configuration and no default project
+    assert not [n for n in ("firebase.json", ".firebaserc") for d in (BACKEND, BACKEND.parent) if (d / n).exists()]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node is not installed")
+@pytest.mark.parametrize("project, allowed", [("dmsa-d5604", False), ("DMSA-D5604", False), ("", False),
+                                              ("gmp-test-1", True)])
+def test_the_deployment_to_the_production_project_is_stopped(project, allowed):
+    from test_gmp_firestore_real_project import PRODUCTION_PROJECTS
+    script = BACKEND / "integration" / "refuse_production_project.js"
+    p = subprocess.run(["node", str(script)], env={**os.environ, "GCLOUD_PROJECT": project}, capture_output=True, text=True)
+    assert (p.returncode == 0) is allowed and ("REFUSED" in p.stderr) is not allowed
+    assert all(name in script.read_text(encoding="utf-8") for name in PRODUCTION_PROJECTS)
 
 
 def test_the_documentation_proposes_exactly_the_deployable_file():

@@ -9,14 +9,19 @@ the six GMP Backend environment variables (path + SHA-256) to set. Nothing in th
 """
 import json
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from pydantic import ValidationError  # noqa: E402
+
 from dms_ml.meal_plan.allergen_evidence import AllergenEvidenceSet  # noqa: E402
+from dms_ml.meal_plan.catalogue import strict_json  # noqa: E402
 from dms_ml.meal_plan.catalogue_candidate import CandidateCatalogue  # noqa: E402
 from dms_ml.meal_plan.catalogue_recipes import RecipeDefinition  # noqa: E402
+from dms_ml.meal_plan.contracts import setting_problems  # noqa: E402
 from dms_ml.meal_plan.policy_proposal import PolicyProposal  # noqa: E402
 from dms_ml.meal_plan.release import ReleaseRefused, ReleaseSettings, build_release  # noqa: E402
 
@@ -33,13 +38,26 @@ def main(argv):
     if len(argv) != 2:
         print(__doc__)
         return 2
-    raw = {k: v for k, v in json.loads(Path(argv[0]).read_text(encoding="utf-8")).items() if not k.startswith("_")}
+    try:
+        settings = strict_json(Path(argv[0]).read_bytes())
+        if not isinstance(settings, dict):
+            raise ValueError("not a JSON object")
+    except (OSError, ValueError) as exc:
+        print(json.dumps({"refused": [f"the settings cannot be read: {exc}"]}, indent=1))
+        return 1
+    raw = {k: v for k, v in settings.items() if not k.startswith("_")}
     problems = [f"{k} is not set" for k in ("released_by", "released_at") if raw.get(k) in (None, "")]
     if problems:
         print(json.dumps({"refused": problems}, indent=1))
         return 1
     try:
-        result = build_release(ReleaseSettings.model_validate(raw), *load_inputs())
+        checked = ReleaseSettings.model_validate(raw)
+        if checked.released_at > datetime.now(timezone.utc) + timedelta(days=1):
+            raise ReleaseRefused(["released_at is in the future"])
+        result = build_release(checked, *load_inputs())
+    except ValidationError as exc:
+        print(json.dumps({"refused": setting_problems(exc)}, indent=1))
+        return 1
     except ReleaseRefused as exc:
         print(json.dumps({"refused": exc.problems}, indent=1))
         return 1

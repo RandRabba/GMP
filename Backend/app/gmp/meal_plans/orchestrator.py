@@ -35,6 +35,8 @@ from . import lifecycle, plan_store
 from .data_source import SourceInvalid, SourceRejected, SourceUnavailable
 from .identity import VerifiedIdentity
 from .library import LibraryUnavailable, ml
+from .metrics import metrics
+from .release_inputs import load_pinned
 from .state import GlucoseEvent
 
 logger = logging.getLogger(__name__)
@@ -56,26 +58,15 @@ class EngineConfig:
     target_protocol: object | None = None   # dms_ml TargetProtocol (released): targets calculated from patient data
 
 
-def _pinned(path_var: str, sha_var: str, model, is_production):
-    """A production input from the environment: the file at $path_var must parse as ``model``, its content hash must
-    equal $sha_var, and the ML library must list it as production-approved. Anything else -> None (the request is then
-    refused with the matching reason). Nothing is ever loaded unpinned or approved here."""
-    import json
+def _pinned(name: str):
+    """A production input from the environment, verified by release_inputs.load_pinned (the same check as the start-up
+    preflight). Anything not usable -> None (the request is then refused with the matching reason). Nothing is ever
+    loaded unpinned or approved here."""
     import os
-    path, sha = os.environ.get(path_var), os.environ.get(sha_var)
-    if not (path and sha):
-        return None
-    try:
-        with open(path, "rb") as f:
-            obj = model.model_validate(json.loads(f.read()))
-    except (OSError, ValueError):
-        logger.warning("GMP: pinned production input %s cannot be loaded; it is not used", path_var)
-        return None
-    if obj.sha256 != sha or not is_production(obj):
-        logger.warning("GMP: pinned production input %s is not an approved production version; it is not used",
-                       path_var)
-        return None
-    return obj
+    res = load_pinned(name, os.environ)
+    if res.problem:
+        logger.warning("GMP: pinned production input is not used: %s", res.problem)
+    return res.value
 
 
 def production_engine_config() -> EngineConfig:
@@ -84,30 +75,15 @@ def production_engine_config() -> EngineConfig:
     SHA-256 from the environment). Today no catalogue, registry or policy is registered in the ML library, so every
     request is still refused. The slot-category mapping is the approved one. Test configurations exist only through
     test dependency overrides."""
-    import os
     lib = ml()
-    cat = None
-    path, sha = os.environ.get("DMS_GMP_CATALOGUE_PATH"), os.environ.get("DMS_GMP_CATALOGUE_SHA256")
-    if path and sha:
-        try:
-            loaded = lib.catalogue.load_catalogue(path, expected_sha256=sha)
-        except ValueError:
-            logger.warning("GMP: pinned production catalogue cannot be loaded; it is not used")
-            loaded = None
-        cat = loaded if loaded is not None and lib.catalogue.is_production_catalogue(loaded) else None
-    registry = _pinned("DMS_GMP_TEMPLATE_REGISTRY_PATH", "DMS_GMP_TEMPLATE_REGISTRY_SHA256",
-                       lib.templates.TemplateRegistry, lib.templates.is_production_registry)
-    policy = _pinned("DMS_GMP_POLICY_PATH", "DMS_GMP_POLICY_SHA256", lib.policy.GenerationPolicy,
-                     lib.policy.is_production_policy)
     # cross-category replacement rules: only a pinned AND production-registered rule set (none exists today, so every
     # cross-category replacement is refused - fail safe)
-    rules = _pinned("DMS_GMP_CATEGORY_RULES_PATH", "DMS_GMP_CATEGORY_RULES_SHA256",
-                    lib.category_rules.CategoryRuleSet, lib.category_rules.is_production_category_rules)
+    rules = _pinned("category_rules")
     # targets calculated from patient data: only a RELEASED target protocol (pinned by path + SHA-256 and listed in
     # the ML library's release registry). Unset = targets must be entered for each patient.
-    protocol = _pinned("DMS_GMP_TARGET_PROTOCOL_PATH", "DMS_GMP_TARGET_PROTOCOL_SHA256",
-                       lib.target_protocol.TargetProtocol, lib.target_protocol.is_released_protocol)
-    return EngineConfig(data_use="production", catalogue=cat, registry=registry, policy=policy,
+    protocol = _pinned("target_protocol")
+    return EngineConfig(data_use="production", catalogue=_pinned("catalogue"),
+                        registry=_pinned("template_registry"), policy=_pinned("policy"),
                         slot_mapping=lib.assessment.APPROVED_SLOT_CATEGORY_MAPPING, category_rules=rules,
                         target_protocol=protocol)
 
@@ -137,6 +113,7 @@ def with_targets(lib, bundle, engine, start: date, duration: int):
     calculated, why = lib.target_protocol.with_plan_targets(bundle, protocol, start_date=start, end_date=end,
                                                             data_use=engine.data_use)
     if why is not None:
+        metrics.count("gmp_target_calculations_refused_total", reason=why.code)
         logger.info("GMP: targets not calculated (%s)", why.code)
     return calculated
 
@@ -224,16 +201,22 @@ def request_plan(store, *, identity: VerifiedIdentity, request_id: str, duration
     if rec is not None:
         if rec.get("fingerprint") != fp:
             return Outcome("conflict", detail="this request id was used with different content", status=409)
-        return _replay(lib, store, uid, rec)
+        try:
+            return _replay(lib, store, uid, rec)
+        except (StoreError, plan_store.PlanUnreadable) as exc:
+            return _storage_failure(exc, "repeated plan request")
     committed = state.version_for_request(request_id)
     if committed is not None:                             # committed earlier, outcome record lost
         _record_outcome(store, uid, request_id, {"fingerprint": fp, "outcome": "generated",
                                                  "plan_id": committed.plan_id})
-        return Outcome("generated", plan=plan_store.visible_plan(store, state, committed.plan_id),
-                       extra={"replayed": True})
+        try:
+            return Outcome("generated", plan=plan_store.visible_plan(store, state, committed.plan_id),
+                           extra={"replayed": True})
+        except (StoreError, plan_store.PlanUnreadable) as exc:
+            return _storage_failure(exc, "repeated plan request")
     try:
         today = now.astimezone(ZoneInfo(time_zone)).date()
-    except (ZoneInfoNotFoundError, ValueError):
+    except (ZoneInfoNotFoundError, ValueError, OSError):   # OSError: Python 3.12, a name that is a folder ("Asia")
         return Outcome("refused", refusal=_refusal(lib, request_id=request_id, patient_id=uid, now=now,
                                                    stage="request", code="targets_invalid",
                                                    detail="unknown time zone"), status=422)
@@ -280,17 +263,26 @@ def request_plan(store, *, identity: VerifiedIdentity, request_id: str, duration
             return lifecycle.activate_plan(st, lifecycle.next_version(
                 st, plan=result, trigger="patient_request", trigger_event_id=None, now=now), now)
         final = _commit(store, uid, now, activate)
+        if final is None:
+            return Outcome("retryable_failure", detail="concurrent updates; try again", status=503)
+        winner = final.version_for_request(request_id)
+        plan = result if winner.plan_id == result.plan_id else plan_store.visible_plan(store, final, winner.plan_id)
     except (StoreError, plan_store.PlanUnreadable) as exc:
-        logger.warning("GMP: storage failure during plan generation (%s)", type(exc).__name__)
-        return Outcome("retryable_failure", detail="storage unavailable; the current plan is unchanged", status=503)
+        return _storage_failure(exc, "plan generation")
     except lifecycle.LifecycleError as exc:            # a hold was set while generating
         return Outcome("on_hold", detail=str(exc), status=409)
-    if final is None:
-        return Outcome("retryable_failure", detail="concurrent updates; try again", status=503)
-    winner = final.version_for_request(request_id)
-    plan = result if winner.plan_id == result.plan_id else plan_store.visible_plan(store, final, winner.plan_id)
     _record_outcome(store, uid, request_id, {"fingerprint": fp, "outcome": "generated", "plan_id": winner.plan_id})
     return Outcome("generated", plan=plan)
+
+
+def _storage_failure(exc: Exception, during: str) -> Outcome:
+    """503. The answer does not say whether something was stored (after an unknown write outcome GMP cannot know);
+    repeating the SAME request id returns the stored plan or completes the request. The log names the error classes
+    only: messages can contain document ids."""
+    logger.warning("GMP: storage failure during %s (%s, cause %s)", during, type(exc).__name__,
+                   type(exc.__cause__).__name__)
+    return Outcome("retryable_failure", detail="storage unavailable; repeat the same request to get its result",
+                   status=503)
 
 
 def _replay(lib, store, uid, rec) -> Outcome:
@@ -323,7 +315,10 @@ def record_glucose_event(store, *, event: GlucoseEvent, bundle, now: datetime) -
             if state is None:
                 return Outcome("retryable_failure", detail="concurrent updates; resend the event", status=503)
             action = box["action"]
-            plan_store.record_event(store, event.patient_id, event.event_id, action, now)
+            # a resend after a lost ledger write is a "duplicate" for the state: the ledger keeps the real outcome
+            done = state.processed(event.event_id)
+            plan_store.record_event(store, event.patient_id, event.event_id, done.outcome if done else action,
+                                    done.at if done else now, event)
         ep = state.open_episode if state else None
         if bundle is not None and ep is not None and not ep.attempt_completed:
             plan_store.put_regeneration_inputs(store, ep.episode_id, event.patient_id, bundle)
@@ -442,8 +437,8 @@ def assess_for_patient(*, identity: VerifiedIdentity, duration_days: int, start_
 
 def assess_snapshot_for_clinician(store, *, patient_id: str, duration_days: int, start_date: date, time_zone: str,
                                   engine: EngineConfig, now: datetime) -> Outcome:
-    """Read-only clinician preview: the ML assessment of the patient's LATEST stored snapshot (the data of their last
-    plan request). No live patient data are fetched (the System Backend serves those only to the patient), nothing is
+    """INTERNAL: no route exposes this, and doctors have no access to it (scope decision D1). The ML assessment of the
+    patient's LATEST stored snapshot (the data of their last plan request). No live patient data are fetched (the System Backend serves those only to the patient), nothing is
     stored, nothing is approved."""
     lib = ml()
     try:
@@ -460,6 +455,8 @@ def assess_snapshot_for_clinician(store, *, patient_id: str, duration_days: int,
 
 
 def _assessed(lib, bundle, duration_days, start_date, time_zone, engine, now) -> Outcome:
+    if start_date > date.max - timedelta(days=duration_days):          # the plan would end after the last possible date
+        return Outcome("invalid_request", detail="the duration, start date or time zone is not valid", status=422)
     bundle = with_targets(lib, bundle, engine, start_date, duration_days)
     try:
         assessment, _ = lib.assessment.assess_plan_request(

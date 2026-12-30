@@ -1,5 +1,5 @@
 """GMP patient assessment through the backend: the ML assessment (dms_ml.meal_plan.assessment) exposed to the patient,
-used as the first generation step, and previewed read-only for the linked doctor. SYNTHETIC data and TEST DOUBLES."""
+used as the first generation step, and never available to a doctor (scope decision D1). SYNTHETIC data and TEST DOUBLES."""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -138,25 +138,48 @@ def test_assessment_error_handling(env):
     assert env["source"].bundles.pop(A) and assessment(env).status_code == 404       # unknown patient at the source
 
 
-# ------------------------------------------------------------------------------- clinician read-only preview
+# ----------------------------------------------------------------- D1: no doctor access to the assessment or to plans
 PREVIEW = "/gmp/clinician/patients/{uid}/assessment-preview"
 
 
-def test_linked_doctor_sees_a_read_only_preview_of_the_latest_snapshot(env):
-    make_plan(env)                                                       # stores the patient's data snapshot
-    res = env["client"].get(PREVIEW.format(uid=A), params=Q, headers=H("doctor1"))
-    j = res.json()
-    assert res.status_code == 200 and j["read_only"] is True and j["approval_available"] is False
-    assert j["source"]["kind"] == "latest_patient_data_snapshot" and j["source"]["snapshot_id"]
-    assert j["assessment"]["patient_id"] == A and j["assessment"]["proceed"] is True
-    assert {x["approval_status"] for x in j["assessment"]["requirements"]} == {"synthetic_test"}
+def test_the_only_doctor_routes_of_the_meal_plan_api_are_hold_view_and_clearance():
+    paths = {p: set(ops) for p, ops in app.openapi()["paths"].items() if p.startswith("/gmp/")}
+    assert {p: m for p, m in paths.items() if "clinician" in p or "/holds" in p} == {
+        "/gmp/clinician/patients/{patient_uid}/hold": {"get"}, "/gmp/meal-plans/holds/clear": {"post"}}
+    assert not [p for p in paths if "preview" in p]
 
 
-def test_preview_is_only_for_the_linked_doctor_and_needs_a_snapshot(env):
+@pytest.mark.parametrize("path", [PREVIEW, "/gmp/clinician/patients/{uid}/plans/history"])
+def test_direct_doctor_access_to_the_preview_and_to_plan_history_is_gone(env, path):
+    make_plan(env)                                                       # a snapshot and a plan exist to be leaked
+    for headers in (H("doctor1"), H("doctor2"), H(A), {}):               # linked, not linked, the patient, no token
+        for method in ("GET", "POST"):
+            res = env["client"].request(method, path.format(uid=A), params=Q, headers=headers)
+            assert res.status_code == 404 and res.json() == {"detail": "Not Found"}
+    assert env["client"].get(f"/gmp/clinician/patients/{A}/hold", headers=H("doctor1")).status_code == 200
+
+
+def test_a_linked_doctor_cannot_reach_patient_data_through_the_patient_routes(env):
+    plan = make_plan(env)
+    c, doctor = env["client"], H("doctor1")
+    res = c.get(URL, params={**Q, "patient_uid": A, "patient_id": A}, headers=doctor)     # only the caller's own data
+    assert res.json().get("assessment", {}).get("patient_id") != A and A not in res.text
+    assert c.get("/gmp/meal-plans/active", headers=doctor).status_code == 404
+    assert c.get("/gmp/meal-plans/history", headers=doctor).json()["versions"] == []
+    base = f"/gmp/meal-plans/{plan['plan_id']}"
+    assert c.get(base, headers=doctor).status_code == 404
+    meal = {"day_index": 2, "slot_id": "breakfast"}
+    for res in (c.get(f"{base}/replacements/meals", params=meal, headers=doctor),
+                c.post(f"{base}/replacements/options", json=meal, headers=doctor),
+                c.post(f"{base}/replacements/assess", json={**meal, "template_id": "MT-T-B2"}, headers=doctor)):
+        assert res.status_code in (404, 409), res.text
+
+
+def test_the_internal_snapshot_assessment_still_works_without_a_route(env):
     make_plan(env)
-    assert env["client"].get(PREVIEW.format(uid=A), params=Q, headers=H("doctor2")).status_code == 403
-    assert env["client"].get(PREVIEW.format(uid=B), params=Q, headers=H("doctor1")).status_code == 403
-    fx_auth = fx.FakeAuthority({"doctor1": [A, B]})
-    app.dependency_overrides[r.get_doctor_authority] = lambda: fx_auth
-    res = env["client"].get(PREVIEW.format(uid=B), params=Q, headers=H("doctor1"))
-    assert res.status_code == 404 and res.json()["status"] == "not_found"            # B never requested a plan
+    kw = {"duration_days": 7, "start_date": fx.START, "time_zone": "Asia/Bahrain", "engine": fx.engine(), "now": fx.NOW}
+    out = orchestrator.assess_snapshot_for_clinician(env["store"], patient_id=A, **kw)
+    a = out.extra["assessment"]
+    assert out.kind == "assessed" and out.extra["snapshot"]["snapshot_id"]
+    assert a.patient_id == A and a.proceed is True and {x.approval_status for x in a.requirements} == {"synthetic_test"}
+    assert orchestrator.assess_snapshot_for_clinician(env["store"], patient_id=B, **kw).kind == "not_found"

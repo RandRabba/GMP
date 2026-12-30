@@ -69,6 +69,10 @@ yet: it changes deployed configuration and needs the team's decision.
 - **Commit point:** `store.create` refuses an existing document id. In `FirestoreStore` this is
   `DocumentReference.create`, which is atomic and raises `AlreadyExists`. Creating the next state revision is
   therefore the commit point (compare-and-set).
+- **Two answers to a losing writer:** under contention Firestore refuses a losing `create` with `AlreadyExists` or with
+  `ABORTED` (on the emulator: "Transaction lock timeout"). `FirestoreStore.create` reports the second as
+  `CreateAborted`, and `commit_state` treats both as a `StateConflict`: reload the state and decide again, within the
+  same limit of attempts. Every other failure stays outcome-unknown and is not retried.
 - **Durable single-use records:** service assertions (`gmp_mealplan_assertions`) and the glucose-event ledger
   (`gmp_mealplan_events`) use the same `create`.
 - **Document size:** a 90-day plan is a header plus 90 day documents. Each is far below the 1 MiB document limit.
@@ -96,6 +100,15 @@ yet: it changes deployed configuration and needs the team's decision.
 ## Still to verify before production
 
 1. Deploy the indexes above to a NON-production project.
-2. Repeat the query tests there; the emulator does not enforce indexes.
-3. Measure real-project latency to confirm the 10 s GMP timeout; the emulator and a black-holed host are not a real
-   network.
+2. Run `tests/test_gmp_firestore_real_project.py` against it (instructions: `Backend/TESTING.md`, section 4a). It runs every
+   query, stores and reads plans of 7 and 90 days, checks simultaneous writers, a hold and a restore, and checks that nobody
+   can read GMP's collections without the service account. **It has only been rehearsed on the emulator.**
+3. Read the times it prints, to confirm the 10 s GMP timeout; the emulator and a black-holed host are not a real network.
+
+## Behaviour on a real network
+
+- **Day documents are written up to 8 at the same time** (`PARALLEL_DAY_WRITES`), then the header, then the state revision that
+  makes the plan visible. With a simulated 0.1 s per operation, creating a 90-day plan took 11.3 s before and 2.4 s now.
+  The first failed write ends the attempt; documents it left behind are never read as a plan.
+- **The log names the cause of every Firestore failure:** operation, collection and error type, without ids. A missing index
+  or permission is logged as an error with the words "repeating will not help".

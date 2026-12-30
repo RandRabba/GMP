@@ -1,5 +1,5 @@
 # GMP meal-plan library (dms_ml.meal_plan) - the part of the DMS ML library that the GMP Backend imports in-process.
-# Runtime dependency: pydantic only (dms_ml.meal_plan never imports pandas / numpy; see tests/test_meal_plan_architecture.py).
+# Runtime dependencies: pydantic, and tzdata as the time zone data of zoneinfo (Windows has none) (dms_ml.meal_plan never imports pandas / numpy; see tests/test_meal_plan_architecture.py).
 [build-system]
 requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
@@ -9,7 +9,7 @@ name = "dms-ml-gmp"
 version = "0.1.0"
 description = "GMP (Generate My Plan) meal-plan generation, validation and replacement library"
 requires-python = ">=3.12"
-dependencies = ["pydantic>=2.12,<3"]
+dependencies = ["pydantic>=2.12,<3", "tzdata==2026.6"]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]

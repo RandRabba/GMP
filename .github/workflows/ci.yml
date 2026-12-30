@@ -1,0 +1,226 @@
+# GMP tests on a clean Linux machine. Synthetic data only: no secrets, no real Firebase, nothing is deployed or uploaded.
+# Each job is one kind of evidence; their counts overlap and must not be added up. Commands: Backend/TESTING.md.
+# Not covered here: the doctor page in a browser, a phone, real Firebase / Firestore, any deployment.
+name: GMP tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gmp-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  # The System Backend and patient app the integration jobs test against: a fixed public commit, only ever read.
+  DMS_REPOSITORY: RandRabba/DMS-Backend
+  DMS_COMMIT: 8dfa3099008bc999409c3e388534318bff882bbc
+
+defaults:
+  run:
+    shell: bash          # with -e and pipefail: a failing test run is never hidden by a following "tee"
+
+jobs:
+  repository:
+    name: Repository checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: No whitespace errors or conflict markers in the change
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then BASE=$(git rev-parse HEAD^); fi
+          git diff --check "$BASE" HEAD
+
+  backend:
+    name: Backend (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]        # 3.12: Dockerfile; 3.13: the local baseline
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r Backend/requirements.txt -c Backend/constraints.txt
+      - name: Backend tests (emulator and integration tests are skipped here; they have their own jobs)
+        working-directory: Backend
+        env:
+          PYTHONPATH: ../ML
+        run: python -m pytest tests -q -rs
+
+  engine:
+    name: Engine (Python ${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e "./ML[test]" -c Backend/constraints.txt
+      - name: Engine tests
+        working-directory: ML
+        run: python -m pytest tests -q -rs
+
+  firestore-emulator:
+    name: Firestore emulator
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      EMULATOR: cloud-firestore-emulator-v1.22.0.jar
+      EMULATOR_SHA256: 9b6498b7f62714d67f48f59b3818883cd682dbcd46b9f59511de81c97bb5166c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: python -m pip install -r Backend/requirements.txt -c Backend/constraints.txt
+      - name: Start one emulator (only this job uses it)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -O "https://storage.googleapis.com/firebase-preview-drop/emulator/$EMULATOR"
+          echo "$EMULATOR_SHA256  $EMULATOR" | sha256sum -c
+          java -jar "$EMULATOR" --host 127.0.0.1 --port 8085 > emulator.log 2>&1 &
+          curl -fsS --retry 60 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:8085/
+      - name: Emulator tests (none may be skipped)
+        working-directory: Backend
+        env:
+          PYTHONPATH: ../ML
+          FIRESTORE_EMULATOR_HOST: 127.0.0.1:8085
+        run: |
+          python -m pytest -q -rs tests/test_gmp_meal_plans_firestore.py tests/test_gmp_firestore_timeouts.py \
+            tests/test_gmp_production_engineering_firestore.py | tee "$RUNNER_TEMP/tests.log"
+          if grep -qE '[0-9]+ skipped' "$RUNNER_TEMP/tests.log"; then echo "::error::emulator tests were skipped"; exit 1; fi
+      - name: Emulator log
+        if: failure()
+        run: tail -n 50 "$RUNNER_TEMP/emulator.log"
+
+  container:
+    name: Container image (built and started, not published)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --build-context ml=ML -t gmp-backend Backend
+      - name: The start-up check runs in the image, and refuses an empty production configuration
+        run: |
+          docker run --rm gmp-backend python -m app.gmp.meal_plans.preflight --development
+          status=0; timeout 60 docker run --rm gmp-backend || status=$?     # the image's own start command
+          if [ "$status" != 1 ]; then
+            echo "::error::expected exit status 1 for an empty production configuration, got $status"; exit 1
+          fi
+      - name: The service answers, with nothing released
+        run: |
+          docker run -d --name gmp -p 127.0.0.1:8000:8000 gmp-backend \
+            python -m app.gmp.meal_plans.serve --development --host 0.0.0.0
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:8000/gmp/health | tee health.json
+          python3 -c 'import json; h = json.load(open("health.json")); assert h["status"] == "ok" and not h["production_inputs_ready"]'
+          test "$(docker exec gmp id -u)" != 0
+      - name: Service log
+        if: failure()
+        run: docker logs gmp
+
+  cross-backend:
+    name: Cross-backend (SQLite)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: gmp
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.DMS_REPOSITORY }}
+          ref: ${{ env.DMS_COMMIT }}
+          path: dms
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: One environment for each backend
+        run: |
+          python -m pip install -r gmp/Backend/requirements.txt -c gmp/Backend/constraints.txt
+          python -m venv dms/backend/.venv
+          dms/backend/.venv/bin/python -m pip install -r dms/backend/requirements.txt \
+            -c gmp/Backend/constraints.txt -c gmp/Backend/integration/dms_constraints.txt
+      - name: Real GMP code against real System Backend code (none may be skipped)
+        working-directory: gmp/Backend
+        run: |
+          python integration/run_dms_integration.py --dms-dir ../../dms/backend --ml-dir ../ML \
+            --out "$RUNNER_TEMP/out" | tee "$RUNNER_TEMP/tests.log"
+          if grep -qE '[0-9]+ skipped' "$RUNNER_TEMP/tests.log"; then echo "::error::tests were skipped"; exit 1; fi
+
+  patient-app:
+    name: Patient app screens (Flutter, live local servers)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      FLUTTER_VERSION: "3.44.1"
+      FLUTTER_COMMIT: 924134a44c189315be2148659913dda1671cbe99
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: gmp
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.DMS_REPOSITORY }}
+          ref: ${{ env.DMS_COMMIT }}
+          path: dms
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: One environment for each backend
+        run: |
+          python -m pip install -r gmp/Backend/requirements.txt -c gmp/Backend/constraints.txt
+          python -m venv dms/backend/.venv
+          dms/backend/.venv/bin/python -m pip install -r dms/backend/requirements.txt \
+            -c gmp/Backend/constraints.txt -c gmp/Backend/integration/dms_constraints.txt
+      - name: Flutter, and the app's locked packages
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_COMMIT"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          cd dms/patient_interface
+          "$RUNNER_TEMP/flutter/bin/flutter" pub get --enforce-lockfile
+      - name: Dart analyzer, on GMP's files inside the app
+        run: python gmp/Patient_App/check_integration.py --app dms/patient_interface --analyze
+      - name: GMP's Dart tests inside the app, with live servers (none may be skipped)
+        working-directory: gmp/Backend
+        run: |
+          python integration/run_dms_integration.py --dms-dir ../../dms/backend --ml-dir ../ML --skip-scenarios \
+            --patient-app ../../dms/patient_interface --out "$RUNNER_TEMP/out" | tee "$RUNNER_TEMP/tests.log"
+          if grep -qE ' ~[0-9]+' "$RUNNER_TEMP/tests.log"; then echo "::error::tests were skipped"; exit 1; fi

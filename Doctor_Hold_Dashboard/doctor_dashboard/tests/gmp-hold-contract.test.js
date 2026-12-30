@@ -28,20 +28,11 @@ test('the real hold answers normalise without losing a field the page needs', ()
   assert.equal(after.history.find(x => x.status === 'cleared').reference, 'SYNTH-REF-1');
 });
 
-test('the real history answer shows the replaced meal and the versions in order', () => {
-  const hist = g.normalizeHistory(REAL.history);
-  assert.deepEqual(hist.versions.map(v => v.number), [2, 1]);
-  const rep = hist.versions[0].replacement;
-  assert.equal(rep.day, 2); assert.equal(rep.slot, 'breakfast');
-  assert.match(ui.gmpHistoryHtml(hist), new RegExp(rep.previousTemplate + ' → ' + rep.newTemplate));
-});
-
 test('every value the backend actually sends has an English and an Arabic text', () => {
-  const act = g.normalizeHold(REAL.hold_active), hist = g.normalizeHistory(REAL.history);
-  const keys = [`gh.reason.${act.active.reason}`, `gh.ep.${act.episode.status}`, `gh.rg.${act.episode.regeneration}`,
-    ...hist.versions.flatMap(v => [`gh.vs.${v.status}`, `gh.tr.${v.trigger}`]), 'gh.tr.critical_glucose_regeneration'];
+  const act = g.normalizeHold(REAL.hold_active);
+  const keys = [`gh.reason.${act.active.reason}`, `gh.ep.${act.episode.status}`, `gh.rg.${act.episode.regeneration}`];
   for (const k of keys) { assert.ok(k in en, `missing English ${k}`); assert.ok(k in ar, `missing Arabic ${k}`); }
-  for (const html of [ui.gmpHoldHtml(act), ui.gmpHistoryHtml(hist), ui.gmpHoldHtml(g.normalizeHold(REAL.hold_after_clear))]) {
+  for (const html of [ui.gmpHoldHtml(act), ui.gmpHoldHtml(g.normalizeHold(REAL.hold_after_clear))]) {
     assert.doesNotMatch(html, /gh\.[a-z_]+\./);
   }
 });

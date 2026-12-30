@@ -1,5 +1,9 @@
 # GMP: Remaining Blockers (2026-12-28)
 
+> **Partly superseded on 29 December 2026.** The decision codes D3 to D12 below are still the valid ones. The scores and
+> section D are not: the replacement rule is in the active code, and the System Backend code is integrated in the tests.
+> Current status: `Audits_And_Reports/SUBMISSION_2026-12-29/`.
+
 **Where the score stands:**
 - **Verified completion:** 60.9% (fixed 38-requirement rubric).
 - **Gap to 80%:** 19.1 points.

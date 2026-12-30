@@ -14,8 +14,14 @@ What it is
 
 Test tokens (the DMS side of the contract; the GMP test uses the same ones)
   it-<uid>            valid token for <uid>
+  patient-token, doctor-token   patient p1 and doctor doc1, for Patient_App/test/gmp_patient_info_e2e_test.dart
+  tok-<uid>           the same (Patient_App/test/gmp_e2e_test.dart); either may carry ".<claims>.<signature>"
+  it-expired-<uid>    refused like an expired token -> 401
   it-revoked-<uid>    passes a normal check, fails the revocation check (check_revoked=True) -> 401
 Synthetic patients (scenario -> uid): see SCENARIOS below. "it-slow" delays its bundle by DMS_IT_SLOW_SECONDS.
+Pools of patients without any patient information (scenario_data.py) are for tests/test_gmp_cross_backend_scenarios.py,
+which enters everything through the DMS API. For them the meal recognition service and USDA FoodData Central are fakes
+(no network); the Bahrain food dataset is replaced by an empty one.
 """
 from __future__ import annotations
 
@@ -25,6 +31,8 @@ import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+
+import scenario_data
 
 NOW = datetime.now(timezone.utc)
 SCENARIOS = ("it-complete", "it-noallergy", "it-unreviewed", "it-nomeasure", "it-notargets", "it-pending",
@@ -59,12 +67,14 @@ def main() -> None:
 
     import app.core.firebase as firebase_mod
     import app.main as main_mod
-    from app.api.v1 import gmp_data
+    from app.api.v1 import gmp_data, meal_analyses
+    from app.api.v1 import patient_info as patient_info_api
     from app.auth import deps
     from app.auth.tokens import InvalidTokenError
     from app.core.config import settings
     from app.core.firebase import get_db
     from app.repositories import patient_info_repository
+    from app.repositories.chat_repository import conversation_id
     from app.repositories.gmp_data_repository import GmpDataRepository
     from app.repositories.patient_info_repository import PatientInfoRepository
     from app.schemas.patient_info import AllergiesIn, MeasurementIn, NutritionTargetsIn, RestrictionsIn, SexIn
@@ -90,22 +100,36 @@ def main() -> None:
         refuse("a Firebase app is initialised")
 
     # ---- in-memory store, synthetic patients --------------------------------------------------------------------
+    class Documents(dict):
+        """The fake is written for one thread; this server answers in several. A copy of the entries is iterated."""
+
+        def items(self):
+            return list(super().items())
+
     db = FakeFirestore()
+    db._store = Documents()
     pinfo = PatientInfoRepository(db)
     patient_info_repository.run_transaction = lambda d, work: work(d.transaction())
     db.put("users", "doc1", {"role": "doctor", "email": "doc1@example.test", "fullName": "SYNTHETIC Doctor"})
     db.put("doctors", "doc1", {"lastSeq": len(SCENARIOS)})
 
-    def patient(uid, *, reported="Type 2", confirmed="Type 2"):
+    def patient(uid, *, reported="Type 2", confirmed="Type 2", seq=1, linked=True):
         profile = {"role": "patient", "email": f"{uid}@example.test", "fullName": f"SYNTHETIC {uid}",
                    "dateOfBirth": "1980-05-01"}
         if reported:
             profile["diabetesType"] = reported
         db.put("users", uid, profile)
-        db.put("doctors", "doc1", "patients", uid, {"patientUid": uid, "seq": 1})
+        if not linked:
+            return
+        db.put("doctors", "doc1", "patients", uid, {"patientUid": uid, "seq": seq})
         if confirmed:
             db.put("doctors", "doc1", "patients", uid, "consultations", "c1",
                    {"at": int(NOW.timestamp()) - 86400, "dx": {"type": confirmed, "conditions": []}})
+
+    def ended_prescription(uid):            # = medication information collected, and none taken now
+        db.put("conversations", conversation_id("doc1", uid), "prescriptions", "rx1",
+               {"drugName": "SYNTHETIC ended medicine", "status": "ended", "doctorUid": "doc1", "patientUid": uid,
+                "startDate": "2020-01-01", "endDate": "2020-02-01", "createdAt": NOW, "version": 1})
 
     def section(uid, name, body, *, reviewed: bool):
         rec = svc.section_record(body.model_dump(), uid=uid, role=svc.ROLE_PATIENT, now=NOW - timedelta(days=3))
@@ -122,8 +146,8 @@ def main() -> None:
     def r(lo, hi, unit):
         return {"minimum": lo, "maximum": hi, "unit": unit}
 
-    def target_set(uid, status):
-        body = NutritionTargetsIn.model_validate({     # SYNTHETIC test numbers - not clinical values
+    def target_set(uid, status, values=None):
+        body = NutritionTargetsIn.model_validate(values or {     # SYNTHETIC test numbers - not clinical values
             "daily": {"energy_kcal": r(1500, 1900, "kcal"), "carbohydrate_g": r(150, 220, "g")},
             "per_slot": {"breakfast": {"energy_kcal": r(300, 500, "kcal")},
                          "lunch": {"energy_kcal": r(450, 700, "kcal")},
@@ -140,7 +164,7 @@ def main() -> None:
                        reject_reason="SYNTHETIC rejection")
         pinfo.create_target_set(uid, rec)
 
-    def complete(uid, *, allergies=True, reviewed=True, measure=True, targets="approved", **types):
+    def complete(uid, *, allergies=True, reviewed=True, measure=True, targets="approved", values=None, **types):
         patient(uid, **types)
         if allergies:
             section(uid, "allergies", AllergiesIn(confirmed_none=True), reviewed=reviewed)
@@ -149,7 +173,7 @@ def main() -> None:
         if measure:
             measurements(uid)
         if targets:
-            target_set(uid, targets)
+            target_set(uid, targets, values)
 
     complete("it-complete")
     complete("it-noallergy", allergies=False)
@@ -160,6 +184,18 @@ def main() -> None:
     complete("it-rejected", targets="rejected")
     complete("it-conflict", reported="Type 1", confirmed="Type 2")
     complete("it-slow")
+    for uid, role in scenario_data.EXTRA_USERS.items():
+        db.put("users", uid, {"role": role, "email": f"{uid}@example.test", "fullName": f"SYNTHETIC {uid}"})
+    patient("p1", reported="Type 1", seq=scenario_data.FIRST_SEQ - 1)      # the Dart end-to-end test's patient
+    for uid in scenario_data.pool_uids():           # nothing but the registration, the doctor link and the diagnosis
+        patient(uid, seq=scenario_data.seq_of(uid), linked=not uid.startswith("x-nolink"))
+        if uid.startswith("x-std"):
+            ended_prescription(uid)
+    for uid in scenario_data.UI_PATIENTS:
+        slots = {k: v for k, v in scenario_data.TARGETS["per_slot"].items() if k != "snack_1" or uid == "ui-snack"}
+        complete(uid, seq=scenario_data.ui_seq_of(uid), values={
+            **scenario_data.TARGETS, "per_slot": slots, "effective_from": (NOW - timedelta(days=10)).date().isoformat()})
+        ended_prescription(uid)
     slow_seconds = float(os.environ.get("DMS_IT_SLOW_SECONDS", "6"))
 
     class LinkedRepo(GmpDataRepository):
@@ -175,20 +211,62 @@ def main() -> None:
                 time.sleep(slow_seconds)
             return super().profile(patient_uid)
 
+    # ---- meal photos: the real analysis, matching and confirmation code with fake outside services -------------
+    def meal_service():
+        import base64
+        import io
+        from types import SimpleNamespace
+
+        import httpx
+        from PIL import Image
+
+        from app.services.meal_analysis.service import MealAnalysisService
+        from app.services.meal_analysis.vision import ClaudeMealRecognizer
+        from app.services.nutrition.usda import UsdaFdcClient
+        from tests import meal_fakes
+
+        def recognise(kwargs):
+            data = base64.b64decode(kwargs["messages"][0]["content"][0]["source"]["data"])
+            colour = Image.open(io.BytesIO(data)).convert("RGB").resize((1, 1)).getpixel((0, 0))
+            foods = scenario_data.PHOTOS[scenario_data.photo_of(colour)][1]
+            return meal_fakes.response(meal_fakes.vision_payload(
+                [meal_fakes.item(n, i, preparation=p, amount=g) for n, i, p, g in foods]))
+
+        def usda(request):
+            numbers = ("208", "205", "203", "204", "291")
+            return httpx.Response(200, json={"foods": [
+                {"fdcId": fdc, "dataType": "Foundation", "description": row[0], "publicationDate": "2020-01-01",
+                 "foodNutrients": [{"nutrientNumber": n, "unitName": "KCAL" if n == "208" else "G", "value": v}
+                                   for n, v in zip(numbers, row[1:])]}
+                for fdc, row in scenario_data.FOODS.items()]})
+
+        no_dataset = SimpleNamespace(ids_for_phrase=lambda _t: (), get=lambda _i: None, sha256="0" * 64,
+                                     database_name="none (integration test)", database_version="0")
+        return MealAnalysisService(
+            ClaudeMealRecognizer(client=meal_fakes.FakeAnthropic(recognise)), no_dataset,
+            UsdaFdcClient("synthetic-key", http_client=httpx.Client(transport=httpx.MockTransport(usda))))
+
+    meals = meal_service()
+
     # ---- test tokens (the DMS repository's own approach: deps.verify_token replaced) ---------------------------
     def verify(token, check_revoked=False, **_):
         if token.startswith("it-revoked-"):
             if check_revoked:
                 raise InvalidTokenError("revoked")
             return {"uid": token[len("it-revoked-"):]}
-        if token.startswith("it-"):
-            return {"uid": token[3:]}
+        if token in ("patient-token", "doctor-token"):
+            return {"uid": "p1" if token == "patient-token" else "doc1"}
+        uid = scenario_data.token_uid(token)
+        if uid:
+            return {"uid": uid}
         raise InvalidTokenError("bad token")
 
     deps.verify_token = verify
     app = main_mod.app
     app.dependency_overrides[get_db] = lambda: db
     app.dependency_overrides[gmp_data.get_gmp_repository] = lambda: LinkedRepo(db)
+    app.dependency_overrides[patient_info_api.get_context_repository] = lambda: LinkedRepo(db)
+    app.dependency_overrides[meal_analyses.get_meal_service] = lambda: meals
 
     print(f"DMS TEST INSTANCE dms_dir={dms}", flush=True)
     print(f"DMS TEST INSTANCE gmp_data={Path(gmp_data.__file__).resolve()}", flush=True)

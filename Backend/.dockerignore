@@ -1,0 +1,15 @@
+# Only what the Dockerfile copies is sent to the build. Everything else, such as a local .env, key file, database or
+# .jwt_secret in this folder, can never get into an image.
+*
+!requirements.lock.txt
+!app
+**/__pycache__
+**/*.py[cod]
+**/.env*
+**/*.sqlite*
+**/*.db
+**/*service*account*.json
+**/*firebase-adminsdk*.json
+**/*.pem
+**/*.key
+**/.jwt_secret

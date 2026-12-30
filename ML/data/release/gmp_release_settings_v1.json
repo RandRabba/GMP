@@ -6,7 +6,11 @@
     "require_known_restrictions": "requirement: missing information is never treated as compatible / allergen-free",
     "allow_ambiguous_basis": "engineering: only foods with a confirmed measurement basis (all released USDA foods have one)",
     "max_candidates_per_slot": "engineering: search breadth (proposal P20)",
-    "max_search_steps": "engineering: search limit (proposal P21)"
+    "max_search_steps": "engineering: search limit (proposal P21)",
+    "arabic_names": "optional: food_ref or template_id -> Arabic name. Empty = every name stays English; the names and who supplies them are decision D5. Each entry needs a line in arabic_name_sources",
+    "dietary_attributes": "optional: food_ref -> vegetarian / vegan / gluten_free / lactose_free -> compatible or incompatible. Empty = unknown for every food, and patients with that restriction get no plan. Each food needs a line in dietary_attribute_sources",
+    "sources": "source id -> {name, version, licence, supplied_by}: where the names and attributes come from and why they may be used. Required for every entry",
+    "substitutions": "optional: ingredient substitution rules, each with a source and a registered reviewer. Empty = none is used"
   },
   "release_id": "gmp-release-1",
   "version": "1.0.0",
@@ -16,6 +20,11 @@
   "allergen_absence_basis": null,
   "include_draft_template_amounts": null,
   "dietary_attributes": {},
+  "arabic_names": {},
+  "sources": {},
+  "dietary_attribute_sources": {},
+  "arabic_name_sources": {},
+  "substitutions": [],
   "policy": {
     "portion.min_scale": null,
     "portion.max_scale": null,

@@ -97,6 +97,20 @@ def test_invalid_future_data_refuses_when_required_and_is_ignored_when_optional(
     assert a2.proceed and {i.field: i.status for i in a2.items}["date_of_birth"] == "invalid"
 
 
+@pytest.mark.parametrize("name, value, unit", [("weight", 80, "kg"), ("height", 170, "cm")])
+def test_a_measurement_with_the_patients_local_date_is_not_from_the_future(name, value, unit):
+    """In Bahrain a weight taken at 00:30 carries the next UTC date. The target calculation already accepted that date."""
+    pol = fx.policy(required_patient_fields=(name,))
+
+    def assessed(days):
+        day = fx.bundle().generated_at.date() + timedelta(days=days)
+        return assess_patient(fx.bundle(**{name: MeasurementField(status="provided", value=value, unit=unit,
+                                                                  measured_on=day)}), fx.request(7), pol, fx.NOW)
+    assert assessed(0).proceed and assessed(1).proceed
+    late = assessed(2)
+    assert not late.proceed and [r.code for r in late.refusal_reasons] == ["patient_data_invalid"]
+
+
 def test_future_dated_confirmed_meals_are_never_preserved():
     good = fx.cmeal("rec-b-now", "breakfast", [("EGG", 100), ("BREAD_WG", 60), ("SALAD", 80)])
     future = good.model_copy(update={"meal_record_id": "rec-b-future",
@@ -337,6 +351,13 @@ def test_no_targets_means_no_requirements_never_invented_ones():
 def test_the_request_slots_come_from_the_patients_own_targets():
     cfg = slot_configuration_for(fx.targets(2))
     assert [s.slot_id for s in cfg.slots] == ["breakfast", "snack_1", "lunch", "snack_2", "dinner"]
+
+
+@pytest.mark.parametrize("zone", ["Asia", "America/Argentina", "Asia/Nowhere"])
+def test_a_name_that_is_not_a_time_zone_is_a_validation_error(zone):
+    """Python 3.12 raises an OSError when the name is a folder of zones; 3.13 reports it as not found."""
+    with pytest.raises(ValidationError, match="IANA zone name"):
+        fx.request(time_zone=zone)
 
 
 def test_refusal_from_assessment_is_the_single_refusal_path():

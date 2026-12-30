@@ -131,7 +131,7 @@ def main(argv=None) -> int:
     app, uids = build_demo_app(a.demo_dir, a.db)
     print("GMP ISOLATED DEMO - synthetic patients:", ", ".join(f"{u} (token {TOKEN_PREFIX}{u})" for u in uids))
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=a.port, log_level="warning")
+    uvicorn.run(app, host="127.0.0.1", port=a.port, log_level="warning", timeout_keep_alive=75)
     return 0
 
 

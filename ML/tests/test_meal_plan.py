@@ -422,6 +422,22 @@ def test_catalogue_file_round_trip_and_pinning(tmp_path):
         load_catalogue(p, expected_sha256=cat.sha256)
 
 
+@pytest.mark.parametrize("raw, why", [
+    (b'{"a": 1, "a": 2}', "duplicate key"), (b'{"x": [{"a": 1, "a": 1}]}', "duplicate key"),
+    (b'{"a": 1, "\\u0061": 2}', "duplicate key"), (b'{"a": 1, "a ": 2}', "duplicate key"),
+    (b'{"a": NaN}', "constant NaN"), (b'{"a": Infinity}', "constant Infinity"), (b'{"a": -Infinity}', "constant"),
+    (b'{"a": "\xff"}', "not valid UTF-8"), (b'\xef\xbb\xbf{}', "not valid UTF-8"), (b'{"a": 1,}', "not valid UTF-8"),
+    (b"", "not valid UTF-8"), (b"[" * 200_000, "nested too deeply")])
+def test_the_release_file_parser_refuses_ambiguous_or_malformed_json(raw, why):
+    with pytest.raises(CatalogueError, match=why):
+        catmod.strict_json(raw)
+
+
+def test_the_release_file_parser_reads_ordinary_json_unchanged():
+    text = '{"a": {"a": 1.5, "b": [1, null, true]}, "b": "\u062e\u0628\u0632", "A": -2e3}'
+    assert catmod.strict_json(text.encode("utf-8")) == json.loads(text)
+
+
 def _usda_subset(review="synthetic_test", data_use="synthetic_test", energy="reported"):
     nut = {k: {"state": "reported", "value": 10.0, "nutrient_number": "205"} for k in
            ("carbohydrate_g", "protein_g", "fat_g", "fiber_g")}

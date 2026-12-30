@@ -1,17 +1,17 @@
 // GMP Critical Glucose Hold (scope decision D1 = (b), 2026-12-28). gmp-hold.html lists the doctor's patients;
-// gmp-hold.html?id=N opens one patient: the active hold, its information and history, the plan / replacement history
-// (read only), and - only while a hold is active - the documented clearance after the doctor's evaluation.
+// gmp-hold.html?id=N opens one patient: the active hold, its information, the hold history, and - only while a
+// hold is active - the documented clearance after the doctor's evaluation. Nothing else (no assessment, no plans).
 // Two separate backends, each through its own authenticated API (no database access):
 //   System Backend  GET /patients/{id}/patient-info  (read only: the patient's account id, patient_uid)
-//   GMP Backend     the hold, plan history and clearance (js/data/gmp-clinician.js); GMP checks the doctor-patient link
+//   GMP Backend     the hold, hold history and clearance (js/data/gmp-clinician.js); GMP checks the doctor-patient link
 // No approval of plans, replacements, nutrition targets, allergies or dietary restrictions exists on this page.
 import { mount } from '../ui/layout.js';
 import { t } from '../core/i18n.js';
 import { $, qint } from '../core/dom.js';
 import { getPatients } from '../data/api.js';
 import { patientUid } from '../data/gmp-hold-patient.js';
-import { GMP_CONFIGURED, getHold, getPlanHistory, clearHold, gmpErrorKind } from '../data/gmp-clinician.js';
-import { gmpHoldHtml, gmpHistoryHtml, gmpNotConfiguredHtml, gmpErrorHtml, resultHtml, patientListHtml } from '../ui/gmp-hold-ui.js';
+import { GMP_CONFIGURED, getHold, clearHold, gmpErrorKind } from '../data/gmp-clinician.js';
+import { gmpHoldHtml, gmpNotConfiguredHtml, gmpErrorHtml, resultHtml, patientListHtml } from '../ui/gmp-hold-ui.js';
 
 const pid = qint('id');
 const heading = t('gh.title');
@@ -32,8 +32,7 @@ if (!pid) {
     try { uid = uid ?? await patientUid(pid); } catch (_) { uid = null; }
     if (!uid) { box.innerHTML = gmpErrorHtml('no_uid'); return; }
     try {
-      const [hold, hist] = await Promise.all([getHold(uid), getPlanHistory(uid)]);
-      box.innerHTML = gmpHoldHtml(hold) + gmpHistoryHtml(hist);
+      box.innerHTML = gmpHoldHtml(await getHold(uid));
     } catch (e) { box.innerHTML = gmpErrorHtml(gmpErrorKind(e), e?.detail); return; }
     const f = $('#gh-clear');
     if (f) f.onsubmit = async ev => {

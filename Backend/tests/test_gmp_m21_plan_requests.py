@@ -21,7 +21,7 @@ from app.gmp.contracts.cycle import (ESCALATED, MAX_PLANS_PER_CYCLE, CycleError,
 from app.gmp.contracts.plan import PlanKind
 from app.gmp.plan_requests import EligibilityNextStep as Step
 from app.security import issue_token
-from conftest import auth, register
+from conftest import auth, mounted_routes, register
 from gmp_trust_helpers import seed_relationships
 from test_gmp_m1_two_plan_lifecycle import P, T0, _build, _stored_critical, _successors, legacy, start, upgraded
 
@@ -355,7 +355,7 @@ def test_only_patients_and_only_their_own_state(client, store, patient_p, doctor
 
 def test_the_route_only_reads(client):
     from app.main import app
-    routes = [(r.path, sorted(r.methods)) for r in app.routes if getattr(r, "path", "") == URL]
+    routes = [(r.path, sorted(r.methods)) for r in mounted_routes(app) if getattr(r, "path", "") == URL]
     assert routes == [(URL, ["GET"])]
     s = register(client, "p@example.com")
     for method in ("post", "put", "patch", "delete"):

@@ -1,6 +1,6 @@
 # GMP: ML meal-plan library (`dms_ml.meal_plan`)
 
-The engine the GMP Backend imports in-process. Runtime dependency: **pydantic only**.
+The engine the GMP Backend imports in-process. Runtime dependencies: **pydantic**, and **tzdata** for time zones (Windows has no time zone data of its own).
 
 ## Packages
 
@@ -15,17 +15,27 @@ The engine the GMP Backend imports in-process. Runtime dependency: **pydantic on
 | Folder | Contents |
 |---|---|
 | `data/` | GMP data only: USDA FoodData Central subsets and source extract, candidate catalogue / templates / policy, category rules, allergen evidence, demo inputs, the release settings file. |
-| `scripts/` | Data and release tooling (`build_release.py`, USDA subset builders, allergen evidence, evaluation, demo export). |
+| `scripts/` | Data and release tooling (`build_release.py`, `build_target_protocol.py`, USDA subset builders, allergen evidence, evaluation, demo export). |
 | `tests/` | The meal-plan test suites. All fixtures are synthetic. |
 
 ## Production settings
 
-**No production release values are set.** In `data/release/gmp_release_settings_v1.json`, every clinical value and choice is `null`, so production requests are refused until the project owner supplies them.
+**No target protocol is approved (decision D4).** `data/release/gmp_target_protocol_settings_v1.json` is a blank form; `build_target_protocol.py` checks it and writes the protocol file.
+
+**No production release values are set.** In `data/release/gmp_release_settings_v1.json`, every clinical value and choice is `null`, so production requests are refused until the project owner supplies them. Three parts are optional and empty: `arabic_names` (names not listed stay English), `dietary_attributes` (what is not stated is unknown) and `substitutions` (ingredient substitution rules; each needs a source and a registered reviewer, and none is registered). Every Arabic name and dietary attribute must name one of the file's `sources` with its version and licence, and an attribute that contradicts the release's allergen evidence refuses the release.
+
+## Prepare approvals
+
+These tools approve nothing and change no data of the library.
+
+- **What would these values do?** `python scripts/plan_feasibility.py data/experiments/feasibility_example_v1.json --out <new file.json>` counts for how many invented patients a complete, validated plan is possible. Copy the example to try other values. They stay marked `EXPERIMENTAL - NOT APPROVED`, and a high count does not make them suitable.
+- **Review of foods and meals:** `../Audits_And_Reports/GMP_FOOD_AND_MEAL_REVIEW_WORKSHEET.xlsx`. `python scripts/food_meal_worksheet.py check <file>` finds changed data and incomplete reviews; `export` writes the approved names and restrictions for the release form. Both need `openpyxl==3.1.5`; without it their tests are skipped.
+- **Decisions and values:** `../Audits_And_Reports/GMP_OWNER_DECISION_FORM.md`. A test checks that it asks for every blank value.
 
 ## Run the tests
 
 ```
-pip install pydantic pytest
+pip install -c ../Backend/constraints.txt pydantic pytest tzdata
 python -m pytest tests
 ```
 

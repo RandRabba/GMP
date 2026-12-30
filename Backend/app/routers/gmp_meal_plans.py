@@ -5,20 +5,21 @@ identity as the patient app); the System Backend authenticates with a service as
                                             patient assessment carries the structured assessment
     GET  /gmp/meal-plans/assessment         patient: the ML assessment of their CURRENT data for a plan request
                                             (duration_days, start_date, time_zone); read only
-    GET  /gmp/clinician/patients/{uid}/assessment-preview
-                                            linked doctor: READ-ONLY assessment of the patient's latest stored data
-                                            snapshot (no approval or target editing - no such GMP contract exists)
     GET  /gmp/meal-plans/active             patient: the active plan (only committed, validated plans)
     GET  /gmp/meal-plans/history            patient: every committed plan version (active / superseded)
     GET  /gmp/meal-plans/status             patient: active plan id, generation hold, open critical episode
     GET  /gmp/meal-plans/{plan_id}          patient: one committed plan of their own
+    GET  /gmp/clinician/patients/{uid}/hold doctor (linked to the patient): the active hold and the hold history
     POST /gmp/meal-plans/holds/clear        doctor (linked to the patient): documented clearance of a hold
+                                            These two routes are ALL a doctor can use here (scope decision D1): no
+                                            assessment preview, no plan or replacement review, no approval.
     POST /gmp/internal/glucose-events       System Backend only: an authoritative reading classification. Recorded
                                             synchronously (202); an owed regeneration attempt runs in the background,
                                             so the caller's critical-event handling is never delayed by GMP.
     POST /gmp/internal/regenerations/run    System Backend / scheduler only: retry an owed attempt (after a
                                             technical failure or an expired claim). Never starts a second clinical
                                             attempt.
+    GET  /gmp/internal/metrics              monitoring only (its own bearer token): counters without patient data
 
 Patient meal replacement (app/gmp/meal_plans/replacements.py; GMP decides suitability, the patient chooses)
     GET  /gmp/meal-plans/{plan_id}/replacements/meals?day_index=&slot_id=   the approved catalogue meals to choose from
@@ -40,16 +41,19 @@ from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 
 import hashlib
+import hmac
 import logging
 
 from ..config import now as clock
-from ..gmp.meal_plans.identity import FirebaseTokenVerifier, IdentityNotConfigured, InvalidIdentity
-from ..gmp.meal_plans.library import LibraryUnavailable
+from ..gmp.meal_plans.identity import (FirebaseTokenVerifier, IdentityNotConfigured, IdentityUnavailable,
+                                       InvalidIdentity)
+from ..gmp.meal_plans.library import LibraryUnavailable, shown_arabic_name
+from ..gmp.meal_plans.metrics import metrics, token as metrics_token
 from ..gmp.meal_plans.service_auth import GMP, SYSTEM, InvalidAssertion, ServiceAuthNotConfigured, verify_assertion
 from ..store import Store, StoreError, get_store
 
@@ -142,6 +146,9 @@ def firebase_identity(creds: HTTPAuthorizationCredentials | None = Depends(_bear
         return verifier.verify(creds.credentials)
     except IdentityNotConfigured:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Firebase verification is not configured") from None
+    except IdentityUnavailable:          # an outage, not a wrong token: the app must not ask the patient to sign in again
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Sign-in cannot be checked right now; try again",
+                            headers={"Retry-After": "5"}) from None
     except InvalidIdentity:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired Firebase ID token",
                             headers={"WWW-Authenticate": "Bearer"}) from None
@@ -170,8 +177,8 @@ def _dump(model):
 def _meal_names(engine, plan) -> list[dict]:
     """Display names of the templates a plan uses, read from the engine's pinned template registry (same template id
     AND version as stored in the plan; nothing is derived from ingredients). Response-only: the stored plan, its
-    content hash and every nutrient value are unchanged. An Arabic name is exposed only when the template carries a
-    REVIEWED review record; unreviewed / synthetic-test translations are withheld (the client falls back to English).
+    content hash and every nutrient value are unchanged. An Arabic name is exposed only when the template is REVIEWED
+    or part of a RELEASE; other translations are withheld (the client falls back to English).
     Production has no approved registry today, so the list is empty there."""
     registry = getattr(engine, "registry", None)
     if registry is None or plan is None:
@@ -179,7 +186,7 @@ def _meal_names(engine, plan) -> list[dict]:
     used = {(s.meal.template.template_id, s.meal.template.version)
             for d in plan.days for s in d.slots if s.meal.template is not None}
     return [{"template_id": t.template_id, "version": t.version, "name_en": t.name_en,
-             "name_ar": t.name_ar if t.review.status == "reviewed" else None}
+             "name_ar": shown_arabic_name(t)}
             for t in registry.templates if (t.template_id, t.version) in used]
 
 
@@ -213,12 +220,15 @@ def request_meal_plan(body: MealPlanRequestIn, identity=Depends(firebase_identit
     outcome = orchestrator.request_plan(store, identity=identity, request_id=body.request_id,
                                         duration_days=body.duration_days, start_date=body.start_date,
                                         time_zone=body.time_zone, source=source, engine=engine, now=now())
+    refused = outcome.kind == "refused" and outcome.refusal is not None and outcome.refusal.reasons
+    metrics.count("gmp_plan_requests_total", outcome=outcome.kind,
+                  reason=outcome.refusal.reasons[0].code if refused else "")
     return _respond(outcome, engine)
 
 
-def _assessment_response(outcome, extra=None):
+def _assessment_response(outcome):
     if outcome.kind == "assessed":
-        return {"status": "assessed", "assessment": _dump(outcome.extra["assessment"]), **(extra or {})}
+        return {"status": "assessed", "assessment": _dump(outcome.extra["assessment"])}
     return JSONResponse(status_code=outcome.status or 503,
                         content={"status": "retry_later" if outcome.kind == "retryable_failure" else outcome.kind,
                                  "detail": outcome.detail})
@@ -234,38 +244,14 @@ def _duration(value: int) -> int:
 def meal_plan_assessment(duration_days: int, start_date: date,
                          time_zone: str = Query(min_length=1, max_length=64),
                          identity=Depends(firebase_identity), source=Depends(get_data_source),
-                         engine=Depends(get_engine_config), now=Depends(get_clock)):
+                         engine=Depends(get_engine_config), now=Depends(get_clock), limiter=Depends(get_rate_limiter)):
     """The ML assessment of the caller's current patient data (the caller's own data only; nothing is stored)."""
+    _limit(limiter, identity.uid, "preview")
     orchestrator, _ = _svc()
     outcome = orchestrator.assess_for_patient(identity=identity, duration_days=_duration(duration_days),
                                               start_date=start_date,
                                               time_zone=time_zone, source=source, engine=engine, now=now())
     return _assessment_response(outcome)
-
-
-@router.get("/clinician/patients/{patient_uid}/assessment-preview")
-def clinician_assessment_preview(patient_uid: str, duration_days: int, start_date: date,
-                                 time_zone: str = Query(min_length=1, max_length=64),
-                                 identity=Depends(firebase_identity), store: Store = Depends(get_gmp_store),
-                                 authority=Depends(get_doctor_authority), engine=Depends(get_engine_config),
-                                 now=Depends(get_clock)):
-    """READ-ONLY: a linked doctor sees the ML assessment of the patient's latest stored data snapshot. Nothing can be
-    approved or edited here (GMP has no target-entry or approval contract)."""
-    orchestrator, _ = _svc()
-    from ..gmp.meal_plans.data_source import SourceRejected, SourceUnavailable
-    try:
-        authority.linked_doctor(identity, patient_uid)
-    except SourceRejected:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the patient's linked doctor can view this") from None
-    except (SourceUnavailable, ServiceAuthNotConfigured):
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Doctor authorization unavailable") from None
-    outcome = orchestrator.assess_snapshot_for_clinician(store, patient_id=patient_uid,
-                                                         duration_days=_duration(duration_days),
-                                                         start_date=start_date, time_zone=time_zone, engine=engine,
-                                                         now=now())
-    return _assessment_response(outcome, {"read_only": True, "approval_available": False,
-                                          "source": {"kind": "latest_patient_data_snapshot",
-                                                     **outcome.extra.get("snapshot", {})}})
 
 
 def _state(plan_store, store, uid):
@@ -361,7 +347,7 @@ def _template_names(engine, ids) -> list[dict]:
     if registry is None:
         return []
     return [{"template_id": t.template_id, "version": t.version, "name_en": t.name_en,
-             "name_ar": t.name_ar if t.review.status == "reviewed" else None}
+             "name_ar": shown_arabic_name(t)}
             for t in registry.templates if t.template_id in ids]
 
 
@@ -469,7 +455,7 @@ def clear_generation_hold(body: HoldClearanceIn, identity=Depends(firebase_ident
     return {"status": "cleared", "holds": [_dump(h) for h in st.holds]}
 
 
-# --------------------------------------------------------------------------------- doctor read-only views (gaps)
+# ------------------------------------------------------------------------- doctor: hold and hold history (D1)
 def _linked_doctor(authority, identity, patient_uid: str):
     from ..gmp.meal_plans.data_source import SourceRejected, SourceUnavailable
     try:
@@ -494,42 +480,6 @@ def clinician_hold(patient_uid: str, identity=Depends(firebase_identity), store:
     ep = st.open_episode
     return {"active_hold": _dump(st.active_hold), "open_episode": _dump(ep),
             "holds": [_dump(h) for h in st.holds], "doctor_evaluation_required": st.active_hold is not None}
-
-
-@router.get("/clinician/patients/{patient_uid}/plans/history")
-def clinician_plan_history(patient_uid: str, limit: int = Query(20, ge=1, le=50), identity=Depends(firebase_identity),
-                           store: Store = Depends(get_gmp_store), authority=Depends(get_doctor_authority)):
-    """READ-ONLY for the linked doctor: the patient's plan versions (newest first, at most ``limit``) and, for each
-    version created by a patient meal replacement, what was replaced (day, slot, previous / new meal, when)."""
-    _, plan_store = _svc()
-    doctor_uid = _linked_doctor(authority, identity, patient_uid)
-    st = _state(plan_store, store, patient_uid)
-    audit.info("clinician_history_viewed patient=%s doctor=%s", _pid(patient_uid), _pid(doctor_uid))
-    if st is None:
-        return {"active_plan_id": None, "versions": []}
-    by_number = {v.version_number: v for v in st.versions}
-    out = []
-    for v in list(reversed(st.versions))[:limit]:
-        entry = {"version": _dump(v), "replacement": None}
-        prev = by_number.get(v.version_number - 1)
-        if v.trigger == "patient_meal_replacement" and prev is not None:
-            try:
-                plan = plan_store.load_plan(store, v.plan_id, patient_uid)
-            except (plan_store.PlanUnreadable, StoreError):
-                entry["replacement"] = {"unreadable": True}
-            else:
-                for d in plan.days:
-                    for s in d.slots:
-                        rec = s.meal.replacement        # the ONE meal replaced in this version (validator V23)
-                        if rec is not None and rec.previous_plan_id == prev.plan_id:
-                            entry["replacement"] = {"day_index": d.day_index, "slot_id": s.slot_id,
-                                                    "new_template": _dump(s.meal.template),
-                                                    "previous_meal": _dump(rec.previous_meal),
-                                                    "requested_kind": rec.requested_kind,
-                                                    "category_basis": rec.category_basis,
-                                                    "replaced_at": rec.replaced_at.isoformat()}
-        out.append(entry)
-    return {"active_plan_id": st.active_plan_id, "versions": out}
 
 
 @router.get("/health")
@@ -564,9 +514,11 @@ def _service_check(assertion, *, purpose, subject, replay):
 def _run_in_background(store, patient_id, engine, now_fn):
     orchestrator, _ = _svc()
     try:
-        orchestrator.run_pending_regeneration(store, patient_id=patient_id, engine=engine, now=now_fn())
+        outcome = orchestrator.run_pending_regeneration(store, patient_id=patient_id, engine=engine, now=now_fn())
+        metrics.count("gmp_regenerations_total", result=outcome.extra.get("action") or outcome.kind)
     except Exception:                    # never let a background failure escape; the claim lease bounds the damage
         import logging
+        metrics.count("gmp_regenerations_total", result="crashed")
         logging.getLogger(__name__).exception("GMP: background regeneration crashed; retry via the run endpoint")
 
 
@@ -593,6 +545,9 @@ def glucose_event(body: GlucoseEventIn, background: BackgroundTasks,
     if outcome.kind != "recorded":
         return JSONResponse(status_code=outcome.status or 503, content={"status": outcome.kind,
                                                                          "detail": outcome.detail})
+    metrics.count("gmp_glucose_events_total", action=outcome.extra["action"])
+    if outcome.extra["action"] == "late_reading":
+        audit.info("late_reading_recorded patient=%s", _pid(event.patient_id))
     runnable = outcome.extra["runnable"]
     if runnable:
         background.add_task(_run_in_background, store, event.patient_id, engine, now)
@@ -610,6 +565,17 @@ class AssessmentPurgeIn(BaseModel):
     limit: int = Field(500, ge=1, le=2000)
 
 
+@router.get("/internal/metrics", response_class=PlainTextResponse)
+def service_metrics(cred: HTTPAuthorizationCredentials | None = Depends(_bearer)):
+    """Monitoring only (DMS_GMP_METRICS_TOKEN): counters of this server instance, without ids or patient data."""
+    expected = metrics_token()
+    if expected is None:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Metrics are not configured")
+    if cred is None or not hmac.compare_digest(cred.credentials.encode(), expected.encode()):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid metrics token")
+    return PlainTextResponse(metrics.render(), media_type="text/plain; version=0.0.4")
+
+
 @router.post("/internal/assessments/purge")
 def purge_assessments(body: AssessmentPurgeIn, assertion: str | None = Header(None, alias="X-DMS-Service-Assertion"),
                       store: Store = Depends(get_gmp_store), replay=Depends(get_replay_guard), now=Depends(get_clock)):
@@ -620,7 +586,9 @@ def purge_assessments(body: AssessmentPurgeIn, assertion: str | None = Header(No
     try:
         n = plan_store.purge_expired_assessments(store, now(), limit=body.limit)
     except StoreError:
+        metrics.count("gmp_assessment_purges_total", result="storage_unavailable")
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Storage unavailable") from None
+    metrics.count("gmp_assessment_purges_total", result="ok")
     audit.info("assessments_purged count=%d", n)
     return {"status": "purged", "deleted": n}
 
@@ -632,6 +600,7 @@ def run_regeneration(body: RegenerationRunIn, assertion: str | None = Header(Non
     orchestrator, _ = _svc()
     _service_check(assertion, purpose="gmp.regeneration_retry", subject=body.patient_uid, replay=replay)
     outcome = orchestrator.run_pending_regeneration(store, patient_id=body.patient_uid, engine=engine, now=now())
+    metrics.count("gmp_regenerations_total", result=outcome.extra.get("action") or outcome.kind)
     code = 200 if outcome.kind in ("generated", "refused", "recorded") else (outcome.status or 503)
     return JSONResponse(status_code=code, content={"status": outcome.kind, "action": outcome.extra.get("action"),
                                                    "plan_id": getattr(outcome.plan, "plan_id", None),

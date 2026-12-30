@@ -201,6 +201,35 @@ def test_concurrent_critical_events_and_workers_produce_exactly_one_regeneration
     assert st.episodes[0].regeneration == "succeeded"
 
 
+@pytest.mark.parametrize("round_", range(5))
+def test_concurrent_clearance_and_old_critical_readings_always_end_cleared(env, round_):
+    """PROPOSED RULE, awaiting clinical approval: whichever write wins, an older reading never undoes the clearance."""
+    make_plan(env)
+    event(env, "ev-crit-1", "critical")
+    event(env, "ev-crit-2", "critical")
+    now = tick(env, 60)
+    before = len(state(env).versions)
+
+    def act(i):
+        s = emulator_store()
+        for _ in range(20):                                          # callers resend on a retryable failure
+            if i == 0:
+                out = orchestrator.clear_hold(s, patient_id=A, doctor_uid="doctor1",  # noqa: F405
+                                              decision_reference="c-race", now=now)
+            else:
+                ev = GlucoseEvent(event_id=f"ev-old-{i}", patient_id=A, reading_id=f"r{i}",  # noqa: F405
+                                  measured_at=now - timedelta(minutes=40), classification="critical",
+                                  classification_source="TEST")
+                out = orchestrator.record_glucose_event(s, event=ev, bundle=None, now=now)  # noqa: F405
+            if out.kind != "retryable_failure":
+                return out.kind
+        return out.kind
+    assert _race(4, act) == ["cleared", "recorded", "recorded", "recorded"]
+    st = state(env)
+    assert st.active_hold is None and [e.status for e in st.episodes] == ["cleared"] and len(st.versions) == before
+    assert {st.processed(f"ev-old-{i}").outcome for i in (1, 2, 3)} <= {"late_reading", "recorded_during_hold"}
+
+
 # ---------------------------------------------------------------------- E / F: durability across restarts
 def test_ledger_replay_records_and_lifecycle_survive_a_backend_restart(env):
     make_plan(env)

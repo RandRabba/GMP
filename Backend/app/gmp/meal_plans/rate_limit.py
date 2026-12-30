@@ -1,9 +1,10 @@
 """Per-user request rate limiting for the GMP endpoints (engineering protection, not a clinical rule).
 
-Plan generation, replacement assessment / options and confirmation each run whole-plan validations, so they are
+Plan generation, replacement assessment / options and confirmation each run whole-plan validations, and the preview
+(GET /gmp/meal-plans/assessment) asks the System Backend for the patient's data every time, so they are
 limited per authenticated user (Firebase uid) and per bucket with a sliding window.
 
-Configuration: DMS_GMP_RATE_LIMITS = "generate=10/60,assess=30/60,confirm=10/60"  (requests / seconds; a missing
+Configuration: DMS_GMP_RATE_LIMITS = "generate=10/60,assess=30/60,confirm=10/60,preview=30/60"  (requests / seconds; a missing
 bucket uses the default below; "off" disables all limits, e.g. for load tests). The defaults are ENGINEERING values
 chosen to stop abuse without affecting normal use; the project lead confirms them before production.
 
@@ -17,7 +18,7 @@ import threading
 import time
 from collections import defaultdict, deque
 
-DEFAULTS = {"generate": (10, 60.0), "assess": (30, 60.0), "confirm": (10, 60.0)}
+DEFAULTS = {"generate": (10, 60.0), "assess": (30, 60.0), "confirm": (10, 60.0), "preview": (30, 60.0)}
 ENV = "DMS_GMP_RATE_LIMITS"
 
 

@@ -1,0 +1,8 @@
+rules_version = '2';
+// Only for GMP's own, empty TEST project (TESTING.md, section 4a): no client may read or write anything. The GMP service
+// uses a service account, which these rules do not limit. In the project of DMS they would lock its apps out.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} { allow read, write: if false; }
+  }
+}

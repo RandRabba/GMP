@@ -13,7 +13,8 @@ SECRET = "s" * 40
 
 def _prod(tmp_path, **over):
     creds = tmp_path / "sa.json"
-    creds.write_text("{}", encoding="utf-8")
+    creds.write_text(json.dumps({"type": "service_account", "project_id": "staging-project",
+                                 "client_email": "test@example.test", "private_key": "synthetic"}), encoding="utf-8")
     env = {"DMS_FIREBASE_PROJECT_ID": "staging-project", "DMS_FIREBASE_CREDENTIALS": str(creds),
            "DMS_SYSTEM_BACKEND_URL": "https://system.example.test", "DMS_GMP_SERVICE_SECRET": SECRET,
            "DMS_CORS_ORIGINS": "https://dashboard.example.test", "DMS_CORS_ORIGIN_REGEX": "",
@@ -29,11 +30,19 @@ def test_a_complete_production_configuration_passes_but_reports_missing_activati
     assert any("every generation request will be refused" in w for w in rep["warnings"])
 
 
+def test_a_key_of_another_project_than_the_sign_in_project_is_reported_without_naming_either(tmp_path):
+    rep = preflight.check(_prod(tmp_path, DMS_FIREBASE_PROJECT_ID="other-project"))
+    assert rep["ok"] and [w for w in rep["warnings"] if "another project" in w]              # possible, so no error
+    assert "staging-project" not in json.dumps(rep) and "other-project" not in json.dumps(rep)
+    assert not [w for w in preflight.check(_prod(tmp_path))["warnings"] if "another project" in w]
+
+
 @pytest.mark.parametrize("over, fragment", [
     ({"DMS_GMP_DEMO_MODE": "1"}, "DEMO_MODE"),
     ({"DMS_FIREBASE_PROJECT_ID": None}, "DMS_FIREBASE_PROJECT_ID"),
     ({"DMS_FIREBASE_CREDENTIALS": None}, "SQLite"),
     ({"DMS_FIREBASE_CREDENTIALS": "C:/nope/missing.json"}, "does not exist"),
+    ({"FIRESTORE_EMULATOR_HOST": "127.0.0.1:8085"}, "FIRESTORE_EMULATOR_HOST"),
     ({"DMS_SYSTEM_BACKEND_URL": None}, "DMS_SYSTEM_BACKEND_URL"),
     ({"DMS_SYSTEM_BACKEND_URL": "http://system.example.test"}, "https"),
     ({"DMS_SYSTEM_BACKEND_URL": "https://localhost:8000"}, "non-local"),
@@ -54,16 +63,29 @@ def test_each_production_misconfiguration_is_an_error(tmp_path, over, fragment):
     assert not rep["ok"] and any(fragment in e for e in rep["errors"]), rep["errors"]
 
 
-def test_pinned_inputs_must_come_in_pairs_and_match_their_file(tmp_path):
+@pytest.mark.parametrize("content", ["", "not json", "[]", "{}", '{"type": "authorized_user", "project_id": "p", '
+                                     '"client_email": "e", "private_key": "synthetic-value"}',
+                                     '{"type": "service_account", "project_id": "p", "client_email": "e"}'])
+@pytest.mark.parametrize("production", [True, False])
+def test_a_file_that_is_no_service_account_key_is_an_error_and_its_content_is_never_shown(tmp_path, content, production):
+    f = tmp_path / "wrong.json"
+    f.write_text(content, encoding="utf-8")
+    rep = preflight.check(_prod(tmp_path, DMS_FIREBASE_CREDENTIALS=str(f)), production=production)
+    assert any("not a service-account key file" in e for e in rep["errors"])
+    assert "synthetic-value" not in json.dumps(rep)
+
+
+def test_pinned_inputs_must_come_in_pairs_and_match_their_content(tmp_path):
+    """The accept path and every other rejection run on a real built release in test_gmp_release_integrity.py."""
     f = tmp_path / "policy.json"
     f.write_text('{"synthetic": true}', encoding="utf-8")
-    good = hashlib.sha256(f.read_bytes()).hexdigest()
-    ok = preflight.check(_prod(tmp_path, DMS_GMP_POLICY_PATH=str(f), DMS_GMP_POLICY_SHA256=good))
-    assert ok["ok"] and ok["activation"]["policy"].startswith("pinned")
+    file_hash = hashlib.sha256(f.read_bytes()).hexdigest()              # a file hash is not the content hash
     for over, frag in (({"DMS_GMP_POLICY_PATH": str(f)}, "set together"),
                        ({"DMS_GMP_POLICY_PATH": str(f), "DMS_GMP_POLICY_SHA256": "abc"}, "not a SHA-256"),
                        ({"DMS_GMP_POLICY_PATH": str(f), "DMS_GMP_POLICY_SHA256": "0" * 64}, "does not match"),
-                       ({"DMS_GMP_POLICY_PATH": str(tmp_path / "x"), "DMS_GMP_POLICY_SHA256": good}, "does not exist")):
+                       ({"DMS_GMP_POLICY_PATH": str(f), "DMS_GMP_POLICY_SHA256": file_hash}, "does not match"),
+                       ({"DMS_GMP_POLICY_PATH": str(tmp_path / "x"), "DMS_GMP_POLICY_SHA256": file_hash},
+                        "does not exist")):
         rep = preflight.check(_prod(tmp_path, **over))
         assert not rep["ok"] and rep["activation"]["policy"] == "invalid"
         assert any(frag in e for e in rep["errors"])

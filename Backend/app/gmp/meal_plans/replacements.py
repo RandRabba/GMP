@@ -21,7 +21,6 @@ Assessment validity (approved: at most 5 minutes)
 from __future__ import annotations
 
 import json
-import logging
 import secrets
 from datetime import timedelta
 from zoneinfo import ZoneInfo
@@ -29,10 +28,9 @@ from zoneinfo import ZoneInfo
 from ...store import StoreError
 from . import lifecycle, plan_store
 from .data_source import SourceInvalid, SourceRejected, SourceUnavailable
-from .library import ml
-from .orchestrator import Outcome, _commit, _fingerprint, _record_outcome, _refusal
+from .library import ml, shown_arabic_name
+from .orchestrator import Outcome, _commit, _fingerprint, _record_outcome, _refusal, _storage_failure
 
-logger = logging.getLogger(__name__)
 ASSESSMENT_LIFETIME = timedelta(minutes=5)          # approved maximum lifetime of an assessment
 MAX_ALTERNATIVES = 3
 
@@ -155,7 +153,7 @@ def list_meals(store, *, identity, plan_id, day_index, slot_id, engine, now):
     for t in engine.registry.usable_templates():
         same = lib.templates.fits_slot(t, slot)
         meals.append({"template_id": t.template_id, "version": t.version, "name_en": t.name_en,
-                      "name_ar": t.name_ar if t.review.status == "reviewed" else None,
+                      "name_ar": shown_arabic_name(t),
                       "categories": list(lib.category_rules.template_categories(t)), "same_category": same,
                       "current": slot.meal.template is not None and slot.meal.template.template_id == t.template_id})
     meals.sort(key=lambda m: (not m["same_category"], m["template_id"]))
@@ -215,7 +213,10 @@ def confirm(store, *, identity, plan_id, request_id, assessment_id, source, engi
         if rec.get("fingerprint") != fp:
             return _err("conflict", "this request id was used with different content", 409)
         if rec["outcome"] == "generated":
-            plan = plan_store.visible_plan(store, state, rec["plan_id"]) if state else None
+            try:
+                plan = plan_store.visible_plan(store, state, rec["plan_id"]) if state else None
+            except (StoreError, plan_store.PlanUnreadable) as exc:
+                return _storage_failure(exc, "repeated meal replacement")
             return Outcome("generated", plan=plan, extra={"replayed": True})
         return Outcome("refused", refusal=C.GenerationRefusal.model_validate(rec["refusal"]),
                        extra={"replayed": True})
@@ -223,8 +224,11 @@ def confirm(store, *, identity, plan_id, request_id, assessment_id, source, engi
         committed = state.version_for_request(request_id)
         _record_outcome(store, uid, request_id, {"fingerprint": fp, "outcome": "generated",
                                                  "plan_id": committed.plan_id})
-        return Outcome("generated", plan=plan_store.visible_plan(store, state, committed.plan_id),
-                       extra={"replayed": True})
+        try:
+            return Outcome("generated", plan=plan_store.visible_plan(store, state, committed.plan_id),
+                           extra={"replayed": True})
+        except (StoreError, plan_store.PlanUnreadable) as exc:
+            return _storage_failure(exc, "repeated meal replacement")
 
     def refuse(code, detail, stage="lifecycle", fresh=None, record=True):
         refusal = _refusal(lib, request_id=request_id, patient_id=uid, now=now, stage=stage, code=code,
@@ -295,14 +299,13 @@ def confirm(store, *, identity, plan_id, request_id, assessment_id, source, engi
             return lifecycle.activate_plan(st, lifecycle.next_version(
                 st, plan=plan, trigger="patient_meal_replacement", trigger_event_id=None, now=now), now)
         final = _commit(store, uid, now, activate)
+        if final is None:
+            return _err("retryable_failure", "concurrent updates; try again", 503)
+        winner = final.version_for_request(request_id)
+        result = plan if winner.plan_id == plan.plan_id else plan_store.visible_plan(store, final, winner.plan_id)
     except (StoreError, plan_store.PlanUnreadable) as exc:
-        logger.warning("GMP: storage failure during meal replacement (%s)", type(exc).__name__)
-        return _err("retryable_failure", "storage unavailable; the current plan is unchanged", 503)
+        return _storage_failure(exc, "meal replacement")
     except lifecycle.LifecycleError as exc:
         return refuse("assessment_invalid", f"the plan changed while confirming: {exc}", record=False)
-    if final is None:
-        return _err("retryable_failure", "concurrent updates; try again", 503)
-    winner = final.version_for_request(request_id)
     _record_outcome(store, uid, request_id, {"fingerprint": fp, "outcome": "generated", "plan_id": winner.plan_id})
-    result = plan if winner.plan_id == plan.plan_id else plan_store.visible_plan(store, final, winner.plan_id)
     return Outcome("generated", plan=result, extra={"version": winner})

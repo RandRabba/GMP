@@ -35,6 +35,15 @@ def register(client, email, role="patient", name="Test User", password="secret12
     return r.json()
 
 
+def mounted_routes(app):
+    """Every route the app serves, including those of included routers and those hidden from the OpenAPI document.
+    Newer FastAPI versions (0.140, not 0.130) keep included routers nested in ``app.routes`` and offer an iterator."""
+    from fastapi import routing
+
+    flatten = getattr(routing, "iter_route_contexts", None)
+    return list(flatten(app.routes)) if flatten else list(app.routes)
+
+
 def auth(session):
     return {"Authorization": f"Bearer {session['token']}"}
 

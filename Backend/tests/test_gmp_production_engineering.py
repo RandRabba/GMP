@@ -1,5 +1,5 @@
-"""GMP production engineering: rate limiting, retention clean-up of replacement assessments, doctor read-only views
-(hold, plan / replacement history), health status and logs without patient data. SYNTHETIC fixtures and TEST DOUBLES
+"""GMP production engineering: rate limiting, retention clean-up of replacement assessments, the doctor's hold view
+(and no plan / replacement history), health status and logs without patient data. SYNTHETIC fixtures and TEST DOUBLES
 only (gmp_meal_plan_fixtures.py, test_gmp_meal_replacement.py)."""
 from __future__ import annotations
 
@@ -21,7 +21,8 @@ from test_gmp_meal_replacement import (A, B, H, SECRET, _critical, confirm, env,
 
 # ------------------------------------------------------------------------------------------------ rate limiting
 def test_rate_limit_configuration_is_strict():
-    assert parse(None) == {"generate": (10, 60.0), "assess": (30, 60.0), "confirm": (10, 60.0)}
+    assert parse(None) == {"generate": (10, 60.0), "assess": (30, 60.0), "confirm": (10, 60.0),
+                           "preview": (30, 60.0)}
     assert parse("off") is None
     assert parse("assess=5/10")["assess"] == (5, 10.0)
     for bad in ("assess=0/10", "unknown=1/10", "assess=x/10", "assess=1/0", "assess=1/99999"):
@@ -118,23 +119,37 @@ def test_the_linked_doctor_sees_the_hold_and_others_cannot(env):
     assert c.get(f"/gmp/clinician/patients/{A}/hold", headers=H("doctor1")).json()["active_hold"] is None
 
 
-def test_the_linked_doctor_sees_plan_and_replacement_history(env):
+def test_the_hold_view_keeps_the_history_of_cleared_holds(env):
+    make_plan(env)
+    c, url = env["client"], f"/gmp/clinician/patients/{A}/hold"
+    for n in (1, 2):                                                     # two holds, each cleared by the linked doctor
+        _critical(env, f"e{n}a", fx.bundle(A, allergies="unknown"))
+        _critical(env, f"e{n}b", fx.bundle(A))
+        for who in ("doctor2", A):                                       # not linked / the patient: refused, unchanged
+            body = {"patient_uid": A, "decision_reference": "TEST-REF-X"}
+            assert c.post("/gmp/meal-plans/holds/clear", json=body, headers=H(who)).status_code == 403
+        assert c.get(url, headers=H("doctor1")).json()["active_hold"] is not None
+        assert c.post("/gmp/meal-plans/holds/clear", headers=H("doctor1"),
+                      json={"patient_uid": A, "decision_reference": f"TEST-REF-{n}"}).status_code == 200
+        tick(env, minutes=5)
+    view = c.get(url, headers=H("doctor1")).json()
+    assert view["active_hold"] is None
+    assert [(h["status"], h["cleared_by"], h["decision_reference"]) for h in view["holds"]] == [
+        ("cleared", "doctor1", "TEST-REF-1"), ("cleared", "doctor1", "TEST-REF-2")]
+    assert set(view) == {"active_hold", "open_episode", "holds", "doctor_evaluation_required"}   # nothing about plans
+
+
+def test_the_patient_keeps_plan_history_and_the_replacement_record(env):
     plan = make_plan(env)
     _, data = suitable(env, plan)
     assert confirm(env, plan["plan_id"], data["chosen"]["assessment_id"]).status_code == 201
-    c = env["client"]
-    h = c.get(f"/gmp/clinician/patients/{A}/plans/history", headers=H("doctor1"))
-    assert h.status_code == 200
-    vs = h.json()["versions"]
-    assert [v["version"]["trigger"] for v in vs] == ["patient_meal_replacement", "patient_request"]
-    rep = vs[0]["replacement"]
-    assert rep["day_index"] == 2 and rep["slot_id"] == "breakfast"
-    assert rep["previous_meal"]["template"]["template_id"] == next(
+    vs = env["client"].get("/gmp/meal-plans/history", headers=H(A)).json()["versions"]
+    assert [v["trigger"] for v in vs] == ["patient_meal_replacement", "patient_request"]
+    new = env["client"].get(f"/gmp/meal-plans/{vs[0]['plan_id']}", headers=H(A)).json()["plan"]
+    rec = next(s for s in new["days"][1]["slots"] if s["slot_id"] == "breakfast")["meal"]["replacement"]
+    assert rec["previous_plan_id"] == plan["plan_id"]
+    assert rec["previous_meal"]["template"]["template_id"] == next(
         s["meal"]["template"]["template_id"] for s in plan["days"][1]["slots"] if s["slot_id"] == "breakfast")
-    assert vs[1]["replacement"] is None
-    assert c.get(f"/gmp/clinician/patients/{A}/plans/history", headers=H("doctor2")).status_code == 403
-    assert c.get(f"/gmp/clinician/patients/{B}/plans/history", headers=H("doctor1")).status_code == 403
-    assert c.get(f"/gmp/clinician/patients/{A}/plans/history?limit=0", headers=H("doctor1")).status_code == 422
 
 
 # ------------------------------------------------------------------------------------------------ health / logs

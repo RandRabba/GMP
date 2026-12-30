@@ -4,12 +4,17 @@ import os
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
+from .body_limit import BodyLimit
+from .gmp.meal_plans.metrics import metrics
 from .routers import alerts, auth, caregivers, chat, doctor_links, glucose, gmp, gmp_meal_plans, gmp_plan_requests, reminders
 
 app = FastAPI(title="DMS Backend")
+app.add_middleware(BodyLimit)      # added first = innermost: its refusals are logged and readable for browsers
 
 # The Patient App on Chrome (`flutter run -d chrome`, a different localhost port every run) calls this API from
 # another origin, so the browser needs CORS permission (GMP meal plans). Never "*": only explicit origins
@@ -32,9 +37,21 @@ for r in (auth, glucose, alerts, reminders, chat, caregivers, gmp, gmp_plan_requ
     app.include_router(r.router)
 
 
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request, exc):
+    """FastAPI's 422 answer repeats the refused value. Some values cannot be written as JSON (1e999, half of a
+    surrogate pair): the answer itself then failed with a 500. For these the same answer is sent without the value."""
+    try:
+        return await request_validation_exception_handler(request, exc)
+    except ValueError:
+        return JSONResponse({"detail": [{"type": e["type"], "loc": [ascii(x) if isinstance(x, str) and not x.isascii()
+                                                                    else x for x in e["loc"]]}
+                                        for e in exc.errors()]}, 422)
+
+
 @app.middleware("http")
 async def gmp_request_log(request, call_next):
-    """Operational log line for every /gmp request: method, ROUTE TEMPLATE (never the concrete path, which can contain
+    """Operational log line and counters for every /gmp request: method, ROUTE TEMPLATE (never the concrete path, which can contain
     ids), status and duration. No headers, bodies, tokens or patient data are logged."""
     if not request.url.path.startswith("/gmp/"):
         return await call_next(request)
@@ -47,10 +64,11 @@ async def gmp_request_log(request, call_next):
         status_code = response.status_code
         return response
     finally:
-        route = request.scope.get("route")
-        logging.getLogger("gmp.requests").info("method=%s route=%s status=%d ms=%.0f", request.method,
-                                               getattr(route, "path", "unmatched"), status_code,
-                                               (time.perf_counter() - t0) * 1000)
+        route = getattr(request.scope.get("route"), "path", "unmatched")
+        seconds = time.perf_counter() - t0
+        metrics.request(request.method, route, status_code, seconds)
+        logging.getLogger("gmp.requests").info("method=%s route=%s status=%d ms=%.0f", request.method, route,
+                                               status_code, seconds * 1000)
 
 _PORTAL = Path(__file__).parent / "static" / "portal.html"
 

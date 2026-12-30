@@ -1,9 +1,9 @@
 // GMP Critical Glucose Hold screens as HTML strings (pure: unit-tested without a browser; js/pages/gmp-hold.js wires
-// them). Scope decision D1 = (b), 2026-12-28: this is the ONLY GMP doctor interface - view the hold, its information and
-// history, the plan / replacement history (read only), and clear the hold with a documented decision reference after
-// the doctor's evaluation. It contains NO approval of meal plans, replacements, nutrition targets, allergies or
+// them). Scope decision D1 = (b), 2026-12-28: this is the ONLY GMP doctor interface - view the hold, view the hold
+// history, and clear the hold with a documented decision reference after the doctor's evaluation. It shows no
+// assessment, plan or replacement. It contains NO approval of meal plans, replacements, nutrition targets, allergies or
 // dietary restrictions, and it imports nothing from the clinical-review (approval) modules.
-import { t, tt, tv, ldate, DF, ltr } from '../core/i18n.js';
+import { t, tt, tv, ldate, DF } from '../core/i18n.js';
 import { h, ic, url } from '../core/dom.js';
 import { emptyState } from './components.js';
 
@@ -49,15 +49,4 @@ export function gmpHoldHtml(hold) {
       <button type="submit" class="btn">${ic('check')}<span>${tt('gh.clear')}</span></button></form>` : ''}
   ${past.length ? `<details class="msec adv"><summary><h4>${tt('gh.past')}</h4></summary><ul class="cr-list">${past.map(x =>
       `<li>${when(x.setAt)} → ${when(x.clearedAt)}${x.reference ? ` · <bdi>${h(x.reference)}</bdi>` : ''}</li>`).join('')}</ul></details>` : ''}`;
-}
-
-// Plan versions (newest first) and what each patient replacement changed - READ ONLY; nothing here can be approved.
-export function gmpHistoryHtml(hist) {
-  const vs = hist?.versions ?? [];
-  if (!vs.length) return `<h4>${tt('gh.plans_h')}</h4><p class="empty" data-gmp-history="none">${tt('gh.plans_none')}</p>`;
-  return `<h4>${tt('gh.plans_h')}</h4><div class="ptbl-wrap"><table class="ptbl cr-tbl"><caption class="sr">${tt('gh.plans_h')}</caption>
-    <thead><tr><th scope="col">${tt('gh.col.version')}</th><th scope="col">${tt('gh.col.status')}</th><th scope="col">${tt('gh.col.trigger')}</th><th scope="col">${tt('gh.col.dates')}</th><th scope="col">${tt('gh.col.change')}</th></tr></thead>
-    <tbody>${vs.map(v => `<tr data-version="${h(String(v.number ?? ''))}"><td>${h(String(v.number ?? ''))}</td><td>${h(tv('gh.vs.', v.status) || v.status)}</td>
-      <td>${h(tv('gh.tr.', v.trigger) || v.trigger)}</td><td>${v.start ? ltr(v.start) : ''} – ${v.end ? ltr(v.end) : ''}</td>
-      <td>${v.replacement?.unreadable ? tt('gh.unreadable') : v.replacement ? `${t('gh.replaced', { day: v.replacement.day, slot: v.replacement.slot })}<br><small dir="ltr">${h(v.replacement.previousTemplate ?? '—')} → ${h(v.replacement.newTemplate ?? '—')}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
 }

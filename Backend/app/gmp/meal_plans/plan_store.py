@@ -27,8 +27,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from ...store import AlreadyExists, Store
+from ...store import AlreadyExists, CreateAborted, Store
 from .library import ml
 from .state import MealPlanPatientState, new_state
 
@@ -48,6 +49,7 @@ ASSESSMENTS = "gmp_mealplan_replacement_assessments"
 # (503, outcome-unknown writes reported as such) within about this many seconds per store operation.
 GMP_TIMEOUT_ENV = "DMS_GMP_FIRESTORE_TIMEOUT_SECONDS"
 DEFAULT_GMP_TIMEOUT_SECONDS = 10.0
+PARALLEL_DAY_WRITES = 8         # a 90-day plan is 90 documents: one after the other, 0.1 s each would take 9 s
 
 
 def gmp_operation_timeout() -> float:
@@ -108,6 +110,8 @@ def commit_state(store: Store, previous: MealPlanPatientState, new: MealPlanPati
         store.create(STATES, _state_id(new.patient_id, new.revision), _json(new))
     except AlreadyExists:
         raise StateConflict(f"revision {new.revision} was committed by another writer") from None
+    except CreateAborted:                 # Firestore's other answer to a losing concurrent writer: reload, decide again
+        raise StateConflict(f"revision {new.revision} was aborted by concurrent writers") from None
     return new
 
 
@@ -153,13 +157,27 @@ def load_snapshot(store: Store, snapshot_id: str):
 
 
 def stage_plan(store: Store, plan) -> None:
-    """Write the day documents, then the header. NOT visible until a state revision references the plan."""
+    """Write every day document, then the header. NOT visible until a state revision references the plan."""
     data = _json(plan)
     days = data.pop("days")
-    for d in days:
+
+    def write(d):
         _create_or_same(store, DAYS, f"{plan.plan_id}_{d['day_index']:03d}",
                         {"plan_id": plan.plan_id, "patient_id": plan.patient_id, "day_index": d["day_index"],
                          "day": d})
+    if getattr(store, "with_operation_timeout", None):       # over a network: a few days at the same time
+        with ThreadPoolExecutor(PARALLEL_DAY_WRITES) as pool:
+            writes = [pool.submit(write, d) for d in days]
+            try:
+                for w in as_completed(writes):
+                    w.result()
+            except BaseException:                             # the first failure ends the attempt: start no other write
+                for w in writes:
+                    w.cancel()
+                raise
+    else:
+        for d in days:
+            write(d)
     _create_or_same(store, HEADERS, plan.plan_id, {**data, "day_count": len(days)})
 
 
@@ -203,15 +221,22 @@ def _h(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def event_doc_id(patient_id: str, event_id: str) -> str:
+    return f"{patient_id}_{_h(event_id)[:40]}"
+
+
 def event_seen(store: Store, patient_id: str, event_id: str) -> bool:
-    return store.get(EVENTS, f"{patient_id}_{_h(event_id)[:40]}") is not None
+    return store.get(EVENTS, event_doc_id(patient_id, event_id)) is not None
 
 
-def record_event(store: Store, patient_id: str, event_id: str, outcome: str, at) -> None:
-    """Durable ledger entry (written after the state revision that processed the event)."""
+def record_event(store: Store, patient_id: str, event_id: str, outcome: str, at, event=None) -> None:
+    """Durable ledger entry (written after the state revision that processed the event): the outcome and when it was
+    processed (``at``), plus the delivered reading's id, own measurement time and classification (``event``)."""
+    reading = {} if event is None else {k: v for k, v in _json(event).items() if k not in ("patient_id", "event_id")}
     try:
-        store.create(EVENTS, f"{patient_id}_{_h(event_id)[:40]}",
-                     {"patient_id": patient_id, "event_id": event_id, "outcome": outcome, "at": at.isoformat()})
+        store.create(EVENTS, event_doc_id(patient_id, event_id),
+                     {"patient_id": patient_id, "event_id": event_id, "outcome": outcome, "at": at.isoformat(),
+                      **reading})
     except AlreadyExists:
         pass
 

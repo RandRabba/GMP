@@ -29,6 +29,11 @@ def ml() -> SimpleNamespace:
     return _cached
 
 
+def shown_arabic_name(template) -> str | None:
+    """The Arabic name patients may see: only from a reviewed template or a released set, else None (English)."""
+    return template.name_ar if template.review.status in ("reviewed", "released") else None
+
+
 def available() -> bool:
     try:
         ml()

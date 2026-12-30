@@ -2,6 +2,8 @@
 
 These are the GMP files of the canonical DMS patient app.
 
+**This folder is not a Flutter project.** The app is `patient_interface/` in the DMS repository (`DMS-Backend`). Sign-in, theme, translations, app state and package dependencies belong to that app and are not duplicated here, so do not add a `pubspec.yaml` or run `flutter pub get` in this folder.
+
 ## Files
 
 | Path | Contents |
@@ -13,10 +15,32 @@ These are the GMP files of the canonical DMS patient app.
 | `lib/gmp_demo.dart` | Demo mode with a local demo backend. |
 | `test/gmp_*_test.dart` | Widget and end-to-end tests (fake HTTP clients, synthetic data). |
 | `patches/gmp_app_integration_hooks.patch` | The small changes to existing app files: navigation entries in `auth_screen.dart`, `profile_screen.dart`, `next_plan.dart`, and the GMP texts (English / Arabic) in `l10n.dart`. The DMS repository already contains these changes; the patch applies them to the DMS code at its base `b1d2ee2` (from the DMS root: `git apply <path to GMP>/Patient_App/patches/gmp_app_integration_hooks.patch`). |
-| `patches/optional_rate_limit_429.patch` | **Optional, not applied:** friendly handling of "too many requests" (HTTP 429). It was tested on a patched copy but not on a device. |
+| `check_integration.py` | Compares these files with the app, and analyzes and tests them in a temporary copy of it (see below). |
+| `patches/optional_rate_limit_429.patch` | **Optional, not applied:** friendly handling of "too many requests" (HTTP 429). It was tested on a patched copy but not on a device. Apply it in the DMS folder with `git apply --ignore-whitespace <path of the patch>`: without that option, Git on Windows can refuse it because of line endings. |
 
 ## Installing
 
 To use the files, copy `lib/` and `test/` into `patient_interface/` and apply the hooks patch.
 
 The app's Firebase configuration is not included here; it stays in `patient_interface/`.
+
+## Changing GMP's Flutter code
+
+1. Edit and run the code in the full app: open `DMS-Backend/patient_interface` in its own VS Code window. Dart errors are shown there as usual.
+2. Copy the changed `gmp_*` files to this folder, so both copies stay identical. Changes to shared app files belong in the DMS repository; if they are GMP hooks, update the hooks patch too.
+3. From the GMP folder, run:
+
+```
+python Patient_App/check_integration.py                    # are the two copies identical?
+python Patient_App/check_integration.py --analyze --test   # also run the Dart analyzer and the GMP widget tests
+```
+
+`--analyze` also covers the two Dart tests in `Backend/integration`. For these files in VS Code, see `Backend/TESTING.md`, section 7. The end-to-end tests are skipped here. To run them against local test servers, use `Backend/integration/run_dms_integration.py --patient-app` (`Backend/TESTING.md`, section 5); with `--device` it runs the whole app on an Android virtual device.
+
+The check never changes the app. It needs Flutter on `PATH` and an app whose packages were already fetched. If the app is not in `../DMS-Backend/patient_interface`, add `--app <path>`.
+
+### Why VS Code shows no Dart errors for this folder
+
+`.vscode/settings.json` excludes only `Patient_App` from Dart analysis, because imports of the app's own files cannot resolve here (they caused more than 2,000 false errors). **Real errors in this copy are therefore not shown in the GMP window either**, so run the check with `--analyze` before committing.
+
+The setting works when the GMP folder is opened on its own. In a workspace with several folders, the Dart extension does not apply it; use separate windows for GMP and the app.

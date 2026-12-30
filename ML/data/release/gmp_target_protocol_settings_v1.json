@@ -1,0 +1,29 @@
+{
+  "_readme": "Target protocol settings (decision D4). Every null value is NOT decided yet; build_target_protocol refuses while any remains. No value here is a proposal. After the responsible clinician or nutrition specialist has approved the values, fill them in and run: python scripts/build_target_protocol.py data/release/gmp_target_protocol_settings_v1.json <new output file>",
+  "_help": {
+    "source": "where the approved values come from (document, guideline, person and date)",
+    "bmr_equation": "mifflin_st_jeor_1990 or harris_benedict_roza_shizgal_1984",
+    "activity_factor": "one factor for every patient, 1.0 to 2.5 (the activity level of a patient is not collected)",
+    "bmi_bands": "list of {bmi_from, bmi_to, energy_factor, note}; [] = no adjustment",
+    "carbohydrate": "{\"percent_of_energy\": number} or {\"grams_per_day\": number}",
+    "protein": "\"not_targeted\", or one of percent_of_energy / grams_per_day / grams_per_kg_body_weight with limit (range, minimum, maximum) and applies_to (day, day_and_meals)",
+    "fat": "the same as protein",
+    "slot_distribution": "fraction of the day for each meal, for example breakfast, lunch, dinner, snack_1; the sum is 1",
+    "tolerance_percent": "allowed distance from each target"
+  },
+  "protocol_id": "gmp-targets",
+  "version": "1.0.0",
+  "released_by": null,
+  "released_at": null,
+  "source": null,
+  "bmr_equation": null,
+  "activity_factor": null,
+  "bmi_bands": null,
+  "carbohydrate": null,
+  "protein": null,
+  "fat": null,
+  "slot_distribution": null,
+  "tolerance_percent": null,
+  "min_age_years": null,
+  "max_age_years": null
+}

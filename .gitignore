@@ -11,6 +11,8 @@
 *.p12
 *.pfx
 secrets/
+# the random development secret that Backend/app/config.py creates when DMS_JWT_SECRET is not set
+.jwt_secret
 
 # Python
 .venv/

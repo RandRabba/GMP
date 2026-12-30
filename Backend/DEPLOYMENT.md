@@ -6,7 +6,11 @@ approved clinical inputs are pinned (see "Activation").
 
 ## 1. What runs
 
-- One FastAPI app: `uvicorn app.main:app --host 0.0.0.0 --port 8000` (from `backend/`).
+- One FastAPI app: `python -m app.gmp.meal_plans.serve --host 0.0.0.0 --port 8000` (from `Backend/`). It checks the
+  configuration first (section 2) and **does not start when a required setting is missing or invalid**. It then runs
+  `uvicorn app.main:app` with an idle limit of 75 seconds. That limit must be longer than the one of the clients and the
+  load balancer: with uvicorn's 5 seconds, a request on a connection that was idle for longer fails with "connection
+  reset". Starting `uvicorn` directly skips the check; use that for local work only.
 - GMP routes under `/gmp/...`. Legacy DMS routes of this repository (`/auth`, `/alerts`, `/caregivers`, `/chat`,
   `/reminders`, `/glucose`) are unchanged; whether they are deployed is a project-lead decision.
 - The ML library `dms_ml.meal_plan` is imported **in-process** (no ML microservice). Install the authoritative ML
@@ -18,41 +22,71 @@ approved clinical inputs are pinned (see "Activation").
 | Variable | Required | Purpose |
 |---|---|---|
 | `DMS_FIREBASE_PROJECT_ID` | yes (prod) | Firebase project whose ID tokens are accepted (patients, doctors) |
-| `DMS_FIREBASE_CREDENTIALS` | yes (prod) | service-account JSON path for Firestore; unset = SQLite |
+| `DMS_FIREBASE_CREDENTIALS` | yes (prod) | service-account JSON path for Firestore; unset = SQLite. A file that is not a service-account key stops the start |
+| `FIRESTORE_EMULATOR_HOST` | tests only | must be unset in production: Google's library would store patient data in an emulator. The start is refused |
 | `DMS_SQLITE_PATH` | dev only | SQLite file |
 | `DMS_SYSTEM_BACKEND_URL` | yes | System Backend base URL (patient-data bundle, doctor-link checks) |
 | `DMS_GMP_SERVICE_SECRET` | yes | shared secret of the service assertions (>= 32 chars, same value as `GMP_SERVICE_SECRET` on the System Backend); unset = GMP service calls answer 503 |
 | `DMS_GMP_FIRESTORE_TIMEOUT_SECONDS` | no (10) | bound of every GMP Firestore operation |
-| `DMS_GMP_RATE_LIMITS` | no | e.g. `generate=10/60,assess=30/60,confirm=10/60` (defaults); `off` disables. In-memory per instance |
+| `DMS_GMP_RATE_LIMITS` | no | e.g. `generate=10/60,assess=30/60,confirm=10/60,preview=30/60` (defaults); `off` disables. In-memory per instance |
+| `DMS_GMP_METRICS_TOKEN` | monitoring | bearer token of `/gmp/internal/metrics` (>= 32 chars, different from every other secret); unset = 503 |
+| `DMS_GMP_ALERT_LIMITS` | no | limits of the monitor command (section 6), e.g. `unavailable=10` |
+| `DMS_GMP_ALERT_URL` | monitoring | https address the monitor command sends every alert to (section 6); unset = alerts are only printed |
+| `DMS_GMP_ALERT_TOKEN` | no | bearer token for that address (different from every other secret) |
 | `DMS_GMP_CATALOGUE_PATH` + `_SHA256` | activation | pinned, production-registered food catalogue |
 | `DMS_GMP_TEMPLATE_REGISTRY_PATH` + `_SHA256` | activation | pinned, registered template registry |
 | `DMS_GMP_POLICY_PATH` + `_SHA256` | activation | pinned, registered generation policy |
 | `DMS_GMP_CATEGORY_RULES_PATH` + `_SHA256` | optional | pinned, registered cross-category rules (unset = every cross-category replacement refused) |
+| `DMS_GMP_TARGET_PROTOCOL_PATH` + `_SHA256` | optional | pinned, released target protocol, made with `ML/scripts/build_target_protocol.py` (unset = targets must be entered for each patient) |
 | `DMS_CORS_ORIGINS`, `DMS_CORS_ORIGIN_REGEX` | web app | explicit origins; default regex allows localhost only |
 | `DMS_JWT_SECRET`, `DMS_TOKEN_TTL_DAYS`, `DMS_GMP_AUTH_KEY`, `DMS_GMP_DELIVERY_SERVICE_KEY` | legacy | legacy DMS routes / the old GMP task-plan modules of this repo (not the meal-plan system) |
+
+**Request size:** the GMP routes refuse a body of more than 5 MB with 413 (`app/body_limit.py`), before it is in memory. A
+proxy in front of the service may set a lower limit.
 
 Secrets come from the platform's secret store; never from files in the repository. Nothing in the repository
 contains a secret.
 
-Check the configuration before every start (no network access, no secret values printed; exit 1 on any error):
+The start command runs this check; it can also be run alone (no network access, no secret values printed; exit 1 on any error):
 
     python -m app.gmp.meal_plans.preflight            # production rules
     python -m app.gmp.meal_plans.preflight --development
 
+**`_SHA256` values are content hashes, not file hashes.** Use exactly the values printed by
+`ML/scripts/build_release.py` (also in `release_manifest.json`), in lowercase; the output of `sha256sum` or
+`Get-FileHash` is refused. The release builder, this check and the running service use the same definition
+(`dms_ml.meal_plan.contracts.sha256_of`: canonical JSON of the validated content), so line endings and indentation do
+not matter and any change of the content does. In both modes the check also fails when a pinned input is not listed in
+the ML library's release registry, because the service would not use it.
+
 ## 3. Container (platform-neutral)
 
-`backend/Dockerfile` builds the app with the ML library copied in from a build context:
+`Backend/Dockerfile` builds the app with the ML library copied in from a build context. From the repository folder:
 
-    docker build -f backend/Dockerfile --build-context ml=<path to the authoritative ML repo> -t gmp-backend backend
+    docker build --build-context ml=ML -t gmp-backend Backend
 
-It runs as a non-root user, exposes 8000 and has a health check on `/gmp/health`. Not built or pushed anywhere yet.
+It runs as a non-root user, exposes 8000 and has a health check on `/gmp/health`. CI builds and
+starts it (`.github/workflows/ci.yml`); it is not pushed or deployed anywhere.
+
+**The same source gives the same image.** The base image is fixed by its digest, and `requirements.lock.txt` lists every
+package with its SHA-256; pip refuses any other file. `.dockerignore` sends only the app and that list to the build, so a local
+`.env`, key file or database cannot get into an image.
+
+**Renew both regularly**, because a fixed image receives no security updates:
+
+1. Read the current digest: `docker buildx imagetools inspect python:3.12-slim` (the line `Digest`). Put it in the `FROM` line.
+2. For newer packages, change `constraints.txt`, then run `python integration/lock_requirements.py` with Python 3.12.
+3. Run the tests. `tests/test_gmp_container.py` compares these files and starts the service from exactly the folders of the
+   image. It does not need Docker; it does not replace the CI job that builds the image.
 
 ## 4. Firestore
 
 - Indexes: `app/gmp/meal_plans/FIRESTORE.md` (composite indexes for `gmp_mealplan_states`, `gmp_mealplan_days`,
   `gmp_mealplan_snapshots`). They are not in the monorepo `firebase/firestore.indexes.json`; where they live depends
-  on which Firebase project hosts GMP (decision PL-07). Deploy them to a **non-production** project first.
-- Security rules: GMP collections are server-only (no client rule matches `gmp_*`).
+  on which Firebase project hosts GMP (decision PL-07). Deploy them to a **non-production** project first,
+  then run the tests of `TESTING.md`, section 4a, against it.
+- Security rules: GMP collections are server-only (no client rule matches `gmp_*`). `TESTING.md`, section 4b, checks a rules
+  file on the emulator; run it whenever the rules of the project that hosts GMP change.
 - Backups: enable point-in-time recovery or scheduled exports for the GMP collections (data-protection decision).
 
 ## 5. Scheduled jobs (System Backend scheduler, service assertions)
@@ -66,9 +100,39 @@ It runs as a non-root user, exposes 8000 and has a health check on `/gmp/health`
 
 - Health: `GET /gmp/health` (liveness + whether approved inputs are configured; no secrets) and `GET /health`.
 - Logs: `gmp.requests` (method, route template, status, duration - no ids, bodies or tokens) and `gmp.audit`
-  (consequential actions with pseudonymous ids: plan replaced, hold viewed / cleared, history viewed, purge).
-- Alert on: 5xx rate, 503 bursts (storage / System Backend unavailable), 429 rate, regeneration technical
-  failures, purge failures.
+  (consequential actions with pseudonymous ids: plan replaced, hold viewed / cleared, purge).
+- Counters: `GET /gmp/internal/metrics` with `Authorization: Bearer <DMS_GMP_METRICS_TOKEN>`, in the Prometheus format:
+  requests and answer times per route template, plan outcomes, refused target calculations, glucose events, regenerations and
+  clean-up runs. No ids or patient data. Each instance has its own counters; a restart starts from zero.
+- Alerts: run this next to the service. It prints one JSON line per alert, and exits with 1 when a limited run
+  (`--checks N`) reported any:
+
+      python -m app.gmp.meal_plans.monitor --url https://<gmp-host> --interval 60
+
+| Alert | Raised in one interval when |
+|---|---|
+| `unreachable` | the health or metrics address does not answer correctly |
+| `server_errors` | 1 or more 5xx answers other than 503 |
+| `unavailable` | 5 or more 503 answers (storage, System Backend or configuration) |
+| `rate_limited` | 20 or more 429 answers |
+| `regeneration_failures` | 1 or more technical failures of a critical-glucose regeneration |
+| `purge_failures` | 1 or more failed clean-up runs |
+| `not_delivered` | an alert could not be sent to `DMS_GMP_ALERT_URL` (printed only) |
+
+The limits are engineering values; the project lead confirms them before production.
+
+**Delivery.** With `DMS_GMP_ALERT_URL`, every alert is also sent there: one `POST` per alert with a JSON body such as
+`{"id": "...", "at": "...", "alert": "unavailable", "count": 7, "limit": 5, "meaning": "..."}`, never patient data. An alert
+that was not accepted (any answer other than 2xx) is kept and sent again at the next checks, so the receiver should ignore an
+`id` it already has. The waiting alerts are in the monitor's memory: restarting it loses them, but they were printed.
+**Not provided:** the receiving service that tells a person (chat, e-mail, on-call), and a hosted monitoring platform. Both
+depend on the hosting decision.
+
+## 6a. Check a hosted environment
+
+`python integration/staging_check.py --synthetic-accounts-only` checks a non-production service from outside: https, real
+Firebase sign-in, access to the database and the System Backend, patient isolation, the doctor page, limits, browser access and
+monitoring. `TESTING.md`, section 4c, says how to run it and what must pass.
 
 ## 7. Activation (clinical gates - not engineering)
 
@@ -79,12 +143,26 @@ a registered reviewer, and approved patient targets. See `GMP_FINAL_COMPLETION_A
 ## 7a. Logical backup of the GMP data (in addition to platform backups / PITR)
 
     python -m app.gmp.meal_plans.backup export <new-file.jsonl>   # never overwrites an existing file
-    python -m app.gmp.meal_plans.backup verify <file.jsonl>       # integrity + no dangling plan references
+    python -m app.gmp.meal_plans.backup verify <file.jsonl>       # integrity, ownership, and every plan is readable
     python -m app.gmp.meal_plans.backup check  <file.jsonl>       # dry run against the configured store
     python -m app.gmp.meal_plans.backup restore <file.jsonl>      # create-only; any conflict = nothing written
+    python -m app.gmp.meal_plans.backup rotate <folder> <keep>    # for a scheduler: dated backup, then delete old ones
 
-The export reads the commit points first, so it is consistent while the service runs. A restore that stops halfway
-(crash, timeout) is completed by running it again. Practise restores into an EMPTY non-production store only.
+Every command prints JSON; the exit status is 0 only when everything is in order.
+
+- The export reads the commit points first, so it is consistent while the service runs. It checks the finished file at
+  once; `"unreadable"` names plans that were already damaged in the database.
+- `verify`, `check` and `restore` refuse a file that is damaged, incomplete, contains a document twice, or mixes the
+  documents of different patients or plans. A refused restore writes nothing.
+- `rotate` writes `gmp-backup-<UTC time>.jsonl`, checks it, and only then deletes its own older files beyond the newest
+  `<keep>`. When it fails, or when the new backup shows damaged plans, nothing is deleted. Run it from a scheduler (one at a
+  time) and raise an alarm when the exit status is not 0. How often, how many to keep and where are decisions of the
+  project lead; there is no default.
+- **Stop the service during a restore.** One that stops halfway (crash, timeout) is completed by running it again. Until
+  then plans can be missing, but a patient is never shown without a critical-glucose hold that the backup contains.
+- **The file contains patient data.** Store it encrypted, with access for the operators only, and delete it when its
+  retention period is over. The command does not encrypt it.
+- Practise restores into an EMPTY non-production store only.
 
 ## 8. Rollback
 

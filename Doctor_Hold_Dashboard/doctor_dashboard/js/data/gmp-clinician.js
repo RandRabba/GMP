@@ -1,7 +1,6 @@
 // GMP (Generate My Plan) doctor views, read from the SEPARATE GMP Backend with the signed-in doctor's Firebase ID token:
 //
 //   GET  /gmp/clinician/patients/{patient_uid}/hold             active hold, open critical episode, hold history
-//   GET  /gmp/clinician/patients/{patient_uid}/plans/history    plan versions + what each patient replacement changed
 //   POST /gmp/meal-plans/holds/clear                            {patient_uid, decision_reference}  documented clearance
 //
 // The GMP Backend checks that the doctor is linked to the patient (403 otherwise) for every call; the patient uid
@@ -81,30 +80,8 @@ export function normalizeHold(raw) {
   };
 }
 
-export function normalizeHistory(raw) {
-  return {
-    activePlanId: typeof raw?.active_plan_id === 'string' ? raw.active_plan_id : null,
-    versions: (Array.isArray(raw?.versions) ? raw.versions : []).map(v => {
-      const ver = v?.version ?? {}, rep = v?.replacement;
-      return {
-        number: Number.isInteger(ver.version_number) ? ver.version_number : null, status: String(ver.status ?? ''),
-        trigger: String(ver.trigger ?? ''), start: ver.start_date ?? null, end: ver.end_date ?? null, activatedAt: iso(ver.activated_at),
-        replacement: rep && typeof rep === 'object' && !rep.unreadable ? {
-          day: Number.isInteger(rep.day_index) ? rep.day_index : null, slot: String(rep.slot_id ?? ''),
-          newTemplate: rep.new_template?.template_id ?? null, previousTemplate: rep.previous_meal?.template?.template_id ?? null,
-          kind: String(rep.requested_kind ?? ''), at: iso(rep.replaced_at) } : (rep?.unreadable ? { unreadable: true } : null),
-      };
-    }),
-  };
-}
-
 export async function getHold(uid, deps) {
   return normalizeHold(await gmpRequest('GET', `/gmp/clinician/patients/${encodeURIComponent(checkUid(uid))}/hold`, null, deps));
-}
-
-export async function getPlanHistory(uid, deps, limit = 20) {
-  const n = Math.max(1, Math.min(50, Number.parseInt(limit, 10) || 20));
-  return normalizeHistory(await gmpRequest('GET', `/gmp/clinician/patients/${encodeURIComponent(checkUid(uid))}/plans/history?limit=${n}`, null, deps));
 }
 
 export async function clearHold(uid, reference, deps) {

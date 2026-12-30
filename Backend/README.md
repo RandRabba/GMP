@@ -5,7 +5,7 @@ FastAPI service for the DMS patient app and the web Care Portal (doctors and car
 ## Run
 
 ```
-cd backend
+cd Backend
 pip install -r requirements.txt
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
@@ -84,4 +84,4 @@ Firestore composite indexes for these collections:
 
 ## Tests
 
-`python -m pytest -q`
+`python -m pytest -q` with `PYTHONPATH=../ML`. Clean setup, emulator and integration tests: `TESTING.md`.
