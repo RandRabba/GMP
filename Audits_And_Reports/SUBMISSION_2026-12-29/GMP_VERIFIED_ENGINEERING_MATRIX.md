@@ -6,11 +6,11 @@
 
 | Measurement | Declared | Conservative |
 |---|---|---|
-| **Verified engineering completion** | **70.55 of 94.5 = 74.7%** | **67.95 of 94.5 = 71.9%** |
-| Points missing to 75% (70.875) | **0.325** | 2.925 |
-| Points missing to 80% (75.6) | **5.05** | 7.65 |
-| Integration verified | 53 of 94.5 = 56.1% (25 of 45) | 51 of 94.5 = 54.0% (23 of 45) |
-| Requirements with passing tests | 72 of 94.5 = 76.2% (33 of 45) | 67 of 94.5 = 70.9% (31 of 45) |
+| **Verified engineering completion** | **70.90 of 94.5 = 75.0%** | **68.30 of 94.5 = 72.3%** |
+| Points missing to 75% (70.875) | **0** (0.025 above it) | 2.575 |
+| Points missing to 80% (75.6) | **4.70** | 7.30 |
+| Integration verified | 53.5 of 94.5 = 56.6% (26 of 45) | 51.5 of 94.5 = 54.5% (24 of 45) |
+| Requirements with passing tests | 72.5 of 94.5 = 76.7% (34 of 45) | 67.5 of 94.5 = 71.4% (32 of 45) |
 | Deployment verified | 0% | 0% |
 
 The conservative result differs in five requirements:
@@ -19,7 +19,17 @@ The conservative result differs in five requirements:
 - **R11 (targets without a doctor)** counts as 30%, because the project's scope also lists the activity level, which DMS does not collect.
 - **R40 (unsafe ingredient) and R41 (preferences)** keep their old 30% and 0%, because nobody has decided yet that GMP should have these functions.
 
-## Latest change: storage on a real Firestore project, +1.2 points
+## Latest change: "too many requests" in the app, +0.35 points
+
+| ID | Weight | Before | Now | Points | Evidence |
+|---|---|---|---|---|---|
+| R30 | 0.5 | 30% = 0.15 | 100% = 0.5 | **+0.35** | `Backend/integration/gmp_rate_limit_live_test.dart`: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. 2 passed in each of 3 runs, and again in the whole patient app job (92 passed, 0 skipped). DMS: 588 passed, 4 skipped, 0 failed (result reported by the project owner) |
+
+- **The test finds the original defect:** with the app code of `8dfa309` it fails, because the app shows a general error after the server's 429.
+- **CI for this change is still pending.** A physical phone and a hosted server were not tested.
+- Full record: `../GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md`, section 5.
+
+## Earlier change: storage on a real Firestore project, +1.2 points
 
 | ID | Weight | Before | Now | Points | Evidence |
 |---|---|---|---|---|---|
@@ -120,7 +130,7 @@ Seven new test cases run GMP with the actual System Backend code, on SQLite and 
 
 ## History of the score
 
-All on 29 December, with the same rule: reconciliation audit 60.75 (64.3%); after Task 3 63.55 (67.2%); after Task 5 64.45 (68.2%), unchanged in Task 6; after the Android, alert and backup work 66.75 (70.6%), unchanged in Task 8; after Task 9 67.65 (71.6%), unchanged in Tasks 10 to 17. On 30 December, after the maximum completion task, 68.55 (72.5%), unchanged after the independent verification, the local score improvement task and the 80% sprint. After the CI evidence for commit `2c5ce69`, 69.35 (73.4%). After the tests on a real Firestore project, 70.55 (74.7%).
+All on 29 December, with the same rule: reconciliation audit 60.75 (64.3%); after Task 3 63.55 (67.2%); after Task 5 64.45 (68.2%), unchanged in Task 6; after the Android, alert and backup work 66.75 (70.6%), unchanged in Task 8; after Task 9 67.65 (71.6%), unchanged in Tasks 10 to 17. On 30 December, after the maximum completion task, 68.55 (72.5%), unchanged after the independent verification, the local score improvement task and the 80% sprint. After the CI evidence for commit `2c5ce69`, 69.35 (73.4%). After the tests on a real Firestore project, 70.55 (74.7%). After the app change for "too many requests", 70.90 (75.0%).
 
 ## Scoring rule
 
@@ -166,7 +176,7 @@ Code and tests for each row: `GMP_REQUIREMENTS_TRACEABILITY.md`.
 | R27 | Plan history kept | 2 | 100% | 2 | Yes | Yes | Yes | - | No | - | Integration | - | Complete | - |
 | R28 | GMP API | 3 | 100% | 3 | Yes | Yes | Yes | - | No | - | Integration, real HTTP | - (behaviour of the future platform's proxy, see R33) | Complete | - |
 | R29 | App shows plans and replacement | 3 | 100% | 3 | Yes | Yes | Yes | - | No | - | Integration: whole app on an Android virtual device | - (real sign-in and a physical phone: see R38) | Complete | - |
-| R30 | App handles "too many requests" | 0.5 | 30% | 0.15 | Partly | Partly | No | - | No | - | Patch prepared | Apply the patch in the DMS app | No | DMS |
+| R30 | App handles "too many requests" | 0.5 | 100% | 0.5 | Yes | Yes | Yes | - | No | - | Integration: the merged app against a local GMP server with the default limits | - (a physical phone and a hosted server: see R38) | Complete | - |
 | R31 | Firestore storage | 3 | 100% | 3 | Yes | Yes | Yes | - | No | - | Integration: real non-production Firestore project | - (production Firestore: untested) | Complete | - |
 | R32 | Backup and restore | 1 | 100% | 1 | Yes | Yes | Yes | - | No | - | Integration: restore drill with both backends | - (platform backups: see R33) | Complete | - |
 | R33 | Deployment (hosting, address, secrets) | 2 | 0% | 0 | Partly: container, start check | Partly: contents run on Linux | No | - | No | - | None | Hosting, address, secrets. Container and start check are ready | No | External |
@@ -186,11 +196,10 @@ Code and tests for each row: `GMP_REQUIREMENTS_TRACEABILITY.md`.
 - "Locally verified: Partly" means that the existing part has passing tests, but an essential part is missing.
 - "Browser verified" covers only the doctor's hold page (13 tests in Microsoft Edge). The matrix has no row of its own for that page, so it earns no points. The patient app was tested as Flutter screens and as a whole on an Android virtual device, not on a physical phone.
 
-## What blocks the missing 23.95 points
+## What blocks the missing 23.60 points
 
 | What is needed | Requirements | Missing points | Who |
 |---|---|---|---|
-| Change in the DMS app | R30 | 0.35 | Project lead, DMS team |
 | Hosting, real sign-in and a phone | R33, R38 | 3.4 | Project lead |
 | Approved release values, target protocol, more meals | R01, R04, R05, R06, R08, R11 | 5.6 | Doctor, nutrition specialist, project lead |
 | Medication and glucose rules | R09, R10 | 2.1 | Doctor, DMS team |
@@ -198,7 +207,7 @@ Code and tests for each row: `GMP_REQUIREMENTS_TRACEABILITY.md`.
 | Decision D3: patient-entered allergies | R23 | 1.2 | Doctor, project lead |
 | Decision D8: food preferences | R41 | 0.7 | Project lead, DMS team |
 | Decision on unsafe ingredients, and approved rules | R40 | 0.8 | Project lead, nutrition specialist |
-| **Total** | | **23.95** | |
+| **Total** | | **23.60** | |
 
 Each requirement is counted once, under its main blocker. Some need more than one.
 
@@ -210,12 +219,11 @@ Each requirement is counted once, under its main blocker. Some need more than on
 | B | Needs one technical permission | None left |
 | C | Needs a product or clinical decision, or approved data | R01, R04, R05, R06, R15, R16, R17, R18, R21, R22, R23, R40 |
 | C and D | Needs a decision **and** a DMS change | R08, R09, R10, R11, R41 |
-| D | Needs a DMS change only | R30 |
+| D | Needs a DMS change only | None left (R30 is complete) |
 | E | Needs hosting or a real service | R33, R38 |
 
 | ID | Smallest precise blocker | Action that removes it |
 |---|---|---|
-| R30 | The tested patch is not in the DMS app | DMS team applies `Patient_App/patches/optional_rate_limit_429.patch` |
 | R33 | No host, address or secrets | Choose the platform (PL-10) and provide the three |
 | R38 | No staging, real sign-in or phone | After R33: one synthetic patient completes the flow on a phone |
 | R04 | 6 portion values are blank | A nutrition specialist fills them in the release settings |
@@ -243,32 +251,30 @@ Smallest effort first, then most points. The effort is an estimate of the outsid
 | # | ID | Requirement | Score | Points to gain | Outside effort | Ready in GMP |
 |---|---|---|---|---|---|---|
 | 1 | R23 | Patient-entered allergies usable without review | 60% | 1.2 | Small | Both answers work and are tested |
-| 2 | R30 | App handles "too many requests" | 30% | 0.35 | Small | Patch and test are ready |
-| 3 | R33 | Deployment (hosting, address, secrets) | 0% | 2 | Medium | Container file, start check, instructions |
-| 4 | R06 | Real patients without an approval step | 60% | 1.2 | Medium | Release builder and all checks |
-| 5 | R04 | Personal portion sizes within limits | 60% | 0.8 | Medium | Calculation and limits |
-| 6 | R05 | Meal variety | 60% | 0.4 | Medium | The rule itself |
-| 7 | R15 | A food database adequate for real patients | 30% | 2.1 | Large | 39 candidate foods, review steps |
-| 8 | R16 | Enough meals for 90 days and for restricted patients | 30% | 2.1 | Large | 19 draft meals |
-| 9 | R21 | Allergic patients receive plans | 30% | 2.1 | Large | Allergy filter and checks |
-| 10 | R10 | Use glucose readings and patterns | 30% | 1.4 | Large | Regeneration and hold |
-| 11 | R17 | Meal and food names in Arabic and English | 30% | 1.4 | Large | Display, checks and a place in the release for the names |
-| 12 | R22 | Restrictions honoured; restricted patients receive plans | 30% | 1.4 | Large | Restriction filter and checks |
-| 13 | R38 | End-to-end with real services | 30% | 1.4 | Large | The flow on a virtual device with test sign-in |
-| 14 | R40 | Substitute an unsafe or unsuitable ingredient | 60% | 0.8 | Large | Replacement for targets, allergens and restrictions, each under its own permission |
-| 15 | R01 | Complete plans for 7, 14, 30 and 90 days for a real patient | 60% | 1.2 | Large | All four lengths |
-| 16 | R11 | Nutrition targets without a doctor | 60% | 1.2 | Large | Calculation of energy, carbohydrate, protein and fat; form and tool for the approved values |
-| 17 | R41 | Food preferences | 30% | 0.7 | Large | Storage, interface and ranking, switched off |
-| 18 | R08 | Use age, sex, height, weight, BMI | 60% | 0.8 | Large | Calculation from the patient data |
-| 19 | R09 | Use medications | 30% | 0.7 | Large | Medications are read and shown to the engine |
-| 20 | R18 | Bahrain Food Composition Database | 30% | 0.7 | Large | Reader, review and publication steps |
+| 2 | R33 | Deployment (hosting, address, secrets) | 0% | 2 | Medium | Container file, start check, instructions |
+| 3 | R06 | Real patients without an approval step | 60% | 1.2 | Medium | Release builder and all checks |
+| 4 | R04 | Personal portion sizes within limits | 60% | 0.8 | Medium | Calculation and limits |
+| 5 | R05 | Meal variety | 60% | 0.4 | Medium | The rule itself |
+| 6 | R15 | A food database adequate for real patients | 30% | 2.1 | Large | 39 candidate foods, review steps |
+| 7 | R16 | Enough meals for 90 days and for restricted patients | 30% | 2.1 | Large | 19 draft meals |
+| 8 | R21 | Allergic patients receive plans | 30% | 2.1 | Large | Allergy filter and checks |
+| 9 | R10 | Use glucose readings and patterns | 30% | 1.4 | Large | Regeneration and hold |
+| 10 | R17 | Meal and food names in Arabic and English | 30% | 1.4 | Large | Display, checks and a place in the release for the names |
+| 11 | R22 | Restrictions honoured; restricted patients receive plans | 30% | 1.4 | Large | Restriction filter and checks |
+| 12 | R38 | End-to-end with real services | 30% | 1.4 | Large | The flow on a virtual device with test sign-in |
+| 13 | R40 | Substitute an unsafe or unsuitable ingredient | 60% | 0.8 | Large | Replacement for targets, allergens and restrictions, each under its own permission |
+| 14 | R01 | Complete plans for 7, 14, 30 and 90 days for a real patient | 60% | 1.2 | Large | All four lengths |
+| 15 | R11 | Nutrition targets without a doctor | 60% | 1.2 | Large | Calculation of energy, carbohydrate, protein and fat; form and tool for the approved values |
+| 16 | R41 | Food preferences | 30% | 0.7 | Large | Storage, interface and ranking, switched off |
+| 17 | R08 | Use age, sex, height, weight, BMI | 60% | 0.8 | Large | Calculation from the patient data |
+| 18 | R09 | Use medications | 30% | 0.7 | Large | Medications are read and shown to the engine |
+| 19 | R18 | Bahrain Food Composition Database | 30% | 0.7 | Large | Reader, review and publication steps |
 
 ## Dependency graph
 
 ```mermaid
 graph LR
-  dms[Changes in DMS] --> R30
-  dms --> act[Activity level collected] --> R08
+  dms[Changes in DMS] --> act[Activity level collected] --> R08
   act --> R11
   dms --> send[Glucose events sent] --> R10
   dms --> none[No medication can be stated] --> R09
@@ -292,6 +298,5 @@ graph LR
   sub[Decision on unsafe ingredients] --> R40
 ```
 
-- **Complete, nothing blocks them (25):** R02, R03, R07, R12, R13, R14, R19, R20, R24, R25, R26, R27, R28, R29, R31, R32, R34, R35, R36, R37, R39, R42, R43, R44, R45.
-- **Finished in GMP, waiting for a permission (1):** R30 (patch in the DMS app).
+- **Complete, nothing blocks them (26):** R02, R03, R07, R12, R13, R14, R19, R20, R24, R25, R26, R27, R28, R29, R30, R31, R32, R34, R35, R36, R37, R39, R42, R43, R44, R45.
 - **Blocked by something outside GMP (19):** all others in the graph.

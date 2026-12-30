@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'app_error.dart';
 import 'app_state.dart';
 import 'auth.dart';
 import 'common.dart';
+import 'gmp_errors.dart';
 import 'gmp_meal_plan.dart';
 import 'gmp_meal_replacement_screen.dart';
 import 'l10n.dart';
@@ -44,6 +47,9 @@ class GmpMealPlanScreen extends StatefulWidget {
 class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
   bool _loading = true, _requesting = false, _retryLater = false, _replaced = false, _mealReplaced = false;
   String? _error;
+  AppException? _errorEx; // the error behind [_error] (rate limits carry a wait time)
+  DateTime? _blockedUntil; // requests are paused until then after HTTP 429
+  Timer? _unblock;
   int? _duration;
   String? _pendingRequestId; // reused when retrying the same request
   GmpPlan? _plan;
@@ -66,6 +72,7 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
     setState(() {
       _loading = true;
       _error = null;
+      _errorEx = null;
     });
     try {
       final status = await widget.service.status();
@@ -79,7 +86,7 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
         _day = 0;
       });
     } on AppException catch (e) {
-      if (mounted) setState(() => _error = e.key);
+      if (mounted) _showError(e);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -96,6 +103,7 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
       _retryLater = false;
       _replaced = false;
       _error = null;
+      _errorEx = null;
     });
     try {
       final zone = await widget.timeZone();
@@ -130,7 +138,7 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
           setState(() => _retryLater = true); // same request id on retry
       }
     } on AppException catch (e) {
-      if (mounted) setState(() => _error = e.key);
+      if (mounted) _showError(e);
     } finally {
       if (mounted) setState(() => _requesting = false);
     }
@@ -175,8 +183,27 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
     }
   }
 
+  /// Shows [e]; after a rate limit the request buttons stay disabled until the server's wait time has passed.
+  void _showError(AppException e) {
+    final until = gmpBlockedUntil(e, DateTime.now());
+    setState(() {
+      _error = e.key;
+      _errorEx = e;
+      _blockedUntil = until;
+    });
+    _unblock?.cancel();
+    if (until != null) {
+      _unblock = Timer(until.difference(DateTime.now()), () {
+        if (mounted) setState(() => _blockedUntil = null);
+      });
+    }
+  }
+
+  bool get _rateLimited => _blockedUntil != null && DateTime.now().isBefore(_blockedUntil!);
+
   @override
   void dispose() {
+    _unblock?.cancel();
     widget.service.close();
     super.dispose();
   }
@@ -207,7 +234,7 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null && _plan == null && _status == null
-          ? ErrorState(message: context.tr(_error!), onRetry: _load)
+          ? ErrorState(message: _errorEx != null ? gmpErrorText(context, _errorEx!) : context.tr(_error!), onRetry: _load)
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
@@ -218,7 +245,11 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
                   _requestCard(context),
                   if (_error != null) ...[
                     const SizedBox(height: Gap.md),
-                    Text(context.tr(_error!), key: const Key('gmp_error')),
+                    Semantics(
+                      liveRegion: true, // screen readers announce the error / the wait as it appears
+                      child: Text(_errorEx != null ? gmpErrorText(context, _errorEx!) : context.tr(_error!),
+                          key: const Key('gmp_error')),
+                    ),
                   ],
                   if (_retryLater) _RetryCard(onRetry: _generate),
                   if (_refusal != null) _RefusalCard(refusal: _refusal!, assessment: _refusalAssessment),
@@ -304,7 +335,9 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
             context.tr('gmp_generate'),
             key: const Key('gmp_generate'),
             icon: Icons.auto_awesome_rounded,
-            onPressed: _duration == null || _onHold || _assessing || _assessment?.proceed == false ? null : _generate,
+            onPressed: _duration == null || _onHold || _assessing || _rateLimited || _assessment?.proceed == false
+                ? null
+                : _generate,
           ),
       ],
     ),

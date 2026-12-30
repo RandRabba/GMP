@@ -8,7 +8,7 @@
 
 --analyze and --test work on a temporary copy of the app with GMP's files placed on top, so an error in GMP's copy is
 reported even when the app still holds an older version. `flutter pub get` is never run: the app must already have
-its packages (`.dart_tool/package_config.json`). --analyze also covers GMP's two Dart tests in Backend/integration.
+its packages (`.dart_tool/package_config.json`). --analyze also covers GMP's three Dart tests in Backend/integration.
 
 --editor writes Backend/integration/.dart_tool/package_config.json (ignored by Git; paths of this computer): the app's
 own package list with absolute paths. The tests there belong to the app package, not to a package of their own, so
@@ -38,6 +38,7 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_APP = HERE.parent.parent / "DMS-Backend" / "patient_interface"
 SCHEMA = Path("backend/app/schemas/patient_info.py")         # beside the app; a GMP contract test reads it
 LIVE_TEST = HERE.parent / "Backend" / "integration" / "gmp_live_screens_test.dart"      # run by run_dms_integration.py
+LIMITS_TEST = LIVE_TEST.with_name("gmp_rate_limit_live_test.dart")                       # the same
 DEVICE_TEST = LIVE_TEST.with_name("gmp_device_test.dart")
 # The app's end-to-end tests ask for a plan in this time zone, but with the computer's date. While the two dates differ
 # GMP rightly refuses ("must start today"), so these tests run with this zone's clock. The POSIX form (3 hours ahead of UTC)
@@ -216,8 +217,9 @@ def main() -> int:
             shutil.copy2(app.parent / SCHEMA, target.parent / SCHEMA)
         steps = []
         if args.analyze:
-            if LIVE_TEST.is_file():
-                shutil.copy2(LIVE_TEST, target / "test" / LIVE_TEST.name)
+            for live_test in (LIVE_TEST, LIMITS_TEST):
+                if live_test.is_file():
+                    shutil.copy2(live_test, target / "test" / live_test.name)
             if not args.device:                                # else it is added below, with everything a device needs
                 config_file = target / ".dart_tool" / "package_config.json"
                 config = json.loads(config_file.read_text("utf-8"))

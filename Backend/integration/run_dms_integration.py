@@ -17,7 +17,8 @@
         (Doctor_Hold_Dashboard/browser_tests; needs Node 22 or newer; works on a temporary copy of the dashboard).
    --patient-app <DMS patient_interface folder>  the app's GMP Dart tests including every end-to-end test, and
         integration/gmp_live_screens_test.dart: the app's real clients and screens over HTTP, on a temporary copy
-        (Patient_App/check_integration.py; needs Flutter).
+        (Patient_App/check_integration.py; needs Flutter). integration/gmp_rate_limit_live_test.dart uses a second GMP server
+        with the default request limits; every other test server runs with the limits off.
    --device <adb serial>, with --patient-app: instead of those tests, the WHOLE app is installed on that Android device or
         virtual device and used there against both servers (integration/gmp_device_test.dart). A virtual device is not a
         physical phone, and the sign-in is a test sign-in.
@@ -155,10 +156,18 @@ def main() -> int:
                      {**gmp_env, "DMS_GMP_DEMO_MODE": "1", "DMS_GMP_RATE_LIMITS": "off"}, f"{demo_url}/health",
                      GMP_DIR) is None:
                 return 2
+            limits_port = free_port()                                # its own server: the default limits must apply
+            limits_url = f"http://127.0.0.1:{limits_port}"
+            limits_env = {k: v for k, v in server_env.items() if k != "DMS_GMP_RATE_LIMITS"}
+            if start("gmp_limits_instance", [sys.executable, "-B", str(GMP_DIR / "integration" / "gmp_test_server.py"),
+                                             "--port", str(limits_port)], limits_env, f"{limits_url}/health",
+                     GMP_DIR) is None:
+                return 2
             dart = subprocess.run([*check_app, "--test",
-                                   "--extra-test", str(GMP_DIR / "integration" / "gmp_live_screens_test.dart")],
+                                   "--extra-test", str(GMP_DIR / "integration" / "gmp_live_screens_test.dart"),
+                                   "--extra-test", str(GMP_DIR / "integration" / "gmp_rate_limit_live_test.dart")],
                                   env={**os.environ, "PI_E2E_URL": f"{url}/api/v1", "GMP_E2E_URL": gmp_url,
-                                       "GMP_DEMO_E2E_URL": demo_url})
+                                       "GMP_DEMO_E2E_URL": demo_url, "GMP_LIMITS_E2E_URL": limits_url})
             code = code or dart.returncode
         return code
     finally:

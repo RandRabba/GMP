@@ -454,6 +454,20 @@ class GmpReplacementRetryLater extends GmpReplacementOutcome {
   const GmpReplacementRetryLater();
 }
 
+/// The GMP Backend temporarily limited this patient's requests (HTTP 429). [retryAfter] is the server's Retry-After
+/// value; null when it is missing or not a sensible number of seconds (the screen then asks to wait a moment).
+class GmpRateLimited extends AppException {
+  const GmpRateLimited(this.retryAfter) : super('gmp_rate_limited');
+  final Duration? retryAfter;
+
+  /// Retry-After as whole seconds (1..3600); anything else (missing, a date, negative, huge) -> null.
+  static Duration? parseRetryAfter(String? value) {
+    final s = int.tryParse((value ?? '').trim());
+    if (s == null || s < 1 || s > 3600) return null;
+    return Duration(seconds: s);
+  }
+}
+
 /// A new idempotency key for one plan request (reuse it when retrying the SAME request).
 String newGmpRequestId([Random? random]) {
   final r = random ?? Random.secure();
@@ -508,6 +522,7 @@ class GmpMealPlanService {
 
   static Never _fail(http.Response res) {
     if (res.statusCode == 401) throw const AppException('session_expired');
+    if (res.statusCode == 429) throw GmpRateLimited(GmpRateLimited.parseRetryAfter(res.headers['retry-after']));
     throw AppException(res.statusCode >= 500 ? 'error_server' : 'error_generic');
   }
 

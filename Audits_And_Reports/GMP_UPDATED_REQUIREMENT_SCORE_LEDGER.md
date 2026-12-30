@@ -2,6 +2,8 @@
 
 30 December 2026, after the local score improvement task. All evidence uses synthetic data.
 
+**Update after the merge of the app change in DMS, 30 December 2026: R30 changes from 30% to 100% (+0.35 points).** Proven: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. The evidence is in section 5. **CI for this change is still pending.** A physical phone and a hosted server were not tested.
+
 **Update after the tests on a real Firestore project, 30 December 2026: R31 changes from 60% to 100% (+1.2 points).** No other score, weight or rule changed. The evidence, with both runs, is in section 4. **Production Firestore remains untested, and nothing was deployed to `dmsa-d5604`.**
 
 **Update after the first green CI run, 30 December 2026: R37 changes from 60% to 100% (+0.8 points).** Evidence: [GitHub Actions run 52766873999](https://github.com/RandRabba/GMP/actions/runs/52766873999), commit `2c5ce69`: all 9 jobs green (result reported by the project lead). **15 worksheet tests were skipped in that run**, because `openpyxl` was not installed. **The later changes are covered by a second run:** [GitHub Actions run 52782371084](https://github.com/RandRabba/GMP/actions/runs/52782371084) (CI run 4), commit `5c7bdf2`: all 9 jobs green. That commit contains them: `openpyxl` is installed for the 15 worksheet tests, the storage failure tests also cover `update`, and the access rule tests are part of CI. The number of skipped tests in that run was not read from its log.
@@ -10,10 +12,13 @@
 
 | | Points of 94.5 | Percent |
 |---|---|---|
-| **Declared, now** | **70.55** | **74.7%** |
-| **Conservative, now** | **67.95** | **71.9%** |
-| Missing to 75% (declared) | 0.325 | |
-| Missing to 80% (declared) | 5.05 | |
+| **Declared, now** | **70.90** | **75.0%** |
+| **Conservative, now** | **68.30** | **72.3%** |
+| Missing to 75% (declared) | 0: 0.025 above it | |
+| Missing to 75% (conservative) | 2.575 | |
+| Missing to 80% (declared) | 4.70 | |
+| History: declared, after the R31 evidence and before the R30 evidence | 70.55 | 74.7% |
+| History: conservative, at the same time | 67.95 | 71.9% |
 | History: declared, after the CI evidence and before the R31 evidence | 69.35 | 73.4% |
 | History: conservative, at the same time | 66.75 | 70.6% |
 | History: declared, before the CI evidence | 68.55 | 72.5% |
@@ -58,7 +63,7 @@ The five status columns are separate on purpose. **"Invented values only"** mean
 | R27 | Plan history kept | 2 | 100% | 2 | 100% | Yes | Yes | Yes | Not needed | No |
 | R28 | GMP API | 3 | 100% | 3 | 100% | Yes | Yes | Yes | Not needed | No |
 | R29 | App shows plans and replacement | 3 | 100% | 3 | 100% | Yes | Yes | Yes, test sign-in | Not needed | No |
-| R30 | App handles "too many requests" | 0.5 | 30% | 0.15 | 30% | Partly | Partly | No | Not needed | No |
+| R30 | App handles "too many requests" | 0.5 | 100% | 0.5 | 100% | Yes | Yes | Yes | Not needed | No |
 | R31 | Firestore storage | 3 | 100% | 3 | 100% | Yes | Yes | Yes, real test project | Not needed | No |
 | R32 | Backup and restore | 1 | 100% | 1 | 60% | Yes | Yes | Yes | Not needed | No |
 | R33 | Deployment (hosting, address, secrets) | 2 | 0% | 0 | 0% | Partly | Partly | No | Not needed | No |
@@ -75,9 +80,9 @@ The five status columns are separate on purpose. **"Invented values only"** mean
 | R44 | Real food references only | 1 | 100% | 1 | 100% | Yes | Yes | Yes | Not needed | No |
 | R45 | Patient information entry | 2 | 100% | 2 | 100% | Yes | Yes | Yes | Not needed | No |
 
-## 2. The 20 open requirements, largest gain first
+## 2. The 19 open requirements, largest gain first
 
-R37 left this list on 30 December 2026: its evidence, "All jobs green", now exists for commit `2c5ce69`. R31 left it on the same day: 15 passed on a real non-production Firestore project (section 4).
+R37 left this list on 30 December 2026: its evidence, "All jobs green", now exists for commit `2c5ce69`. R31 left it on the same day: 15 passed on a real non-production Firestore project (section 4). R30 left it on the same day: the merged app passed against the default limits (section 5).
 
 **The points are estimates:** the most a row can still earn if its last column is achieved. None of these rows can be completed inside GMP alone.
 
@@ -102,7 +107,6 @@ R37 left this list on 30 December 2026: its evidence, "All jobs green", now exis
 | R18 | Bahrain Food Composition Database | 0.7 | The licence and the data | No | Licence | A plan with foods of the real database |
 | R41 | Food preferences | 0.7 | Decision D8; a screen in the app | No | Project lead, DMS | The patient enters preferences in the app and the plan follows them |
 | R05 | Meal variety | 0.4 | 2 approved variety values | No | Clinical, project lead | The same test with the approved values |
-| R30 | App handles "too many requests" | 0.35 | The patch in the DMS app | No | DMS | The app test for "too many requests" in the DMS app |
 
 ## 3. Code and tests per requirement
 
@@ -137,7 +141,7 @@ R37 left this list on 30 December 2026: its evidence, "All jobs green", now exis
 | R27 | `Backend/app/gmp/meal_plans/lifecycle.py` _activated<br>`Backend/app/routers/gmp_meal_plans.py` meal_plan_history | `Backend/tests/test_gmp_meal_plans.py` test_replacement_supersedes_and_keeps_history<br>`Backend/tests/test_gmp_random_histories.py` test_a_random_history_follows_the_documented_rules<br>`Backend/tests/test_gmp_meal_replacement.py` test_d2_sequence_replacement_before_the_one_regeneration_then_hold_then_doctor_clearance<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_e3_removed_doctor_routes_stay_removed_and_patient_functions_work |
 | R28 | `Backend/app/routers/gmp_meal_plans.py` request_meal_plan<br>`Backend/app/routers/gmp_meal_plans.py` active_meal_plan | `Backend/tests/test_gmp_meal_plans.py` test_requests_need_a_valid_firebase_token<br>`Backend/tests/test_gmp_meal_plans.py` test_read_endpoints_answer_503_when_the_store_cannot_be_read<br>`Backend/tests/test_gmp_storage_failures.py` test_a_client_that_disconnects_gets_the_same_plan_by_repeating_the_request, test_impatient_repeats_while_the_first_request_still_runs_create_one_plan, test_a_view_or_check_answers_503_when_any_storage_operation_fails<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_f4_the_same_request_twice_is_one_plan |
 | R29 | `Patient_App/lib/gmp_meal_plan_screen.dart`<br>`Patient_App/lib/gmp_meal_replacement_screen.dart` | `Patient_App/test/gmp_meal_plan_test.dart`<br>`Patient_App/test/gmp_meal_replacement_test.dart`<br>`Backend/integration/gmp_device_test.dart`: the whole app on an Android virtual device with both backends; `Backend/integration/gmp_live_screens_test.dart`. No physical phone, no real sign-in |
-| R30 | `Patient_App/lib/gmp_meal_plan.dart` | None<br>Replacement flow fails with default limits and shows a generic error |
+| R30 | `Patient_App/lib/gmp_meal_plan.dart` GmpRateLimited<br>`Patient_App/lib/gmp_errors.dart` gmpErrorText, gmpBlockedUntil | `Patient_App/test/gmp_rate_limit_test.dart` (8 tests, fake answers)<br>`Backend/integration/gmp_rate_limit_live_test.dart` (2 tests: the real app code and a local GMP server with the default limits) |
 | R31 | `Backend/app/store.py` FirestoreStore<br>`Backend/app/gmp/meal_plans/plan_store.py` stage_plan | `Backend/tests/test_gmp_meal_plans_firestore.py` test_full_plan_round_trip_and_document_sizes<br>`Backend/tests/test_gmp_meal_plans_firestore.py` test_ledger_replay_records_and_lifecycle_survive_a_backend_restart<br>`Backend/tests/test_gmp_storage_failures.py` test_a_change_survives_the_failure_of_any_storage_operation<br>`Backend/tests/test_gmp_firestore_real_project.py`: 15 passed on the real test project `gmp-verification-test` (section 4). All other storage and cross-backend tests: emulator or SQLite only |
 | R32 | `Backend/app/gmp/meal_plans/backup.py` export_lines<br>`Backend/app/gmp/meal_plans/backup.py` restore<br>`Backend/app/gmp/meal_plans/backup.py` ownership_problems<br>`Backend/app/gmp/meal_plans/backup.py` unreadable<br>`Backend/app/gmp/meal_plans/backup.py` rotate | `Backend/tests/test_gmp_backup.py` test_export_restore_round_trip_into_an_empty_store_brings_back_the_same_plans<br>`Backend/tests/test_gmp_backup.py` test_an_interrupted_restore_never_shows_a_patient_without_the_later_hold, test_a_backup_that_mixes_patients_or_plans_is_refused_and_writes_nothing, test_verify_reads_every_plan_as_the_service_does_and_names_an_unreadable_one, test_a_failed_scheduled_backup_keeps_every_earlier_one_and_leaves_no_half_file<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_g2_after_a_total_loss_the_scheduled_backup_brings_back_plans_and_holds, SQLite and emulator. No platform backup exists |
 | R33 | `Backend/Dockerfile`<br>`Backend/app/gmp/meal_plans/serve.py` main | `Backend/tests/test_gmp_serve.py` test_production_does_not_start_with_a_missing_or_invalid_configuration<br>`Backend/tests/test_gmp_container.py`<br>None for hosting. GitHub Actions built the image and started it; it runs nowhere else |
@@ -183,3 +187,40 @@ Reported by the project owner from the terminal on 30 December 2026. Synthetic d
 - **Not proven:** real sign-in, access by a signed-in user, the rules of DMS, hosting, and load from many patients.
 - **Not in the repository:** the full test output and pictures of the console.
 - **Production Firestore remains untested, and nothing was deployed to `dmsa-d5604`.**
+
+## 5. Evidence for R30: the merged app and the default request limits
+
+**Proven:** the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. **CI for this change is still pending.** A physical phone and a hosted server were not tested.
+
+**The change in DMS**, reported by the project owner on 30 December 2026:
+
+| Item | Value |
+|---|---|
+| Commit and merge | `9d6d28e`, merged into the `main` branch of DMS by pull request 1 as `9140bfb` |
+| `flutter test test/gmp_rate_limit_test.dart` | 8 passed |
+| First full `flutter test` | 510 passed, 4 skipped; 2 files failed to load, because `lib/firebase_options.dart` is not in the repository |
+| Second full run, with a temporary dummy `firebase_options.dart` that was not committed | 588 passed, 4 skipped, 0 failed |
+
+`9140bfb` differs from the earlier commit `8dfa309` only in the 6 files of the app change. The System Backend is the same.
+
+**The test with the default limits**, run in temporary copies on 30 December 2026. `Backend/integration/gmp_rate_limit_live_test.dart` uses the app's screens and network code against a GMP server of its own, where `DMS_GMP_RATE_LIMITS` is not set. Nothing answers in place of the server.
+
+| Checked on the screen | Meal replacement | Plan request |
+|---|---|---|
+| Requests accepted within one minute | 30 | 10 |
+| The next request | Refused: 429 with `Retry-After` | Refused: 429 with `Retry-After` |
+| Message | Shows the server's seconds | Shows the server's seconds |
+| Buttons | Locked for the whole wait; a tap sends nothing | The same |
+| After the wait | A meal check succeeds | A new plan is made |
+
+| Run | Result |
+|---|---|
+| The new test alone, 3 times | 2 passed each time |
+| The whole patient app job (`run_dms_integration.py --skip-scenarios --patient-app`) | 68 and 24 passed, 0 skipped; the 24 include the 2 new tests |
+| **The same test with the app code of `8dfa309`** | **2 failed, as expected:** the server answered 429, and the app showed "Something went wrong. Please try again." |
+| Dart analyzer | No issues |
+| Cross-backend tests (SQLite) | 76 passed, 0 skipped |
+| Backend tests of the limits, start check, staging check and replacement | 117 passed |
+
+- **Not repeated here:** the full `flutter test` of DMS, the doctor page in a browser, and the app on an Android virtual device.
+- **Not proven:** a physical phone, a hosted server, real sign-in, and a limit shared by several server instances.

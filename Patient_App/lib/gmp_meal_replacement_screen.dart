@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'app_error.dart';
 import 'common.dart';
+import 'gmp_errors.dart';
 import 'gmp_meal_plan.dart';
 import 'l10n.dart';
 import 'theme.dart';
@@ -35,6 +38,9 @@ class GmpMealReplacementScreen extends StatefulWidget {
 class _GmpMealReplacementScreenState extends State<GmpMealReplacementScreen> {
   bool _loading = true, _busy = false;
   String? _message; // l10n key
+  AppException? _messageEx; // the error behind [_message] (rate limits carry a wait time)
+  DateTime? _blockedUntil;
+  Timer? _unblock;
   List<GmpReplacementMeal> _meals = const [];
   List<GmpAssessmentEntry> _suggested = const [];
   final Map<String, ({String en, String? ar})> _names = {};
@@ -64,7 +70,7 @@ class _GmpMealReplacementScreenState extends State<GmpMealReplacementScreen> {
         _names.addAll(options.names);
       });
     } on AppException catch (e) {
-      if (mounted) setState(() => _message = e.key);
+      if (mounted) _showError(e);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -85,7 +91,7 @@ class _GmpMealReplacementScreenState extends State<GmpMealReplacementScreen> {
         _seen.add(templateId);
       });
     } on AppException catch (e) {
-      if (mounted) setState(() => _message = e.key);
+      if (mounted) _showError(e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -138,10 +144,34 @@ class _GmpMealReplacementScreenState extends State<GmpMealReplacementScreen> {
           setState(() => _message = 'gmp_retry_later');
       }
     } on AppException catch (e) {
-      if (mounted) setState(() => _message = e.key);
+      if (mounted) _showError(e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  void _showError(AppException e) {
+    final until = gmpBlockedUntil(e, DateTime.now());
+    setState(() {
+      _message = e.key;
+      _messageEx = e;
+      _blockedUntil = until;
+    });
+    _unblock?.cancel();
+    if (until != null) {
+      _unblock = Timer(until.difference(DateTime.now()), () {
+        if (mounted) setState(() => _blockedUntil = null);
+      });
+    }
+  }
+
+  /// Actions are disabled while a request runs and while a rate limit lasts (no repeated submissions).
+  bool get _locked => _busy || (_blockedUntil != null && DateTime.now().isBefore(_blockedUntil!));
+
+  @override
+  void dispose() {
+    _unblock?.cancel();
+    super.dispose();
   }
 
   String _name(BuildContext context, String? templateId, String? fallback) {
@@ -161,7 +191,11 @@ class _GmpMealReplacementScreenState extends State<GmpMealReplacementScreen> {
               padding: const EdgeInsets.all(Gap.page),
               children: [
                 if (_message != null) ...[
-                  Text(context.tr(_message!), key: const Key('gmp_rep_message')),
+                  Semantics(
+                    liveRegion: true, // screen readers announce the message / the wait as it appears
+                    child: Text(_messageEx != null && _messageEx!.key == _message ? gmpErrorText(context, _messageEx!)
+                        : context.tr(_message!), key: const Key('gmp_rep_message')),
+                  ),
                   const SizedBox(height: Gap.md),
                 ],
                 if (_busy) const LinearProgressIndicator(),
@@ -185,7 +219,7 @@ class _GmpMealReplacementScreenState extends State<GmpMealReplacementScreen> {
             title: Text(_name(context, e.assessment.templateId, e.assessment.nameEn)),
             subtitle: Text(_summary(context, e.assessment.mealTotals)),
             trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: _busy ? null : () => _show(e),
+            onTap: _locked ? null : () => _show(e),
           ),
       const SizedBox(height: Gap.lg),
       SectionTitle(context.tr('gmp_rep_choose')),
@@ -196,7 +230,7 @@ class _GmpMealReplacementScreenState extends State<GmpMealReplacementScreen> {
           title: Text(isAr && m.nameAr != null ? m.nameAr! : m.nameEn),
           subtitle: m.sameCategory ? null : Text(context.tr('gmp_rep_other_time')),
           trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: _busy ? null : () => _assess(m.templateId),
+          onTap: _locked ? null : () => _assess(m.templateId),
         ),
     ];
   }
@@ -244,7 +278,7 @@ class _GmpMealReplacementScreenState extends State<GmpMealReplacementScreen> {
         PrimaryButton(
           context.tr('gmp_rep_confirm'),
           key: const Key('gmp_rep_confirm'),
-          onPressed: _busy ? null : () => _confirm(e),
+          onPressed: _locked ? null : () => _confirm(e),
         ),
       if (_alternatives.isNotEmpty) ...[
         const SizedBox(height: Gap.md),
@@ -256,7 +290,7 @@ class _GmpMealReplacementScreenState extends State<GmpMealReplacementScreen> {
             title: Text(_name(context, alt.assessment.templateId, alt.assessment.nameEn)),
             subtitle: Text(_summary(context, alt.assessment.mealTotals)),
             trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: _busy ? null : () => _show(alt),
+            onTap: _locked ? null : () => _show(alt),
           ),
       ] else if (!fits) ...[
         const SizedBox(height: Gap.sm),
@@ -264,7 +298,7 @@ class _GmpMealReplacementScreenState extends State<GmpMealReplacementScreen> {
       ],
       const SizedBox(height: Gap.sm),
       SoftButton(context.tr('gmp_rep_try_another'), key: const Key('gmp_rep_try_another'),
-          icon: Icons.refresh_rounded, onPressed: _busy ? null : _tryAnother),
+          icon: Icons.refresh_rounded, onPressed: _locked ? null : _tryAnother),
     ];
   }
 }

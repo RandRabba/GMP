@@ -20,7 +20,7 @@ Decision D3 (section 3) is worth the most for the least work: up to 1.2 points, 
 |---|---|---|---|
 | **May the work be committed to a new branch and pushed?** | R37 | CI cannot run | Project lead |
 | **Unsafe ingredient:** may GMP exchange one ingredient under an approved rule, for example for an allergy, instead of dropping the whole meal? | R40 | It drops the meal. This is the safer behaviour. The exchange is built and tested, and needs a rule that names the reason | Project lead with a nutrition specialist |
-| **May the prepared "too many requests" patch be applied in the DMS app?** | R30 | The app shows a general error | Project lead |
+| **May the prepared "too many requests" patch be applied in the DMS app?** Answered: it is merged in DMS as `9140bfb` | R30, complete | The app shows the waiting time | - |
 | **Hosting (PL-10) and Firebase project (PL-07)** | R31, R33, R38; platform part of R32 and R34 | Nothing is deployed | Project lead |
 
 ## 3. Open decisions D3 to D12

@@ -1,11 +1,11 @@
 # GMP: external integration handoff
 
-30 December 2026. For the project lead, the DMS team and the doctor who decides D3. Each section can be used on its own. **Sections 1 (R37) and 4 (R31) are done.** Nothing in the other sections has been carried out, except the local checks that are named.
+30 December 2026. For the project lead, the DMS team and the doctor who decides D3. Each section can be used on its own. **Sections 1 (R37), 2 (R30) and 4 (R31) are done.** Nothing in the other sections has been carried out, except the local checks that are named.
 
 | Section | Requirement | Points | Who |
 |---|---|---|---|
 | 1. Push and CI: **done** | R37 | 0.8, counted | Project lead |
-| 2. App patch | R30 | 0.35 | DMS team |
+| 2. App patch: **done** | R30 | 0.35, counted | DMS team |
 | 3. Decision D3 | R23 | 1.2 | Doctor and project lead, then DMS team |
 | 4. Firebase test project: **done** | R31 | 1.2, counted | Project lead |
 | 5. Hosting | R33 | 2.0 | Project lead |
@@ -41,10 +41,14 @@ No output means that the job "Repository checks" will pass.
 | Patient app screens | Passed on Windows |
 
 - **If a job is red:** open it, copy the first error and the job's name. Do not repeat the run without a change, except when a download failed.
-- **CI needs the public repository `RandRabba/DMS-Backend`** at commit `8dfa309`. If that repository becomes private, the last two jobs fail.
+- **CI needs the public repository `RandRabba/DMS-Backend`** at commit `9140bfb` (`DMS_COMMIT` in `.github/workflows/ci.yml`). If that repository becomes private, the last two jobs fail.
 - **Evidence for R37:** the address of a run in which every job is green, for the commit that is on `main`.
 
-## 2. App patch for "too many requests" (R30)
+## 2. App patch for "too many requests" (R30): done
+
+**Done on 30 December 2026.** The patch is commit `9d6d28e`, merged into the `main` branch of DMS as `9140bfb`. GMP has copied the changed files back. Proven: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. **CI for this change is still pending.** A physical phone and a hosted server were not tested. Record: `GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md`, section 5.
+
+**Do not apply the patch again.** The rest of this section is kept as history.
 
 **Purpose:** when GMP limits requests, the app shows a clear message with the waiting time instead of a general error.
 
@@ -53,7 +57,7 @@ No output means that the job "Repository checks" will pass.
 | File | `Patient_App/patches/optional_rate_limit_429.patch` |
 | Made for | DMS commit `8dfa309` |
 | Changes in `patient_interface/` | `lib/gmp_errors.dart` (new), `lib/gmp_meal_plan.dart`, `lib/gmp_meal_plan_screen.dart`, `lib/gmp_meal_replacement_screen.dart`, `lib/l10n.dart`, `test/gmp_rate_limit_test.dart` (new) |
-| Checked today, on a copy of the public commit | Applies and can be removed again; 68 GMP tests of the app pass, 8 of them new; the analyzer reports nothing |
+| Checked before the merge, on a copy of the public commit | Applies and can be removed again; 68 GMP tests of the app pass, 8 of them new; the analyzer reports nothing |
 
 **Steps, in the root folder of DMS and on a new branch**
 
@@ -68,7 +72,7 @@ flutter test
 - **"Patch does not apply" on Windows** usually means different line endings. Add `--ignore-whitespace` to `git apply`. Then undo the change by dropping the branch, not with `git apply -R`, which leaves some line endings changed.
 - **Rollback before the commit:** `git apply -R <the same file>`. After the commit: `git revert`.
 - **After the merge, GMP copies the changed files back**, because both repositories must hold the same app files.
-- **Evidence for R30:** the commit in DMS and the output of the two test commands.
+- **Evidence for R30:** the commit in DMS, the output of the two test commands, and a test of the app with the default limits of a real GMP server (`Backend/integration/gmp_rate_limit_live_test.dart`).
 
 ## 3. Decision D3: allergies that a patient entered (R23)
 

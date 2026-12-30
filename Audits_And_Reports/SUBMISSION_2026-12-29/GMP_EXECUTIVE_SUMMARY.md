@@ -2,11 +2,11 @@
 
 29 December 2026, updated 30 December 2026. GMP (Generate My Plan) creates personal meal plans of 7, 14, 30 or 90 days for people with diabetes. It is the meal-plan part of the DMS graduation project and runs as its own backend.
 
-## Verdict: BELOW 75%. The rest needs decisions, data, hosting or changes in DMS
+## Verdict: 75.0% declared, 72.3% conservative. The rest needs decisions, data, hosting or changes in DMS
 
-- **Verified engineering completion: 74.7%** (70.55 of 94.5 weighted points, 45 requirements).
-- **Conservative result: 71.9%** (67.95 points). It leaves out five judgements: backup, monitoring, nutrition targets, unsafe ingredients and preferences.
-- **75% needs 0.325 more points, and 80% needs 5.05.** All of them need something outside GMP's code: decisions, approved data, hosting, or changes in DMS.
+- **Verified engineering completion: 75.0%** (70.90 of 94.5 weighted points, 45 requirements).
+- **Conservative result: 72.3%** (68.30 points). It leaves out five judgements: backup, monitoring, nutrition targets, unsafe ingredients and preferences.
+- **75% is passed by only 0.025 points, and 80% needs 4.70 more.** All of them need something outside GMP's code: decisions, approved data, hosting, or changes in DMS.
 - **No real patient can receive a plan today.** No food, meal, target protocol or policy is approved, so GMP refuses every real request. This is intended.
 - **GMP is not deployed and not clinically approved.** The percentage measures engineering only.
 - **Production Firestore remains untested, and nothing was deployed to `dmsa-d5604`.**
@@ -24,14 +24,16 @@
 
 | Level | Share of the weighted requirements | What it covers |
 |---|---|---|
-| **Implemented** | 76.2% fully (33 of 45); 11 more partly, 1 not | Partly: medications, glucose rules, foods, meals, Arabic names, Bahrain database, preferences. Deployment has only its preparation |
-| **Locally verified** | 76.2% (33 of 45) | Automated tests pass on Python 3.12 and 3.13 |
-| **Integration verified** | 56.1% (25 of 45) | GMP with the actual System Backend code on one computer, with test sign-in; the app on an Android virtual device; the test suites on GitHub Actions; storage on a real Firestore test project |
+| **Implemented** | 76.7% fully (34 of 45); 10 more partly, 1 not | Partly: medications, glucose rules, foods, meals, Arabic names, Bahrain database, preferences. Deployment has only its preparation |
+| **Locally verified** | 76.7% (34 of 45) | Automated tests pass on Python 3.12 and 3.13 |
+| **Integration verified** | 56.6% (26 of 45) | GMP with the actual System Backend code on one computer, with test sign-in; the merged app with the default request limits; the app on an Android virtual device; the test suites on GitHub Actions; storage on a real Firestore test project |
 | **Browser verified** | No requirement of its own | The doctor's hold page: 13 tests in Microsoft Edge. The page is not yet installed in DMS |
 | **Deployment verified** | 0% | Nothing is hosted. GitHub Actions built the container image and started it |
 | **Clinically approved** | None | No rule, food, meal, protocol or threshold is approved |
 
 ## What the last tasks changed
+
+**"Too many requests" in the app (+0.35 points, R30).** The app now says how many seconds to wait and locks the buttons until then. Before, it showed a general error. Proven: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. **CI for this change is still pending.** A physical phone and a hosted server were not tested.
 
 **Storage on a real Firestore project (+1.2 points, R31).** GMP's storage was tested on the dedicated project `gmp-verification-test`, with synthetic data and commit `5c7bdf2`. The project owner reported both runs:
 
@@ -112,7 +114,7 @@ Two of the four increases (0.8 points, backup and alerts) are judgements: their 
 
 | Step | Points | Total after it | Who |
 |---|---|---|---|
-| 1. Apply the "too many requests" patch in the DMS app | 0.35 | **75.0%** | Project lead, DMS team |
+| 1. "Too many requests" message in the DMS app: **done**; CI for this change is still pending | 0.35, counted | **75.0%** | - |
 | 2. Decision D3 on allergies entered by patients | up to 1.2 | 76.3% | Doctor, project lead |
 | 3. Hosting, real sign-in and a phone | up to 3.4 | 79.9% | Project lead |
 | 4. Approved release values and target protocol | up to 4.4 | **84.6%** | Doctor, nutrition specialist, project lead; activity level in DMS |
@@ -131,4 +133,4 @@ The order can change. Each step still has to be tested before its points count. 
 | `GMP_REMAINING_DECISIONS.md` | Every open decision |
 | `GMP_80_TO_100_PERCENT_ROADMAP.md` | The route, with the first CI run step by step |
 
-**Older reports contain other percentages.** 60.9% used 38 requirements. 47.2% used a formula that includes clinical approval. 64.3%, 67.2%, 68.2%, 70.6% and 71.6% use the current rubric at different times on 29 December; 72.5% and 73.4% use it on 30 December. Only 74.7% is current.
+**Older reports contain other percentages.** 60.9% used 38 requirements. 47.2% used a formula that includes clinical approval. 64.3%, 67.2%, 68.2%, 70.6% and 71.6% use the current rubric at different times on 29 December; 72.5%, 73.4% and 74.7% use it on 30 December. Only 75.0% is current.

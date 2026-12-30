@@ -1,8 +1,8 @@
 # GMP: remaining blockers
 
-30 December 2026, updated after the green CI runs (R37) and the tests on a real Firestore project (R31). For the project lead, the doctor, the nutrition specialist and the DMS team.
+30 December 2026, updated after the green CI runs (R37), the tests on a real Firestore project (R31) and the merged app change (R30). For the project lead, the doctor, the nutrition specialist and the DMS team.
 
-**23.95 of 94.5 points are missing. The declared score is 70.55 (74.7%), the conservative one 67.95 (71.9%). None of them can be earned inside GMP alone.** All point values are estimates until the work is verified. Decisions are entered in `GMP_OWNER_DECISION_FORM.md`.
+**23.60 of 94.5 points are missing. The declared score is 70.90 (75.0%), the conservative one 68.30 (72.3%). None of them can be earned inside GMP alone.** All point values are estimates until the work is verified. Decisions are entered in `GMP_OWNER_DECISION_FORM.md`.
 
 ## 1. Clinical and data decisions
 
@@ -19,27 +19,27 @@
 
 | Blocker | Requirements | Points | Who |
 |---|---|---|---|
-| Apply `Patient_App/patches/optional_rate_limit_429.patch` in the DMS app | R30 | 0.35 | DMS team |
 | Hosting, address and secrets, then real sign-in and a phone | R33, R38 | 3.4 | Project lead |
 
 **Closed on 30 December 2026:**
 
 - **R37 (0.8 points):** GitHub Actions runs 52766873999 and 52782371084, all 9 jobs green in each.
 - **R31 (1.2 points):** the first run on `gmp-verification-test` had 8 failures, because the indexes were not ready. The second had 15 passed, 0 skipped. Record: `GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md`, section 4.
+- **R30 (0.35 points):** the app change is merged in DMS as `9140bfb`. Proven: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data. **CI for this change is still pending.** A physical phone and a hosted server were not tested. Record: the same file, section 5.
 
-## 3. Safest way to 75%, then 80%
+## 3. Safest way to 80%
 
 | Step | Points | Declared total | Status today |
 |---|---|---|---|
 | 1. Green CI run (R37) | 0.8, counted | 69.35 (73.4%) | **Done** |
 | 2. Test Firebase project (R31) | 1.2, counted | 70.55 (74.7%) | **Done** |
-| 3. App patch in DMS (R30) | 0.35 | **70.90 (75.0%)** | Patch tested locally; not applied |
+| 3. App patch in DMS (R30) | 0.35, counted | **70.90 (75.0%)** | **Done**; CI for this change is still pending |
 | 4. Decision D3 (R23) | 1.2 | 72.10 (76.3%) | Answers (a) "yes" and (c) "no" implemented and integration tested; (b) needs a change in DMS; not approved |
 | 5. Hosting for a test version (R33) | 2 | 74.10 (78.4%) | Container image built and started by CI, check prepared; never hosted |
 | 6. One synthetic patient on a real phone (R38) | 1.4 | 75.50 (79.9%) | Needs step 5 |
 | 7. The 2 variety values (R05) or the 6 portion values (R04) | 0.4 or 0.8 | **75.90 (80.3%) or more** | Implemented; values blank |
 
-- **75% needs one more step, 3 or 4.** 70.875 points are required.
+- **75% is reached with step 3, by only 0.025 points.** 70.875 points are required.
 - **80% needs all seven.** 75.6 points are required.
 - **With the conservative score, the same seven steps give 73.30 points or more (77.6%).**
 

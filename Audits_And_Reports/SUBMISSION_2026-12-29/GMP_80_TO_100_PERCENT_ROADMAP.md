@@ -1,14 +1,15 @@
 # GMP: roadmap to 80% and 100%
 
-29 December 2026, updated 30 December 2026 (steps 1 and 2 are done). The scoring rule is in `GMP_VERIFIED_ENGINEERING_MATRIX.md`.
+29 December 2026, updated 30 December 2026 (steps 1 to 3 are done). The scoring rule is in `GMP_VERIFIED_ENGINEERING_MATRIX.md`.
 
 | | Declared | Conservative |
 |---|---|---|
-| Now | 70.55 of 94.5 = **74.7%** | 67.95 = **71.9%** |
+| Now | 70.90 of 94.5 = **75.0%** | 68.30 = **72.3%** |
+| History: after step 2, before step 3 | 70.55 = 74.7% | 67.95 = 71.9% |
 | History: after step 1, before step 2 | 69.35 = 73.4% | 66.75 = 70.6% |
 | History: before step 1 | 68.55 = 72.5% | 65.95 = 69.8% |
-| Missing to 75% (70.875 points) | **0.325** | 2.925 |
-| Missing to 80% (75.6 points) | **5.05** | 7.65 |
+| Missing to 75% (70.875 points) | **0** (0.025 above it) | 2.575 |
+| Missing to 80% (75.6 points) | **4.70** | 7.30 |
 
 The points below are upper limits. They count only after the new evidence exists. **A signed decision or a document alone earns nothing.**
 
@@ -18,20 +19,20 @@ The points below are upper limits. They count only after the new evidence exists
 |---|---|---|---|---|---|---|
 | 1. CI on GitHub: **done** | R37 | 0.8, counted | 69.35 (73.4%) | 66.75 (70.6%) | - | Run 52766873999, commit `2c5ce69`: all 9 jobs green, 15 worksheet tests skipped. Run 52782371084, commit `5c7bdf2`: all 9 jobs green (section 3) |
 | 2. Test database: **done** | R31 | 1.2, counted | 70.55 (74.7%) | 67.95 (71.9%) | - | `Backend/tests/test_gmp_firestore_real_project.py` on `gmp-verification-test`: first run 8 failed (indexes not ready), second run 15 passed, 0 skipped (`../GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md`, section 4) |
-| 3. "Too many requests" message | R30 | 0.35 | 70.90 (**75.0%**) | 68.30 (72.3%) | A change in the DMS app | App test with the default limits |
+| 3. "Too many requests" message: **done** | R30 | 0.35, counted | 70.90 (**75.0%**) | 68.30 (72.3%) | - | `Backend/integration/gmp_rate_limit_live_test.dart`: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data (`../GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md`, section 5). CI for this change is still pending |
 | 4. Decision D3 | R23 | 1.2 | 72.10 (76.3%) | 69.50 (73.5%) | Doctor, project lead | The chosen behaviour across both backends; both answers are already tested |
 | 5. Staging | R33, R38 | 3.4 | 75.50 (79.9%) | 72.90 (**77.1%**) | Hosting, real sign-in, a phone | The 8 checks in `GMP_DEPLOYMENT_AND_OPERATIONAL_GAPS.md`; `Backend/integration/staging_check.py` does most of them |
 | 6. Approved release values and target protocol | R04, R05, R06, R08, R11 | 4.4 (5.3) | 79.90 (**84.6%**) | 78.20 (**82.8%**) | Doctor, nutrition specialist, project lead; activity level in DMS | The cross-backend tests with the approved release |
 
-- **Steps 3 and 4 are the quickest that remain.** Their code exists and is tested, except answer (b) to D3.
-- **75% (declared) needs only one of them:** step 3 alone gives 70.90 points (75.0%), step 4 alone 71.75 (75.9%); 70.875 are needed. The conservative result passes 75% with step 5 or step 6.
+- **Step 4 is the quickest that remains.** Its code exists and is tested, except answer (b) to D3.
+- **75% (declared) is reached with step 3, by only 0.025 points:** 70.90, and 70.875 are needed. The conservative result passes 75% with step 5 or step 6.
 - **Production Firestore remains untested, and nothing was deployed to `dmsa-d5604`.**
 - **80% needs step 6, the approved values.** Steps 1 to 5 end at 79.9%.
 - In step 6, R11 gives 1.2 points in the declared result and 2.1 in the conservative one. It counts only if D4 is decided and, when D4 asks for it, DMS collects the activity level.
 
 ### What each kind of work can give
 
-Each requirement is counted once, under its main blocker. Together these are the 23.95 missing points.
+Each requirement is counted once, under its main blocker. Together these are the 23.60 missing points.
 
 | Kind of work | Requirements | Points |
 |---|---|---|
@@ -39,7 +40,7 @@ Each requirement is counted once, under its main blocker. Together these are the
 | Permission of the project lead | None left (R37 is complete) | 0 |
 | Decision of the project lead | R40, R41 | 1.5 |
 | Clinical or nutrition approval, with the values or data | R01, R04, R05, R06, R08, R09, R10, R11, R15, R16, R17, R18, R21, R22, R23 | 18.7 |
-| Change in DMS only | R30 | 0.35 |
+| Change in DMS only | None left (R30 is complete) | 0 |
 | Hosting and real services | R33, R38 | 3.4 |
 
 R08, R09, R10 and R11 need a change in DMS as well.

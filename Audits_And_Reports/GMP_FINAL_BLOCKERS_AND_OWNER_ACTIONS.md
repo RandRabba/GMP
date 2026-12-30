@@ -1,8 +1,8 @@
 # GMP: final blockers and owner actions
 
-30 December 2026, updated after the green CI runs (R37) and the tests on a real Firestore project (R31). For the project lead. Instructions for each step are in `GMP_EXTERNAL_INTEGRATION_HANDOFF.md`.
+30 December 2026, updated after the green CI runs (R37), the tests on a real Firestore project (R31) and the merged app change (R30). For the project lead. Instructions for each step are in `GMP_EXTERNAL_INTEGRATION_HANDOFF.md`.
 
-**Score today: 74.7% declared, 71.9% conservative.** 23.95 points are missing, and all of them need something from outside GMP.
+**Score today: 75.0% declared, 72.3% conservative.** 23.60 points are missing, and all of them need something from outside GMP.
 
 ## 1. Your actions, in this order
 
@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 1 | **Done:** green CI runs (R37) | 0.8, counted | 73.4% | Section 1 |
 | 2 | **Done:** tests on `gmp-verification-test` (R31), 15 passed in the second run | 1.2, counted | 74.7% | Section 4 |
-| 3 | Send the app patch to the DMS team | 0.35 | 75.0% | Section 2 |
+| 3 | **Done:** app change merged in DMS and tested with the default limits (R30). CI for this change is still pending | 0.35, counted | 75.0% | Section 2 |
 | 4 | Get D3 decided by the doctor and record it | 1.2 | 76.3% | Section 3 |
 | 5 | Choose a host and region for a test version | 2.0 | 78.4% | Section 5 |
 | 6 | Run one synthetic patient on a real phone | 1.4 | 79.9% | Section 6 |
@@ -18,13 +18,13 @@
 
 - **Points are earned by the evidence, not by the action.** For example, a red CI run earns nothing.
 - **If D3 is answered with (b)**, DMS must build it first.
-- **Actions 3, 4, 5 and 7 can start now**, at the same time.
+- **Actions 4, 5 and 7 can start now**, at the same time.
 
 ## 2. Decisions that are still needed
 
 | Decision | Who | Why it matters |
 |---|---|---|
-| D3 | Doctor, project lead | Needed for 80%. 75% needs either D3 or the app patch |
+| D3 | Doctor, project lead | Needed for 80% |
 | Variety and portion values | Nutrition specialist, doctor | Needed for 80% |
 | D9: how long are plans kept? | Project lead, data protection | Needed before old plans can be archived. Each patient can store about 1,600 plans until then |
 | D7: which readings are critical? Is a future measurement time refused? | Doctor | Needed for glucose events from DMS |

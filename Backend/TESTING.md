@@ -161,6 +161,9 @@ failures, targets calculated from the patient's data, plans of 14 to 90 days, a 
 - **The patient app's own clients and screens as well:** add `--patient-app <DMS-Backend>\patient_interface` (needs Flutter
   on `PATH`). The app folder is only read; the tests run in a temporary copy. This includes every end-to-end test and
   `integration/gmp_live_screens_test.dart`. No phone is started.
+- **"Too many requests" (part of the same option):** `integration/gmp_rate_limit_live_test.dart` uses a second GMP server with the
+  default request limits; all other test servers run without limits. It waits for the real 60-second window twice, so it
+  adds about 2 minutes. On a very slow computer it repeats an attempt, three times at most, and then fails. It is never skipped.
 - **The whole app on an Android virtual device:** start one (Android Studio, Device Manager), then use
   `--skip-scenarios --patient-app <DMS-Backend>\patient_interface --device emulator-5554` (the name `adb devices` shows).
   This runs `integration/gmp_device_test.dart` instead of the tests above: sign-in, menu, plan, replacement, patient
@@ -185,7 +188,7 @@ Linux:
 | Firestore emulator | section 4, with its own emulator (fixed version and SHA-256); then section 4b, on a second one |
 | Cross-backend (SQLite) | section 5 |
 | Container image | builds `Dockerfile`, starts it without any configuration, checks `/gmp/health` and that every plan stays refused |
-| Patient app screens | section 5 with `--skip-scenarios --patient-app`, and the Dart analyzer |
+| Patient app screens | section 5 with `--skip-scenarios --patient-app`, including the default request limits, and the Dart analyzer. A skipped test fails the job |
 
 - **The cross-backend and patient app jobs use the public DMS-Backend repository at a fixed commit** (`DMS_COMMIT`), which is only read. After a DMS
   change that GMP should be tested against, update that value. If the repository becomes private, these jobs fail.
@@ -198,7 +201,7 @@ Linux:
 
 ## 7. Dart errors in VS Code
 
-`integration/gmp_live_screens_test.dart` and `gmp_device_test.dart` belong to the DMS app `patient_interface`; they are tested
+`integration/gmp_live_screens_test.dart`, `gmp_rate_limit_live_test.dart` and `gmp_device_test.dart` belong to the DMS app `patient_interface`; they are tested
 in a temporary copy of that app. This folder is not a Flutter package, so VS Code reports every import as missing until you run, once per computer:
 
 ```powershell
