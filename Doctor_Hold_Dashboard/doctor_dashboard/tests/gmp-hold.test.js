@@ -51,6 +51,13 @@ test('the patient uid is read from the System Backend patient-info answer (GET o
   for (const bad of [0, -1, 'x', null, 1.5]) assert.equal(await patientUid(bad, async () => { throw new Error('called'); }), null);
 });
 
+test('a System Backend failure is not reported as a patient without an account id', async () => {
+  const { patientErrorKind } = await import('../js/data/gmp-hold-patient.js');
+  assert.deepEqual([403, 404].map(status => patientErrorKind({ status })), ['no_uid', 'no_uid']);
+  for (const e of [{ status: 500 }, { status: 503 }, { status: 429 }, new TypeError('Failed to fetch'), undefined]) assert.equal(patientErrorKind(e), 'patient_info');
+  for (const lang of ['en', 'ar']) assert.ok((await import(`../js/i18n/${lang}.js`)).default['gh.err.patient_info'], lang);
+});
+
 test('not configured: nothing is requested and the page says so', async () => {
   CONFIG.gmpBaseUrl = null;
   const log = [];

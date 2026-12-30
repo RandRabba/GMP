@@ -15,7 +15,7 @@ from collections import Counter
 from datetime import datetime
 
 from . import arithmetic
-from .builder import SearchStats, _note, build_days, slot_options
+from .builder import SearchStats, _note, build_days_with_preferences, slot_options
 from .catalogue import FoodCatalogue, is_production_catalogue
 from .contracts import (ExclusionSummary, GenerationMetadata, GenerationRefusal, GenerationRequest, MealChange,
                         MealPlan, MealPlanDraft, MissingInfo, PatientDataSnapshot, PlanDay, PlannedItem,
@@ -99,7 +99,7 @@ def generate_meal_plan(*, request: GenerationRequest, snapshot: PatientDataSnaps
                            food_filter=food_filter, exclusions=exclusions, examples=examples,
                            usable_meal_ids=frozenset(assessment.usable_confirmed_meals))
     search = SearchStats()
-    days, refusal = build_days(request, ts, options, policy=policy, seed=seed, stats=search)
+    days, refusal = build_days_with_preferences(request, ts, options, policy=policy, seed=seed, stats=search)
     if stats is not None:
         stats.update(search=search, options={
             sid: {"candidates": len(opts), "distinct_meals": len({o.variety_key for o in opts}),

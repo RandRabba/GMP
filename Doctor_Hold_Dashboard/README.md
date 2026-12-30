@@ -35,6 +35,6 @@ Set it to the GMP Backend address, and add the dashboard's origin to the GMP Bac
 
 ## Tests
 
-In the full dashboard: 408 tests, 407 passed, 0 failed, 1 skipped.
+In the full dashboard: 409 tests, 408 passed, 0 failed, 1 skipped (30 December 2026).
 
-**In a real browser:** 13 tests in `browser_tests/`, passed on 2026-12-29 with Edge 159 on Windows, against the real code of both backends running locally. `Backend/TESTING.md`, section 5, has the command. Not covered: real Firebase sign-in, a real database, a hosted dashboard, and other browsers. The DMS dashboard does not contain the page yet; the tests build a temporary copy.
+**In a real browser:** 13 tests in `browser_tests/`, passed on 2026-12-30 with Edge 159 on Windows, against the real code of both backends running locally. `Backend/TESTING.md`, section 5, has the command. Not covered: real Firebase sign-in, a real database, a hosted dashboard, and other browsers. The DMS dashboard does not contain the page yet; the tests build a temporary copy.

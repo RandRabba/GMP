@@ -49,7 +49,8 @@ from .contracts import (ALLERGEN_CODES, DIETARY_RESTRICTIONS, ID, NUTRIENT_KEYS,
                         setting_problems)
 from .policy import GenerationPolicy, PolicyApproval
 from .policy_proposal import PolicyProposal
-from .templates import MealTemplate, ReviewRecord, SubstitutionRule, TemplateComponent, TemplateRegistry
+from .templates import (DEFAULT_RULE_USES, MealTemplate, ReviewRecord, SubstitutionRule, TemplateComponent,
+                        TemplateRegistry)
 from .text_screen import engine_text_problem
 
 ABSENCE_BASES = ("none", "ingredient_level", "ingredient_and_cross_contact")
@@ -67,7 +68,8 @@ class ReleaseRefused(ValueError):
 
 
 class SubstitutionSetting(Contract):
-    """One ingredient substitution of the release file. Every field is required."""
+    """One ingredient substitution of the release file. Every field is required, except ``uses``: a rule may replace a
+    food the patient must not eat (allergen, dietary restriction) only when it names "allergen" or "dietary_restriction" itself."""
     rule_id: str
     from_food_ref: str
     to_food_ref: str
@@ -76,6 +78,7 @@ class SubstitutionSetting(Contract):
     source: str
     reviewed_by: str
     reviewed_at: str
+    uses: tuple[str, ...] = DEFAULT_RULE_USES
 
 
 class DataSource(Contract):
@@ -125,7 +128,7 @@ def _substitution_rules(s: ReleaseSettings, cat: CandidateCatalogue, reviewers) 
             rules.append(SubstitutionRule(
                 rule_id=x.rule_id, from_food_ref=x.from_food_ref, to_food_ref=x.to_food_ref,
                 amount_ratio=x.amount_ratio, meal_types=x.meal_types, source=x.source, approval="approved",
-                data_use="production",
+                data_use="production", uses=x.uses,
                 review=ReviewRecord(status="reviewed", reviewed_by=x.reviewed_by, reviewed_at=x.reviewed_at)))
         except ValidationError as exc:
             found.append("invalid rule: " + "; ".join(e["msg"] for e in exc.errors()))

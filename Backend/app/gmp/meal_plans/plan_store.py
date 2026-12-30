@@ -17,6 +17,9 @@ Collections
                              slot, meal, binding hash of every input, created / expires (5 minutes). Never a plan:
                              confirming recomputes everything and needs the same binding.
 
+    gmp_mealplan_preferences  the foods a patient likes / dislikes (preferences.py), id = uid; one current document,
+                             deleted when the patient clears it. Only written while the feature is switched on.
+
 Visibility rule: a plan is shown ONLY when the patient's latest state revision references it. Header and day
 documents written by an attempt whose commit never happened are never read as plans. Loading re-assembles the
 plan and re-validates the MealPlan contract (content hash bound to the passed validation report): a missing or
@@ -42,6 +45,7 @@ EVENTS = "gmp_mealplan_events"
 REGEN_INPUTS = "gmp_mealplan_regen_inputs"
 ASSERTIONS = "gmp_mealplan_assertions"
 ASSESSMENTS = "gmp_mealplan_replacement_assessments"
+PREFERENCES = "gmp_mealplan_preferences"
 
 
 # GMP opts in to bounded Firestore operations (the shared store keeps the SDK's default behaviour for every other
@@ -50,6 +54,31 @@ ASSESSMENTS = "gmp_mealplan_replacement_assessments"
 GMP_TIMEOUT_ENV = "DMS_GMP_FIRESTORE_TIMEOUT_SECONDS"
 DEFAULT_GMP_TIMEOUT_SECONDS = 10.0
 PARALLEL_DAY_WRITES = 8         # a 90-day plan is 90 documents: one after the other, 0.1 s each would take 9 s
+
+# A patient's record is ONE document and Firestore stores at most 1 MiB. Without a limit, a record that is full would
+# refuse every later write, also a critical reading, a hold and its clearance. The patient's own plans therefore stop at
+# this size (about 1,600 plans); the rest stays free for the event list (at most 2,000 entries) and the critical path.
+MAX_RECORD_BYTES = 700_000
+
+
+def stored_bytes(value) -> int:
+    """The size of a value in Firestore (https://firebase.google.com/docs/firestore/storage-size)."""
+    if isinstance(value, dict):
+        return sum(len(k.encode()) + 1 + stored_bytes(v) for k, v in value.items())
+    if isinstance(value, (list, tuple)):
+        return sum(map(stored_bytes, value))
+    if isinstance(value, str):
+        return len(value.encode()) + 1
+    return 1 if value is None or isinstance(value, bool) else 8
+
+
+def record_bytes(state: MealPlanPatientState) -> int:
+    return stored_bytes(_json(state))
+
+
+def history_full(state: MealPlanPatientState) -> bool:
+    """No room for another plan started by the patient. The event list has its own limit and is not counted."""
+    return record_bytes(state.model_copy(update={"processed_events": ()})) > MAX_RECORD_BYTES
 
 
 def gmp_operation_timeout() -> float:

@@ -9,7 +9,7 @@ import { mount } from '../ui/layout.js';
 import { t } from '../core/i18n.js';
 import { $, qint } from '../core/dom.js';
 import { getPatients } from '../data/api.js';
-import { patientUid } from '../data/gmp-hold-patient.js';
+import { patientErrorKind, patientUid } from '../data/gmp-hold-patient.js';
 import { GMP_CONFIGURED, getHold, clearHold, gmpErrorKind } from '../data/gmp-clinician.js';
 import { gmpHoldHtml, gmpNotConfiguredHtml, gmpErrorHtml, resultHtml, patientListHtml } from '../ui/gmp-hold-ui.js';
 
@@ -26,15 +26,19 @@ if (!pid) {
     `<div id="gh-msg"></div><div class="panel cr-sec" id="gh-root">${loading}</div>`);
   const say = html => { const m = $('#gh-msg'); if (m) m.innerHTML = html; };
   let uid = null;
-  async function load() {
+  // typed: the reference of a clearance that did not succeed; it is kept so the doctor does not write it again. The
+  // evaluation must always be confirmed anew.
+  async function load(typed = '') {
     const box = $('#gh-root');
     if (!GMP_CONFIGURED()) { box.innerHTML = gmpNotConfiguredHtml(); return; }
-    try { uid = uid ?? await patientUid(pid); } catch (_) { uid = null; }
+    try { uid = uid ?? await patientUid(pid); }
+    catch (e) { box.innerHTML = gmpErrorHtml(patientErrorKind(e)); return; }
     if (!uid) { box.innerHTML = gmpErrorHtml('no_uid'); return; }
     try {
       box.innerHTML = gmpHoldHtml(await getHold(uid));
     } catch (e) { box.innerHTML = gmpErrorHtml(gmpErrorKind(e), e?.detail); return; }
     const f = $('#gh-clear');
+    if (f && typed) f.elements.reference.value = typed;
     if (f) f.onsubmit = async ev => {
       ev.preventDefault();
       if (!f.elements.evaluated.checked) { say(gmpErrorHtml('evaluation_required')); return; }
@@ -42,9 +46,10 @@ if (!pid) {
       if (ref.length < 3) { say(gmpErrorHtml('reference_required')); f.elements.reference.focus(); return; }
       if (!confirm(t('gh.clear_q'))) return;
       f.querySelector('[type=submit]').disabled = true;
+      let failed = false;
       try { await clearHold(uid, ref); say(resultHtml('ok', 'gh.cleared')); }
-      catch (e) { say(gmpErrorHtml(gmpErrorKind(e), e?.detail)); }
-      load();
+      catch (e) { failed = true; say(gmpErrorHtml(gmpErrorKind(e), e?.detail)); }
+      load(failed ? ref : '');
     };
   }
   await load();

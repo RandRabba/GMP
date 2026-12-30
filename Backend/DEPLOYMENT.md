@@ -29,6 +29,7 @@ approved clinical inputs are pinned (see "Activation").
 | `DMS_GMP_SERVICE_SECRET` | yes | shared secret of the service assertions (>= 32 chars, same value as `GMP_SERVICE_SECRET` on the System Backend); unset = GMP service calls answer 503 |
 | `DMS_GMP_FIRESTORE_TIMEOUT_SECONDS` | no (10) | bound of every GMP Firestore operation |
 | `DMS_GMP_RATE_LIMITS` | no | e.g. `generate=10/60,assess=30/60,confirm=10/60,preview=30/60` (defaults); `off` disables. In-memory per instance |
+| `DMS_GMP_FOOD_PREFERENCES` | no (`off`) | `on` lets patients store liked and disliked foods, which order the meals (never the safety rules). Leave it off until decision D8 is made; the app has no screen for it |
 | `DMS_GMP_METRICS_TOKEN` | monitoring | bearer token of `/gmp/internal/metrics` (>= 32 chars, different from every other secret); unset = 503 |
 | `DMS_GMP_ALERT_LIMITS` | no | limits of the monitor command (section 6), e.g. `unavailable=10` |
 | `DMS_GMP_ALERT_URL` | monitoring | https address the monitor command sends every alert to (section 6); unset = alerts are only printed |

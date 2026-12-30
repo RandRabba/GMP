@@ -57,9 +57,13 @@ from test_gmp_dms_integration import H, ItVerifier  # noqa: E402
 TZ = "Asia/Bahrain"
 EGGS, BANANA, APPLE = "usda_fdc:748967", "usda_fdc:1105314", "usda_fdc:1750341"
 BREAD, WALNUTS, DRAGONFRUIT = "usda_fdc:2758994", "usda_fdc:2346394", "usda_fdc:9000001"
+SALMON = "usda_fdc:2684440"
 TARGETS = scenario_data.TARGETS
 SWAP = {"rule_id": "SUB-SYN-WALNUT-BREAD", "from_food_ref": WALNUTS, "to_food_ref": BREAD,       # SYNTHETIC rule
         "amount_ratio": 1.2, "meal_types": ("breakfast",)}
+# SYNTHETIC rules for a food the patient must not eat. Nobody has confirmed that this bread is free of tree nuts.
+TO_BREAD = {**SWAP, "uses": ("allergen",)}
+TO_BANANA = {**TO_BREAD, "rule_id": "SUB-SYN-WALNUT-FRUIT", "to_food_ref": BANANA, "amount_ratio": 3.0}
 # SYNTHETIC: who may eat what is not reviewed for any food. Cheddar and mozzarella are left out on purpose: unknown.
 VEGETARIAN = {f"usda_fdc:{n}": {"vegetarian": v} for v, ids in {
     "compatible": (748967, 2758994, 321360, 2346396, 746772, 1105314, 330137, 325430, 323294, 328841, 2346406, 2644283,
@@ -79,6 +83,13 @@ def releases(tmp_path_factory):
             "measured_only": synthetic_release.release_files(tmp_path_factory.mktemp("measured"), **{
                 "preservation.enabled": True, "preservation.accept_estimated_portions": False,
                 "preservation.max_history_meals_per_type": 3}),
+            "keeps_meals_often": synthetic_release.release_files(tmp_path_factory.mktemp("often"), **{
+                "variety.max_uses_in_window": 7, "preservation.enabled": True,
+                "preservation.accept_estimated_portions": True, "preservation.max_history_meals_per_type": 3}),
+            "exchanges_unsuitable": synthetic_release.release_files(
+                tmp_path_factory.mktemp("exchange"), [TO_BREAD, TO_BANANA], **{
+                    "variety.max_uses_in_window": 7, "preservation.enabled": True,
+                    "preservation.accept_estimated_portions": True, "preservation.max_history_meals_per_type": 3}),
             "with_substitution": synthetic_release.release_files(tmp_path_factory.mktemp("substitution"), [SWAP], **{
                 "preservation.enabled": True, "preservation.accept_estimated_portions": True,
                 "preservation.max_history_meals_per_type": 3})}
@@ -421,6 +432,51 @@ def test_a8_an_ingredient_is_replaced_only_under_an_approved_rule(gmp):
         assert set(s["meal"]["target_check"].values()) <= {"within", "not_targeted"}
     assert from_meal(gmp.active(uid), rid) == kept
     assert [i.food_ref for i in bundle(uid).confirmed_meals.items[0].items] == [EGGS, WALNUTS]   # history untouched
+
+
+def test_a9_a_food_with_the_patients_allergen_is_exchanged_only_under_a_rule_for_that_case(gmp):
+    """The unsafe case, across both backends: the allergy and the meal come from the patient's DMS record. SYNTHETIC
+    rule. Whether GMP may do this at all is an open decision; without such a rule the meal is not used."""
+    uid = ready_patient("tree_nuts", snack=False)
+    for p in ("salmon_rice", "eggs_rice"):
+        confirmed_meal(uid, p, "lunch")
+    rid = confirmed_meal(uid, "eggs_walnuts", "breakfast")                # the only possible breakfast of this patient
+    refusal = gmp.use("keeps_meals_often").refused(uid)                   # no rule: the meal is dropped, not altered
+    assert "confirmed_meal_contains_patient_allergen" in {e["reason_code"] for e in refusal["exclusions_summary"]}
+    plan = gmp.use("exchanges_unsuitable").plan(uid)
+    kept = from_meal(plan, rid)
+    assert kept and WALNUTS not in plan["foods"]
+    for s in kept:
+        change = s["meal"]["change"]
+        # the bread rule comes first, but this bread is not confirmed free of tree nuts for the patient
+        assert (change["from_food_ref"], change["to_food_ref"]) == (WALNUTS, BANANA)
+        assert change["substitution_rule_id"] == TO_BANANA["rule_id"]
+        assert "food:contains_patient_allergen" in change["fixes"]
+        assert set(s["meal"]["target_check"].values()) <= {"within", "not_targeted"}
+    assert_only_verified_foods(gmp, plan, "tree_nuts")
+    assert from_meal(gmp.active(uid), rid) == kept
+
+
+def test_a10_food_preferences_kept_by_gmp_order_the_meals_and_never_beat_the_allergy(gmp, monkeypatch):
+    """Preferences are GMP's own data (DMS has no such field) and are off unless switched on (open decision D8)."""
+    uid = ready_patient(snack=False)
+    assert gmp.get("/food-preferences", uid).status_code == 404
+    monkeypatch.setenv("DMS_GMP_FOOD_PREFERENCES", "on")
+    def salmon(plan):
+        return sum(i["food_ref"] == SALMON for s in slots(plan) for i in s["meal"]["items"])
+    def prefer(who, **choice):
+        res = gmp.http.put("/gmp/food-preferences", json={"liked": [], "disliked": [], **choice}, headers=H(f"it-{who}"))
+        assert res.status_code == 200, res.text
+    prefer(uid, liked=[SALMON])
+    assert salmon(gmp.plan(uid)) > 0
+    prefer(uid, disliked=[SALMON])
+    assert salmon(gmp.plan(uid)) == 0
+    allergic = ready_patient("fish", snack=False)
+    add_safe_meals(allergic)
+    prefer(allergic, liked=[SALMON])
+    plan = gmp.use("keeps_meals_often").plan(allergic)
+    assert salmon(plan) == 0 and SALMON not in plan["foods"]              # named only in the list of excluded foods
+    assert_only_verified_foods(gmp, plan, "fish")
 
 
 # =================================================================================================== B: snacks

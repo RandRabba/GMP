@@ -2,6 +2,10 @@
 // patient-info answer. READ ONLY: one GET through the System Backend's authenticated API; nothing is written there.
 import { http } from './http.js';
 
+// Why the account id could not be read: only an answer about this patient (403, 404) means "no account id"; anything
+// else (no connection, a server error) is a failure of the System Backend, not a fact about the patient.
+export const patientErrorKind = e => ([403, 404].includes(e?.status) ? 'no_uid' : 'patient_info');
+
 export async function patientUid(id, get = p => http.get(p)) {
   const n = Number(id);
   if (!Number.isInteger(n) || n <= 0) return null;

@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .catalogue import FoodCatalogue
-from .contracts import PatientDataBundle, allergen_verdict
+from .contracts import UNSUITABLE_FOOD_REASONS, PatientDataBundle, allergen_verdict
 from .policy import GenerationPolicy
 from .text_screen import medication_problem
 
@@ -61,6 +61,17 @@ class FoodFilter:
         if medication_problem(food.name_en) or medication_problem(food.name_ar):
             return "food_name_fails_text_screen"
         return None
+
+    def unsuitable_reasons(self, ref: str) -> tuple[str, ...]:
+        """EVERY reason of UNSUITABLE_FOOD_REASONS that applies to the food for this patient (reason() stops at the
+        first); empty when reason() is none of them."""
+        if self.reason(ref) not in UNSUITABLE_FOOD_REASONS:
+            return ()
+        food = self.catalogue.foods[ref]
+        verdict = allergen_verdict(food, self.bundle.allergies.allergens)
+        return (*((verdict,) if verdict else ()),
+                *(f"restriction_not_confirmed_{r}" for r in self.bundle.dietary_restrictions.items
+                  if food.dietary_attributes[r] != "compatible"))
 
     def allowed(self, ref: str) -> bool:
         return self.reason(ref) is None

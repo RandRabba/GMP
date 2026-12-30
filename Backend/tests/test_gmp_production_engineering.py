@@ -11,7 +11,7 @@ import pytest
 pytest.importorskip("dms_ml.meal_plan", reason="the ML meal-plan library is not on the path")
 
 import gmp_meal_plan_fixtures as fx  # noqa: E402
-from app.gmp.meal_plans import plan_store, service_auth  # noqa: E402
+from app.gmp.meal_plans import plan_store, rate_limit, service_auth  # noqa: E402
 from app.gmp.meal_plans.rate_limit import RateLimited, SlidingWindowLimiter, parse  # noqa: E402
 from app.main import app  # noqa: E402
 from app.routers import gmp_meal_plans as r  # noqa: E402
@@ -20,6 +20,19 @@ from test_gmp_meal_replacement import (A, B, H, SECRET, _critical, confirm, env,
 
 
 # ------------------------------------------------------------------------------------------------ rate limiting
+def test_the_rate_limiter_forgets_users_who_stopped_sending_requests(monkeypatch):
+    monkeypatch.setattr(rate_limit, "KEEP_AT_MOST", 100)
+    now = [0.0]
+    lim = rate_limit.SlidingWindowLimiter({"generate": (2, 60.0)}, clock=lambda: now[0])
+    for n in range(5000):
+        now[0] += 1
+        lim.check(f"user-{n}", "generate")
+    assert len(lim._hits) <= 200                       # 60 users are inside the window; it was one entry for all 5,000
+    lim.check("user-4999", "generate")                                       # those inside the window are still counted
+    with pytest.raises(rate_limit.RateLimited):
+        lim.check("user-4999", "generate")
+
+
 def test_rate_limit_configuration_is_strict():
     assert parse(None) == {"generate": (10, 60.0), "assess": (30, 60.0), "confirm": (10, 60.0),
                            "preview": (30, 60.0)}

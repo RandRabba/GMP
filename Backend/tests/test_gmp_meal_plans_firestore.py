@@ -32,6 +32,8 @@ pytest.importorskip("google.cloud.firestore", reason="google-cloud-firestore is 
 from test_gmp_meal_plans import *  # noqa: E402,F401,F403  (re-collect every meal-plan test on Firestore)
 from test_gmp_meal_plans import (A, B, H, body, event, ep, make_plan, run_endpoint, state,  # noqa: E402
                                  tick)
+from test_gmp_random_histories import *  # noqa: E402,F401,F403  (long random histories on Firestore)
+from test_gmp_record_size import test_a_full_record_stops_new_plans_but_never_the_critical_path  # noqa: E402,F401
 
 from app.store import FirestoreStore, StoreError, get_store  # noqa: E402
 

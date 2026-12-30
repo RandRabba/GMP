@@ -43,6 +43,8 @@ class MealOption:
     change: dict | None = None
     familiarity: int = 0
     change_size: float = 0.0
+    disliked: int = 0                 # number of foods the patient dislikes / likes (new meals only)
+    liked: int = 0
 
     @property
     def origin_rank(self) -> int:

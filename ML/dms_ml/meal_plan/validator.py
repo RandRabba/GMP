@@ -232,6 +232,16 @@ def _replacement(plan, previous, c: _Checks):
         c.fail("V23_replacement", f"day {day_index} {s.slot_id}: the record does not describe the replaced meal")
 
 
+def _unsuitable(food, bundle) -> list[tuple[str, str]]:
+    """Why this patient may not eat a catalogue food: (the use a substitution rule must state, the reason code)."""
+    if food is None:
+        return []
+    verdict = allergen_verdict(food, bundle.allergies.allergens)
+    return ([("allergen", verdict)] if verdict else []) + \
+        [("dietary_restriction", f"restriction_not_confirmed_{r}") for r in bundle.dietary_restrictions.items
+         if food.dietary_attributes[r] != "compatible"]
+
+
 def _run(plan, request, snapshot, catalogue, registry, policy, c: _Checks, category_rules=None):
     bundle = snapshot.bundle
     ts = bundle.nutrition_targets.target_set
@@ -399,9 +409,14 @@ def _run(plan, request, snapshot, catalogue, registry, policy, c: _Checks, categ
                                                    "recorded item")
                     else:
                         n = diffs[0]
+                        # an item of the ORIGINAL meal that this patient may not eat (recomputed here)
+                        unsuitable = {m: why for m, (f, _, _) in enumerate(orig)
+                                      if (why := _unsuitable(catalogue.foods.get(f), bundle))}
                         if (ch.from_food_ref, F(ch.from_amount), ch.unit) != orig[n] or \
                                 (ch.to_food_ref, F(ch.to_amount), ch.unit) != got[n]:
                             c.fail("V21_preservation", f"{where}: the recorded change does not match the items")
+                        if unsuitable and set(unsuitable) != {n}:
+                            c.fail("V21_preservation", f"{where}: the exchanged item is not the one unsuitable food")
                         if ch.kind == "portion_adjustment":
                             if not any(_stepped(orig[n][1] * r, rules.amount_step) == got[n][1]
                                        for r in adjust_grid):
@@ -411,17 +426,24 @@ def _run(plan, request, snapshot, catalogue, registry, policy, c: _Checks, categ
                             if rule is None or rule.from_food_ref != orig[n][0] or rule.to_food_ref != got[n][0] \
                                     or slot.meal_type not in rule.meal_types:
                                 c.fail("V21_preservation", f"{where}: substitution rule missing / not approved")
+                            elif not ({use for why in unsuitable.values() for use, _ in why} or {"meet_targets"}) \
+                                    <= set(rule.uses):
+                                c.fail("V21_preservation", f"{where}: the substitution rule does not state this use")
                             elif _stepped(orig[n][1] * F(rule.amount_ratio), rules.amount_step) != got[n][1]:
                                 c.fail("V16_portions", f"{where}: substituted amount does not follow the rule")
-                        eff = {k: mt[k][0] - _sum([_expected_item(catalogue.food(f), a) for f, a, _ in orig])[k][0]
-                               for k in NUTRIENT_KEYS} if all(catalogue.foods.get(f) for f, _, _ in orig) else {}
+                        was = _sum([_expected_item(catalogue.food(f), a) for f, a, _ in orig]) \
+                            if all(catalogue.foods.get(f) for f, _, _ in orig) else {}
+                        eff = {k: mt[k][0] - was[k][0] for k in was}
+                        if {k for k in was if was[k][2] and mt[k][2]} - set(ch.nutrient_effect):
+                            c.fail("V21_preservation", f"{where}: the recorded nutrient effect is incomplete")
                         for k, v in ch.nutrient_effect.items():
                             if k in eff and F(v) != eff[k]:
                                 c.fail("V21_preservation", f"{where}: recorded nutrient effect for {k} is wrong")
                         if plan.schema_version != "1.0.0" and all(catalogue.foods.get(f) for f, _, _ in orig):
                             # WHY the meal was changed: recomputed independently from the ORIGINAL meal
                             before = _check(_sum([_expected_item(catalogue.food(f), a) for f, a, _ in orig]), ranges)
-                            failing = tuple(sorted(f"{k}:{v}" for k, v in before.items() if v in ("below", "above")))
+                            failing = tuple(sorted([f"{k}:{v}" for k, v in before.items() if v in ("below", "above")]
+                                                   + [f"food:{code}" for why in unsuitable.values() for _, code in why]))
                             if not failing:
                                 c.fail("V21_preservation", f"{where}: the original meal already met its targets - "
                                                            "a modification is not allowed")
@@ -433,7 +455,8 @@ def _run(plan, request, snapshot, catalogue, registry, policy, c: _Checks, categ
                             if key not in minimal_cache:
                                 minimal_cache[key] = _fitting_adjustments(orig, ranges, catalogue, rules.amount_step,
                                                                           adjust_grid)
-                            fitting = minimal_cache[key]
+                            # no amount of a food the patient may not eat is a smaller change than removing it
+                            fitting = [] if unsuitable else minimal_cache[key]
                             if ch.kind == "ingredient_substitution" and fitting:
                                 c.fail("V21_preservation", f"{where}: a permitted one-item portion adjustment meets "
                                                            "the targets - a substitution is not the minimal change")

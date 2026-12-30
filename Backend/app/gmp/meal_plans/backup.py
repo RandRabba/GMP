@@ -49,7 +49,10 @@ from . import plan_store
 
 # restore order: everything a state revision references first, the commit points (states) last
 COLLECTIONS = (plan_store.SNAPSHOTS, plan_store.DAYS, plan_store.HEADERS, plan_store.REQUESTS, plan_store.EVENTS,
-               plan_store.REGEN_INPUTS, plan_store.ASSERTIONS, plan_store.ASSESSMENTS, plan_store.STATES)
+               plan_store.REGEN_INPUTS, plan_store.ASSERTIONS, plan_store.ASSESSMENTS, plan_store.PREFERENCES,
+               plan_store.STATES)
+#: collections a backup made before they existed does not name (it holds none of their documents)
+ADDED_LATER = (plan_store.PREFERENCES,)
 
 
 class BackupInvalid(ValueError):
@@ -127,7 +130,9 @@ def parse(lines: list[str]) -> list[dict]:
         if seen[(d["collection"], d["id"])] > 1:
             raise BackupInvalid(f"document {d['collection']}/{d['id']} appears more than once")
     counts = Counter(d["collection"] for d in docs)
-    if head.get("collections") != {c: counts[c] for c in COLLECTIONS}:
+    stated = head.get("collections")
+    if not isinstance(stated, dict) or {**dict.fromkeys(ADDED_LATER, 0), **stated} != \
+            {c: counts[c] for c in COLLECTIONS}:
         raise BackupInvalid("collection counts differ from the documents")
     wrong = ownership_problems(docs)
     if wrong:
@@ -147,6 +152,7 @@ def _own_id(coll: str, x: dict) -> str | None:
                 plan_store.SNAPSHOTS: lambda: x["snapshot_id"],
                 plan_store.REQUESTS: lambda: f"{x['patient_id']}_{x['request_id']}",
                 plan_store.EVENTS: lambda: plan_store.event_doc_id(x["patient_id"], x["event_id"]),
+                plan_store.PREFERENCES: lambda: x["patient_id"],
                 plan_store.ASSESSMENTS: lambda: x["assessment_id"]}.get(coll, lambda: None)()
     except (KeyError, TypeError, ValueError, AttributeError):
         return ""

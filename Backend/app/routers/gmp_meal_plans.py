@@ -32,6 +32,10 @@ Patient meal replacement (app/gmp/meal_plans/replacements.py; GMP decides suitab
                                             recomputed and re-validated; 201 new active plan | 200 refused | 409
     Bodies accept ids only (extra fields refused): no amount, nutrient value or suitability can be sent by a client.
 
+    GET  /gmp/food-preferences              patient: their liked / disliked foods and the foods to choose from
+    PUT  /gmp/food-preferences              patient: replace them (two empty lists delete them). Both answer 404 unless
+                                            DMS_GMP_FOOD_PREFERENCES=on (open decision D8; off by default)
+
 Answers: 201 generated | 200 refused (with reasons) | 409 on hold / conflicting request id | 503 retry later
 (source or storage unavailable; nothing changed) | 503 not configured (library, Firebase or service secret missing).
 """
@@ -48,6 +52,7 @@ from pydantic import BaseModel, ConfigDict, Field
 import hashlib
 import hmac
 import logging
+import re
 
 from ..config import now as clock
 from ..gmp.meal_plans.identity import (FirebaseTokenVerifier, IdentityNotConfigured, IdentityUnavailable,
@@ -137,13 +142,17 @@ def _svc():
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
 
 
+#: The account ids the stored contracts accept (dms_ml.meal_plan.contracts.ID). Ids made by Firebase always match.
+ACCOUNT_ID = r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+
+
 def firebase_identity(creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
                       verifier=Depends(get_token_verifier)):
     if creds is None or not creds.credentials:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Missing Firebase ID token",
                             headers={"WWW-Authenticate": "Bearer"})
     try:
-        return verifier.verify(creds.credentials)
+        who = verifier.verify(creds.credentials)
     except IdentityNotConfigured:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Firebase verification is not configured") from None
     except IdentityUnavailable:          # an outage, not a wrong token: the app must not ask the patient to sign in again
@@ -152,6 +161,10 @@ def firebase_identity(creds: HTTPAuthorizationCredentials | None = Depends(_bear
     except InvalidIdentity:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired Firebase ID token",
                             headers={"WWW-Authenticate": "Bearer"}) from None
+    if not re.fullmatch(ACCOUNT_ID, who.uid):   # a genuine account, so not 401: signing in again would not help
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "This account cannot use GMP: its account id has an "
+                                                       "unsupported form")
+    return who
 
 
 class MealPlanRequestIn(BaseModel):
@@ -165,7 +178,7 @@ class MealPlanRequestIn(BaseModel):
 class HoldClearanceIn(BaseModel):
     # stripped like the stored hold contract, so a blank reference is refused here (422), never at save time
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    patient_uid: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")
+    patient_uid: str = Field(pattern=ACCOUNT_ID)
     decision_reference: str = Field(min_length=3, max_length=200)
 
 
@@ -313,6 +326,54 @@ def one_meal_plan(plan_id: str, identity=Depends(firebase_identity), store: Stor
     version = next(v for v in st.versions if v.plan_id == plan_id)
     return {"status": version.status, "version": _dump(version), "plan": _dump(plan),
             "meal_names": _meal_names(engine, plan)}
+
+
+# --------------------------------------------------------------------------------------------- food preferences
+class FoodPreferencesIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    liked: list[str] = Field(max_length=100)
+    disliked: list[str] = Field(max_length=100)
+
+
+def _preferences():
+    _svc()
+    from ..gmp.meal_plans import preferences
+    try:
+        on = preferences.enabled()
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, f"GMP misconfigured: {exc}") from None
+    if not on:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Food preferences are not available")
+    return preferences
+
+
+@router.get("/food-preferences")
+def read_food_preferences(identity=Depends(firebase_identity), store: Store = Depends(get_gmp_store),
+                          engine=Depends(get_engine_config), limiter=Depends(get_rate_limiter)):
+    prefs = _preferences()
+    _limit(limiter, identity.uid, "preview")
+    from ..gmp.meal_plans.plan_store import PlanUnreadable
+    try:
+        chosen, foods = prefs.load(store, identity.uid), prefs.choices(engine.catalogue)
+    except (StoreError, PlanUnreadable):
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Food preferences cannot be read right now") from None
+    return {**prefs.shown(chosen, foods), "foods": foods}
+
+
+@router.put("/food-preferences")
+def write_food_preferences(body: FoodPreferencesIn, identity=Depends(firebase_identity),
+                           store: Store = Depends(get_gmp_store), engine=Depends(get_engine_config),
+                           now=Depends(get_clock), limiter=Depends(get_rate_limiter)):
+    prefs = _preferences()
+    _limit(limiter, identity.uid, "preview")
+    try:
+        chosen = prefs.save(store, identity.uid, body.liked, body.disliked, engine.catalogue, now())
+    except prefs.PreferencesInvalid as exc:
+        raise HTTPException(422, str(exc)) from None
+    except StoreError:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Food preferences cannot be saved right now") from None
+    foods = prefs.choices(engine.catalogue)
+    return {**prefs.shown(chosen, foods), "foods": foods}
 
 
 # ------------------------------------------------------------------------------------------ patient meal replacement

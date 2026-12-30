@@ -148,10 +148,11 @@ class ReplacementInputs:
 
 # ------------------------------------------------------------------------------------------------------ helpers
 def relevant_patient_data_sha256(snapshot: PatientDataSnapshot) -> str:
-    """Hash of the patient data a replacement depends on: the whole bundle except its delivery time and the glucose
+    """Hash of the patient data a replacement depends on: the whole bundle except its delivery time, the patient's food
+    preferences (they order the suggestions, they decide nothing about a meal) and the glucose
     readings (monitoring data the replacement checks do not use; a critical reading reaches GMP as a safety event,
     which blocks replacement separately)."""
-    data = snapshot.bundle.model_dump(mode="json", exclude={"generated_at", "glucose_readings"})
+    data = snapshot.bundle.model_dump(mode="json", exclude={"generated_at", "glucose_readings", "food_preferences"})
     return sha256_of(data)
 
 
@@ -569,7 +570,8 @@ def assess_replacement(inp: ReplacementInputs, *, day_index: int, slot_id: str, 
 def replacement_candidates(inp: ReplacementInputs, *, day_index: int, slot_id: str,
                            exclude: tuple[str, ...] = ()) -> list[str]:
     """Template ids GMP may suggest for the slot, in a deterministic order: same-category meals first, then meals
-    allowed by an approved cross-category rule; the current meal and ``exclude`` are left out."""
+    allowed by an approved cross-category rule; within each group, meals with fewer disliked and then more liked
+    foods first. The current meal and ``exclude`` are left out."""
     if not (1 <= day_index <= len(inp.plan.days)):
         return []
     day = inp.plan.days[day_index - 1]
@@ -578,6 +580,7 @@ def replacement_candidates(inp: ReplacementInputs, *, day_index: int, slot_id: s
         return []
     cur = slot.meal.template.template_id if slot.meal.origin == "new" and slot.meal.template else None
     seed = inp.plan.metadata.seed
+    preferences = inp.snapshot.bundle.food_preferences
     out = []
     for t in inp.registry.usable_templates():
         if t.template_id == cur or t.template_id in exclude:
@@ -590,8 +593,11 @@ def replacement_candidates(inp: ReplacementInputs, *, day_index: int, slot_id: s
         else:
             continue
         rot = hashlib.sha256(f"{seed}|replace|{day_index}|{slot_id}|{t.template_id}".encode()).hexdigest()
-        out.append((rank, rot, t.template_id))
-    return [x[2] for x in sorted(out)]
+        foods = {c.food_ref for c in t.components}
+        taste = (len(foods.intersection(preferences.disliked)), -len(foods.intersection(preferences.liked))) \
+            if preferences else (0, 0)
+        out.append((rank, taste, rot, t.template_id))
+    return [x[3] for x in sorted(out)]
 
 
 def replacement_alternatives(inp: ReplacementInputs, *, day_index: int, slot_id: str, exclude: tuple[str, ...] = (),

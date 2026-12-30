@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 import gmp_meal_plan_fixtures as fx  # noqa: E402
 from app.gmp.meal_plans import lifecycle, orchestrator, plan_store, service_auth  # noqa: E402
+from app.gmp.meal_plans.identity import VerifiedIdentity  # noqa: E402
 from app.gmp.meal_plans.state import GlucoseEvent  # noqa: E402
 from app.main import app  # noqa: E402
 from app.routers import gmp_meal_plans as r  # noqa: E402
@@ -81,6 +82,22 @@ def test_requests_need_a_valid_firebase_token(env):
     assert c.post("/gmp/meal-plans", json=body()).status_code == 401
     assert c.post("/gmp/meal-plans", json=body(), headers={"Authorization": "Bearer nope"}).status_code == 401
     assert c.get("/gmp/meal-plans/active").status_code == 401
+
+
+@pytest.mark.parametrize("uid", ["user@example.com", "a/b", "_abc", "a b", "-x", "abc\n"])
+def test_an_account_id_that_gmp_cannot_store_is_refused_clearly_and_nothing_is_stored(env, uid):
+    """Firebase creates ids of letters and digits; a project can also give accounts ids of its own."""
+    app.dependency_overrides[r.get_token_verifier] = lambda: type("V", (), {
+        "verify": lambda self, token: VerifiedIdentity(uid=uid, token=token)})()
+    env["source"].bundles[uid] = fx.bundle(A)
+    for res in (env["client"].post("/gmp/meal-plans", json=body(), headers=H("x")),
+                env["client"].get("/gmp/meal-plans/active", headers=H("x")),
+                env["client"].post("/gmp/meal-plans/holds/clear", headers=H("x"),
+                                   json={"patient_uid": A, "decision_reference": "SYNTHETIC"})):
+        assert (res.status_code, res.json()["detail"]) == (403, "This account cannot use GMP: its account id has an "
+                                                                "unsupported form")
+        assert uid.strip() not in res.text
+    assert env["source"].calls == 0 and env["store"].query(plan_store.STATES) == []
 
 
 def test_unconfigured_firebase_verification_answers_503(env):

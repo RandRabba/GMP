@@ -1,0 +1,3 @@
+# A patch marks an empty context line with one space. That is its format, not an error: "git diff --check", the first job
+# of the CI, must not refuse it.
+*.patch -whitespace

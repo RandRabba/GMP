@@ -213,6 +213,16 @@ def test_a_reviewed_substitution_rule_is_released_and_listed():
     assert build_release(settings(), CAND, EVID, DEFS, PROP).registry.substitutions == ()            # none by default
 
 
+def test_a_released_rule_replaces_an_unsuitable_food_only_when_the_release_file_says_so():
+    def released(**extra):
+        rel = build_release(settings(substitutions=({**RULE, **extra},)), CAND, EVID, DEFS, PROP, reviewers=REVIEWERS)
+        return rel.registry.usable_substitutions()[0]
+    assert released().uses == ("meet_targets",)
+    assert released(uses=("allergen",)).uses == ("allergen",)
+    with pytest.raises(ReleaseRefused, match="invalid rule"):
+        released(uses=("always",))
+
+
 def test_no_substitution_rule_can_be_released_while_no_reviewer_is_registered():
     with pytest.raises(ReleaseRefused, match="is not registered"):
         build_release(settings(substitutions=(RULE,)), CAND, EVID, DEFS, PROP)

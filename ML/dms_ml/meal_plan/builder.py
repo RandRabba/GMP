@@ -3,6 +3,11 @@
 Ranking inside a slot (deterministic, after the hard filters):
   1. origin: preserved < modified < new         (meal preservation is never overridden by a preference)
   2. change size of a PATIENT meal (smaller first): kept < smallest portion adjustment < ... < substitution
+  2p. the patient's food preferences, when the patient data carry any (NEW meals only): meals with fewer disliked
+     foods first - also before "avoid yesterday" and within-day variety - then, after those two, meals with more
+     liked foods. An order only: a disliked food is still used when nothing else fits, no option is removed, and the
+     hard filters ran before. The days are first built without the preferences; every patient meal of that result keeps
+     its day and slot, and the preferences order the rest (build_days_with_preferences)
   2a. (engine 1.3.0, MAIN meals only) a NEW meal used on the PREVIOUS day ranks after the other new meals
      ("avoid yesterday"). A preference only: the meal stays allowed, so a repeat is still chosen when no
      alternative fits; preserved / modified patient meals are unaffected (origin ranks first)
@@ -54,7 +59,7 @@ from __future__ import annotations
 
 import hashlib
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .arithmetic import dec
 from .catalogue import FoodCatalogue
@@ -91,6 +96,9 @@ def slot_options(request: GenerationRequest, targets: TargetSet, bundle: Patient
                  usable_meal_ids: frozenset[str] | None = None) -> dict[str, list[MealOption]]:
     eaten = {it.food_ref for m in bundle.confirmed_meals.items for it in m.items
              if usable_meal_ids is None or m.meal_record_id in usable_meal_ids}
+    preferences = bundle.food_preferences
+    disliked = frozenset(preferences.disliked) if preferences else frozenset()
+    liked = frozenset(preferences.liked) if preferences else frozenset()
     options: dict[str, list[MealOption]] = {}
     for slot in request.slot_configuration.slots:
         ranges = targets.per_slot[slot.slot_id]
@@ -125,6 +133,8 @@ def slot_options(request: GenerationRequest, targets: TargetSet, bundle: Patient
                                        variety_key=f"template:{t.template_id}", origin="new", items=items,
                                        item_nutrients=nuts, totals=totals,
                                        template=TemplateRef(template_id=t.template_id, version=t.version),
+                                       disliked=len(disliked & {c.food_ref for c in t.components}),
+                                       liked=len(liked & {c.food_ref for c in t.components}),
                                        familiarity=fam, change_size=float(abs(scale - 1))))
         options[slot.slot_id] = opts
     return options
@@ -140,7 +150,7 @@ def _rank(opts: list[MealOption], seed: str, day: int, slot: str, recent: Counte
     last_used = last_used or {}
     def key(o: MealOption):
         new = o.origin == "new"
-        return (o.origin_rank, 0.0 if new else o.change_size, -o.familiarity, recent[o.variety_key],
+        return (o.origin_rank, 0.0 if new else o.change_size, o.disliked, -o.liked, -o.familiarity, recent[o.variety_key],
                 last_used.get(o.variety_key, 0), o.change_size if new else 0.0, _rotation(seed, day, slot, o.key),
                 o.key)
     return sorted(opts, key=key)
@@ -157,8 +167,9 @@ class SearchStats:
 
 
 def build_days(request: GenerationRequest, targets: TargetSet, options: dict[str, list[MealOption]], *,
-               policy: GenerationPolicy, seed: str, stats: SearchStats | None = None
-               ) -> tuple[list[dict[str, MealOption]] | None, RefusalReason | None]:
+               policy: GenerationPolicy, seed: str, stats: SearchStats | None = None,
+               fixed: list[dict[str, MealOption]] | None = None) -> tuple[list[dict[str, MealOption]] | None, RefusalReason | None]:
+    """``fixed``: per day, the slots whose option is already decided (slot id -> option)."""
     stats = stats if stats is not None else SearchStats()
     slots = request.slot_configuration.slot_ids
     for sid in slots:
@@ -199,8 +210,10 @@ def build_days(request: GenerationRequest, targets: TargetSet, options: dict[str
         # order (origin first: the patient's own meals are never demoted).
         yesterday = set(history[-1]) if history else set()
         for sid in main_slots:
-            ranked[sid] = sorted(ranked[sid], key=lambda o: (o.origin_rank,
+            ranked[sid] = sorted(ranked[sid], key=lambda o: (o.origin_rank, o.disliked,
                                                              o.origin == "new" and o.variety_key in yesterday))
+        if fixed is not None:
+            ranked.update({sid: [o] for sid, o in fixed[day - 1].items()})
         chosen: dict[str, MealOption] = {}
         used: Counter = Counter()
 
@@ -215,7 +228,8 @@ def build_days(request: GenerationRequest, targets: TargetSet, options: dict[str
             sid = slots[i]
             # 1.3.0 within-day variety: an option already placed today moves behind the others of its origin
             # (stable sort; no option is removed). With nothing placed yet the order is unchanged.
-            order = sorted(ranked[sid], key=lambda o: (o.origin_rank, used[o.variety_key] > 0)) if used else ranked[sid]
+            order = sorted(ranked[sid], key=lambda o: (o.origin_rank, o.disliked, used[o.variety_key] > 0)) \
+                if used else ranked[sid]
             for opt in order:
                 if recent[opt.variety_key] + used[opt.variety_key] >= cap:
                     continue
@@ -272,3 +286,20 @@ def build_days(request: GenerationRequest, targets: TargetSet, options: dict[str
                                           f"{deepest[0]} within the variety rules, even after revisiting "
                                           f"earlier days")
     return plan, None
+
+
+def build_days_with_preferences(request: GenerationRequest, targets: TargetSet, options: dict[str, list[MealOption]], *,
+                                policy: GenerationPolicy, seed: str, stats: SearchStats | None = None
+                                ) -> tuple[list[dict[str, MealOption]] | None, RefusalReason | None]:
+    """build_days, with the patient's food preferences as the LAST word only. Another breakfast changes what still fits
+    into the day, so ranking alone could cost the patient one of their own meals or use up the search limit. The plan
+    without preferences therefore decides whether there is a plan and where the patient's own meals are."""
+    if not any(o.disliked or o.liked for opts in options.values() for o in opts):
+        return build_days(request, targets, options, policy=policy, seed=seed, stats=stats)
+    neutral = {sid: [replace(o, disliked=0, liked=0) for o in opts] for sid, opts in options.items()}
+    days, refusal = build_days(request, targets, neutral, policy=policy, seed=seed, stats=stats)
+    if days is None:
+        return None, refusal
+    own = [{sid: o for sid, o in day.items() if o.origin != "new"} for day in days]
+    preferred, _ = build_days(request, targets, options, policy=policy, seed=seed, fixed=own)
+    return preferred if preferred is not None else days, None

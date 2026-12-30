@@ -17,7 +17,7 @@ import re
 import sys
 from urllib.parse import urlparse
 
-from . import metrics, monitor, rate_limit
+from . import metrics, monitor, preferences, rate_limit
 from .library import LibraryUnavailable
 from .release_inputs import PINNED, load_pinned
 
@@ -134,6 +134,12 @@ def check(env: dict[str, str] | None = None, production: bool = True) -> dict:
         limits = rate_limit.parse(raw)
         if limits is None and production:
             errors.append(f"{rate_limit.ENV}=off: rate limiting must stay on in production")
+    except ValueError as exc:
+        errors.append(str(exc))
+
+    # food preferences: a misspelt value must not look like "off"
+    try:
+        preferences.parse(env.get(preferences.ENV))
     except ValueError as exc:
         errors.append(str(exc))
 

@@ -527,6 +527,27 @@ class TargetsField(_StatusField):
         return self
 
 
+MAX_FOOD_PREFERENCES = 100
+
+
+class FoodPreferences(Contract):
+    """Foods the patient likes / dislikes. An ORDER of preference only: it never admits a food that a safety rule
+    excludes and never removes a permitted meal (an allergy or a restriction is entered as such, not as a dislike)."""
+    liked: tuple[FoodRef, ...] = Field((), max_length=MAX_FOOD_PREFERENCES)
+    disliked: tuple[FoodRef, ...] = Field((), max_length=MAX_FOOD_PREFERENCES)
+
+    @model_validator(mode="after")
+    def _v(self):
+        for refs in (self.liked, self.disliked):
+            if list(refs) != sorted(set(refs)):
+                raise ValueError("foods are unique and sorted")
+        if set(self.liked) & set(self.disliked):
+            raise ValueError("a food is either liked or disliked")
+        if not self.liked and not self.disliked:
+            raise ValueError("no preference is stated by leaving the whole field out")
+        return self
+
+
 class PatientDataBundle(Contract):
     """What the System Backend patient-data API returns for ONE patient. Every field has an explicit status;
     nothing is defaulted. Ownership of the data stays with the System Backend."""
@@ -546,6 +567,12 @@ class PatientDataBundle(Contract):
     glucose_readings: GlucoseReadingsField
     confirmed_meals: ConfirmedMealsField
     nutrition_targets: TargetsField
+    food_preferences: FoodPreferences | None = Field(None, description="added by the GMP Backend, which stores them; "
+                                                                       "not part of the System Backend's data")
+
+    @model_serializer(mode="wrap")
+    def _without_absent_preferences(self, handler):
+        return _drop_none(handler(self), ("food_preferences",))
 
     @model_validator(mode="after")
     def _consistent(self):
@@ -717,6 +744,14 @@ class SourceMealRef(Contract):
     revision: int = Field(ge=1)
 
 
+#: Why a food is not allowed for ONE patient although it is a usable catalogue food (the reason codes of
+#: restrictions.FoodFilter), and the use a substitution rule must state to answer it. No other reason can be answered by
+#: exchanging the food.
+UNSUITABLE_FOOD_REASONS: dict[str, str] = {
+    **dict.fromkeys(("contains_patient_allergen", "allergen_unknown_for_patient", "allergen_data_unreviewed"), "allergen"),
+    **{f"restriction_not_confirmed_{r}": "dietary_restriction" for r in DIETARY_RESTRICTIONS}}
+
+
 class MealChange(Contract):
     kind: Literal["portion_adjustment", "ingredient_substitution"]
     item_id: str = Field(pattern=r"^i\d{1,3}$")
@@ -728,14 +763,17 @@ class MealChange(Contract):
     substitution_rule_id: str | None = Field(None, pattern=ID)
     nutrient_effect: dict[NutrientKey, float] = Field(description="to minus from, for exact nutrients only")
     fixes: tuple[str, ...] = Field((), description="WHY the meal was changed: the slot-target checks the ORIGINAL "
-                                                   "meal failed, e.g. 'carbohydrate_g:above' (schema 1.1.0)")
+                                                   "meal failed, e.g. 'carbohydrate_g:above' (schema 1.1.0), and "
+                                                   "'food:<reason>' when the replaced food is not allowed for the "
+                                                   "patient")
 
     @field_validator("fixes")
     @classmethod
     def _fixes(cls, v):
         for f in v:
-            if not re.fullmatch(r"(energy_kcal|carbohydrate_g|protein_g|fat_g|fiber_g):(below|above)", f):
-                raise ValueError(f"not a target-check failure: {f!r}")
+            if not re.fullmatch(r"(energy_kcal|carbohydrate_g|protein_g|fat_g|fiber_g):(below|above)", f) and \
+                    f.removeprefix("food:") not in UNSUITABLE_FOOD_REASONS:
+                raise ValueError(f"not a target-check failure or an unsuitable-food reason: {f!r}")
         if len(set(v)) != len(v) or list(v) != sorted(v):
             raise ValueError("fixes are unique and sorted")
         return v
@@ -748,6 +786,8 @@ class MealChange(Contract):
                 raise ValueError("a portion adjustment keeps the food and changes the amount")
         elif self.from_food_ref == self.to_food_ref or self.substitution_rule_id is None:
             raise ValueError("a substitution changes the food under an approved substitution rule")
+        if any(f.startswith("food:") for f in self.fixes) and self.kind != "ingredient_substitution":
+            raise ValueError("an unsuitable food is replaced, never kept in another amount")
         return self
 
 

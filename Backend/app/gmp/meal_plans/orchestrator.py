@@ -31,7 +31,7 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from ...store import StoreError
-from . import lifecycle, plan_store
+from . import lifecycle, plan_store, preferences
 from .data_source import SourceInvalid, SourceRejected, SourceUnavailable
 from .identity import VerifiedIdentity
 from .library import LibraryUnavailable, ml
@@ -129,7 +129,7 @@ def _generate(lib, store, *, bundle, request_id, patient_id, duration, start, ti
     """-> (MealPlan | GenerationRefusal, NutritionalAssessment | None) (steps 4-6).
     Raises StoreError / PlanUnreadable on storage failure."""
     C = lib.contracts
-    bundle = with_targets(lib, bundle, engine, start, duration)
+    bundle = preferences.apply(store, with_targets(lib, bundle, engine, start, duration))
     snapshot = plan_store.save_snapshot(store, C.make_snapshot(bundle, request_id=request_id, created_at=now))
     try:
         assessment, request = lib.assessment.assess_plan_request(
@@ -185,6 +185,20 @@ def _record_outcome(store, uid, request_id, record) -> None:
         logger.warning("GMP: request outcome record not written (%s); recoverable on retry", type(exc).__name__)
 
 
+def _already_stored(store, uid, request_id, fp, state, during: str) -> Outcome | None:
+    """The answer of a request whose plan is stored in ``state``: committed earlier, or just now by the same request
+    sent twice."""
+    committed = state.version_for_request(request_id) if state is not None else None
+    if committed is None:
+        return None
+    _record_outcome(store, uid, request_id, {"fingerprint": fp, "outcome": "generated", "plan_id": committed.plan_id})
+    try:
+        return Outcome("generated", plan=plan_store.visible_plan(store, state, committed.plan_id),
+                       extra={"replayed": True})
+    except (StoreError, plan_store.PlanUnreadable) as exc:
+        return _storage_failure(exc, during)
+
+
 def request_plan(store, *, identity: VerifiedIdentity, request_id: str, duration_days: int, start_date: date,
                  time_zone: str, source, engine: EngineConfig, now: datetime) -> Outcome:
     lib = ml()
@@ -205,15 +219,9 @@ def request_plan(store, *, identity: VerifiedIdentity, request_id: str, duration
             return _replay(lib, store, uid, rec)
         except (StoreError, plan_store.PlanUnreadable) as exc:
             return _storage_failure(exc, "repeated plan request")
-    committed = state.version_for_request(request_id)
-    if committed is not None:                             # committed earlier, outcome record lost
-        _record_outcome(store, uid, request_id, {"fingerprint": fp, "outcome": "generated",
-                                                 "plan_id": committed.plan_id})
-        try:
-            return Outcome("generated", plan=plan_store.visible_plan(store, state, committed.plan_id),
-                           extra={"replayed": True})
-        except (StoreError, plan_store.PlanUnreadable) as exc:
-            return _storage_failure(exc, "repeated plan request")
+    stored = _already_stored(store, uid, request_id, fp, state, "repeated plan request")   # outcome record lost
+    if stored is not None:
+        return stored
     try:
         today = now.astimezone(ZoneInfo(time_zone)).date()
     except (ZoneInfoNotFoundError, ValueError, OSError):   # OSError: Python 3.12, a name that is a folder ("Asia")
@@ -233,6 +241,8 @@ def request_plan(store, *, identity: VerifiedIdentity, request_id: str, duration
         _record_outcome(store, uid, request_id, {"fingerprint": fp, "outcome": "on_hold",
                                                  "refusal": json.loads(refusal.model_dump_json())})
         return Outcome("on_hold", refusal=refusal, extra={"hold": state.active_hold})
+    if plan_store.history_full(state):
+        return _history_full()
     # 3 patient data ----------------------------------------------------------------------------------------------
     try:
         bundle = source.fetch_bundle(identity)
@@ -250,6 +260,10 @@ def request_plan(store, *, identity: VerifiedIdentity, request_id: str, duration
                                        duration=duration_days, start=start_date, time_zone=time_zone,
                                        trigger="patient_request", trigger_event_id=None, engine=engine, now=now)
         if isinstance(result, lib.contracts.GenerationRefusal):
+            stored = _already_stored(store, uid, request_id, fp, plan_store.load_state(store, uid),
+                                     "repeated plan request")
+            if stored is not None:                        # the same request, sent twice: the faster copy has a plan
+                return stored
             _record_outcome(store, uid, request_id, {"fingerprint": fp, "outcome": "refused",
                                                      "refusal": json.loads(result.model_dump_json())})
             return Outcome("refused", refusal=result,
@@ -273,6 +287,13 @@ def request_plan(store, *, identity: VerifiedIdentity, request_id: str, duration
         return Outcome("on_hold", detail=str(exc), status=409)
     _record_outcome(store, uid, request_id, {"fingerprint": fp, "outcome": "generated", "plan_id": winner.plan_id})
     return Outcome("generated", plan=plan)
+
+
+def _history_full() -> Outcome:
+    """503: the plan stays as it is. Only the operators can make room (FIRESTORE.md, "Size of a patient's record")."""
+    logger.error("GMP: a patient's plan history is full; no new plan was made. See FIRESTORE.md")
+    return Outcome("history_full", detail="your plan history is full; no new plan can be made until support has "
+                                          "archived old plans", status=503)
 
 
 def _storage_failure(exc: Exception, during: str) -> Outcome:

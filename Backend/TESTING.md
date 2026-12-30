@@ -109,7 +109,7 @@ $env:GMP_FIRESTORE_RULES_EMULATOR = "127.0.0.1:8191"
 Remove-Item Env:GMP_FIRESTORE_RULES_EMULATOR
 ```
 
-Expected: 19 passed, 0 skipped. It checks a rules file, not which rules are deployed in a real project.
+Expected: 21 passed, 0 skipped. It checks a rules file, not which rules are deployed in a real project.
 
 ## 4c. A hosted, non-production service
 

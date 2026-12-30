@@ -26,10 +26,11 @@ from datetime import timedelta
 from zoneinfo import ZoneInfo
 
 from ...store import StoreError
-from . import lifecycle, plan_store
+from . import lifecycle, plan_store, preferences
 from .data_source import SourceInvalid, SourceRejected, SourceUnavailable
 from .library import ml, shown_arabic_name
-from .orchestrator import Outcome, _commit, _fingerprint, _record_outcome, _refusal, _storage_failure
+from .orchestrator import (Outcome, _already_stored, _commit, _fingerprint, _history_full, _record_outcome,
+                           _refusal, _storage_failure)
 
 ASSESSMENT_LIFETIME = timedelta(minutes=5)          # approved maximum lifetime of an assessment
 MAX_ALTERNATIVES = 3
@@ -95,7 +96,10 @@ def _context(store, *, identity, plan_id, day_index, source, engine, now, reques
     if bundle.patient_id != uid:
         return _err("retryable_failure", "patient data belong to another patient", 502)
     from .orchestrator import with_targets
-    bundle = with_targets(lib, bundle, engine, plan.start_date, plan.duration_days)
+    try:
+        bundle = preferences.apply(store, with_targets(lib, bundle, engine, plan.start_date, plan.duration_days))
+    except (StoreError, plan_store.PlanUnreadable):
+        return _err("retryable_failure", "storage unavailable", 503)
     try:
         _, request = lib.assessment.assess_plan_request(
             bundle, request_id=request_id, duration_days=plan.duration_days, start_date=plan.start_date,
@@ -220,17 +224,20 @@ def confirm(store, *, identity, plan_id, request_id, assessment_id, source, engi
             return Outcome("generated", plan=plan, extra={"replayed": True})
         return Outcome("refused", refusal=C.GenerationRefusal.model_validate(rec["refusal"]),
                        extra={"replayed": True})
-    if state is not None and state.version_for_request(request_id) is not None:
-        committed = state.version_for_request(request_id)
-        _record_outcome(store, uid, request_id, {"fingerprint": fp, "outcome": "generated",
-                                                 "plan_id": committed.plan_id})
-        try:
-            return Outcome("generated", plan=plan_store.visible_plan(store, state, committed.plan_id),
-                           extra={"replayed": True})
-        except (StoreError, plan_store.PlanUnreadable) as exc:
-            return _storage_failure(exc, "repeated meal replacement")
+    done = _already_stored(store, uid, request_id, fp, state, "repeated meal replacement")
+    if done is not None:
+        return done
+    if state is not None and state.active_hold is None and plan_store.history_full(state):
+        return _history_full()
 
     def refuse(code, detail, stage="lifecycle", fresh=None, record=True):
+        try:                                  # the same confirmation, sent twice: the faster copy has replaced the meal
+            twin = _already_stored(store, uid, request_id, fp, plan_store.load_state(store, uid),
+                                   "repeated meal replacement")
+        except StoreError as exc:
+            return _storage_failure(exc, "meal replacement")
+        if twin is not None:
+            return twin
         refusal = _refusal(lib, request_id=request_id, patient_id=uid, now=now, stage=stage, code=code,
                            detail=detail)
         if record:

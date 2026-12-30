@@ -1,0 +1,44 @@
+# GMP: final blockers and owner actions
+
+30 December 2026, after the 80% sprint. For the project lead. Instructions for each step are in `GMP_EXTERNAL_INTEGRATION_HANDOFF.md`.
+
+**Score today: 72.5% declared, 69.8% conservative.** 25.95 points are missing, and all of them need something from outside GMP.
+
+## 1. Your actions, in this order
+
+| # | Action | Earns | Total | Handoff |
+|---|---|---|---|---|
+| 1 | Commit everything, including `.gitattributes`; run the check; push; look at the CI result | 0.8 | 73.4% | Section 1 |
+| 2 | Send the app patch to the DMS team | 0.35 | 73.8% | Section 2 |
+| 3 | Get D3 decided by the doctor and record it | 1.2 | 75.0% | Section 3 |
+| 4 | Permit the use of `gmp-verification-test` | 1.2 | 76.3% | Section 4 |
+| 5 | Choose a host and region for a test version | 2.0 | 78.4% | Section 5 |
+| 6 | Run one synthetic patient on a real phone | 1.4 | 79.9% | Section 6 |
+| 7 | Get the 2 variety values or the 6 portion values approved | 0.4 or 0.8 | 80.3% or more | `GMP_OWNER_DECISION_FORM.md` |
+
+- **Points are earned by the evidence, not by the action.** For example, a red CI run earns nothing.
+- **If D3 is answered with (b)**, DMS must build it first.
+- **Actions 1, 2, 3 and 7 can start now**, at the same time.
+
+## 2. Decisions that are still needed
+
+| Decision | Who | Why it matters |
+|---|---|---|
+| D3 | Doctor, project lead | Needed for 75% |
+| Variety and portion values | Nutrition specialist, doctor | Needed for 80% |
+| D9: how long are plans kept? | Project lead, data protection | Needed before old plans can be archived. Each patient can store about 1,600 plans until then |
+| D7: which readings are critical? Is a future measurement time refused? | Doctor | Needed for glucose events from DMS |
+| D4, D5, D6, D8, U-1 to U-4 | See the decision form | Needed beyond 80% |
+
+## 3. Blockers beyond 80%
+
+| Blocker | Requirements | Points |
+|---|---|---|
+| Approved foods, meals, Arabic names, allergen and restriction data, Bahrain licence | R15, R16, R17, R18, R21, R22 | 9.8 |
+| Release values, reviewer, target protocol | R01, R04, R05, R06, R08, R11 | 5.6, of which 0.4 or 0.8 is already used in action 7 |
+| Medication rule and critical readings, with work in DMS | R09, R10 | 2.1 |
+| Exchange of unsafe ingredients; food preferences | R40, R41 | 1.5 |
+
+## 4. Not claimed
+
+CI on GitHub, a built container, hosting, a real Firebase project, real sign-in, a physical phone, and any clinical approval.

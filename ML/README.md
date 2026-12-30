@@ -22,7 +22,7 @@ The engine the GMP Backend imports in-process. Runtime dependencies: **pydantic*
 
 **No target protocol is approved (decision D4).** `data/release/gmp_target_protocol_settings_v1.json` is a blank form; `build_target_protocol.py` checks it and writes the protocol file.
 
-**No production release values are set.** In `data/release/gmp_release_settings_v1.json`, every clinical value and choice is `null`, so production requests are refused until the project owner supplies them. Three parts are optional and empty: `arabic_names` (names not listed stay English), `dietary_attributes` (what is not stated is unknown) and `substitutions` (ingredient substitution rules; each needs a source and a registered reviewer, and none is registered). Every Arabic name and dietary attribute must name one of the file's `sources` with its version and licence, and an attribute that contradicts the release's allergen evidence refuses the release.
+**No production release values are set.** In `data/release/gmp_release_settings_v1.json`, every clinical value and choice is `null`, so production requests are refused until the project owner supplies them. Three parts are optional and empty: `arabic_names` (names not listed stay English), `dietary_attributes` (what is not stated is unknown) and `substitutions` (ingredient substitution rules; each needs a source and a registered reviewer, and none is registered; a rule replaces a food that the patient must not eat only if its `uses` name `allergen` or `dietary_restriction`, and by default it does not). Every Arabic name and dietary attribute must name one of the file's `sources` with its version and licence, and an attribute that contradicts the release's allergen evidence refuses the release.
 
 ## Prepare approvals
 

@@ -294,6 +294,12 @@ test('09 a failing or unreachable backend is shown as an error, never as "no hol
       await p.until('/temporarily unavailable/.test(document.querySelector("#gh-msg")?.innerText)');
       assert.equal(await p.has('#gh-msg .cr-ok'), false);
       await control('');
+      await reload(p);
+      await p.intercept(GMP + CLEAR);             // only the clearance fails: the page can still show the hold
+      await fillAndSubmit(p, 'SYNTHETIC kept');
+      await p.until(`/could not be reached/.test(document.querySelector("#gh-msg")?.innerText) && document.querySelector(${JSON.stringify(REF)})?.value === "SYNTHETIC kept" && document.querySelector(${JSON.stringify(CHECK)}).checked === false`);
+      await p.intercept();
+      await control('');
       assert.ok((await holdOf('ui-down')).active_hold, fault);
     }
     await shot(p, '09_unavailable');
@@ -305,6 +311,12 @@ test('09 a failing or unreachable backend is shown as an error, never as "no hol
   await p.intercept();
   await reload(p);
   await p.see(ACTIVE);
+  await p.intercept(`${DMS}/api/v1/patients/${N['ui-down']}/patient-info`);  // DMS cannot answer: not "no account id"
+  await reload(p);
+  assert.match(await p.text(ERROR), /information could not be loaded/);
+  assert.equal(await p.has(NONE), false);
+  await p.intercept();
+  await reload(p);
   // somebody else cleared it while this page was open
   assert.equal((await gmp('POST', CLEAR, 'doc1', { patient_uid: 'ui-down', decision_reference: 'SYNTHETIC other tab' })).status, 200);
   await fillAndSubmit(p, 'SYNTHETIC second');

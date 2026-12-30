@@ -79,6 +79,16 @@ yet: it changes deployed configuration and needs the team's decision.
   On the emulator, every header and day document of 7/14/30/90-day synthetic plans was read back and checked to be
   under 256 KiB (a quarter of the limit). Real-data plans with larger food tables have not been measured.
 
+- **Size of a patient's record** (added 2026-12-30): the record in `gmp_mealplan_states` lists every plan, episode and
+  hold of a patient, and the last 2,000 glucose events. One plan takes about 440 bytes, one event about 110. On the
+  emulator, Firestore refused the record above 1 MiB, and with it every later write for that patient.
+  - The patient's own requests and replacements therefore stop at 700,000 bytes, about 1,600 plans: 503 with
+    `status: history_full`, and an error in the log. Glucose events, the one regeneration, holds and clearances continue.
+  - **Not built:** moving old plans to an archive, the only way to make room again. It needs a decision about how long
+    plan history is kept.
+  - Every change stores the whole record as a new revision, and old revisions are never deleted. Include this in the
+    storage estimate and in the decision about retention.
+
 ## Patient meal replacement and retention (added 2026-12-27)
 
 **Re-verified 2026-12-27** on the same local emulator: the whole backend suite with `FIRESTORE_EMULATOR_HOST` set,
@@ -86,6 +96,7 @@ yet: it changes deployed configuration and needs the team's decision.
 
 | Collection | Document id | Content | Queries | Index |
 |---|---|---|---|---|
+| `gmp_mealplan_preferences` (only with `DMS_GMP_FOOD_PREFERENCES=on`) | Firebase uid | owner uid, liked and disliked food references, `updated_at`; deleted when the patient clears it | by id | none |
 | `gmp_mealplan_replacement_assessments` | `ra-<32 hex>` (random, unguessable) | owner uid, plan id, day, slot, template id, requested kind, binding SHA-256, `created_at`, `expires_at` (ISO-8601 UTC strings) | by id (confirm); `expires_at <` now, ordered by `expires_at`, limit (purge) | single-field only (automatic) |
 
 - **Lifetime:** 5 minutes (approved). Validity is enforced at confirmation (expiry + identical recomputed binding +

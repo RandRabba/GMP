@@ -422,6 +422,44 @@ def test_concurrent_changes_never_produce_a_partial_or_inconsistent_save(env, mo
     assert changed(plan, winner) == [(2, "breakfast")]               # exactly confirmation 1, nothing of 2
 
 
+def test_a_confirmation_sent_twice_is_never_refused_because_its_twin_was_faster(env, monkeypatch):
+    """The slower copy started before the faster one was stored. "Refused" would be wrong: the meal is replaced."""
+    plan = make_plan(env)
+    chosen = suitable(env, plan)[1]["chosen"]["assessment_id"]
+    real, twin = replacements._context, []
+
+    def slow(*args, **kwargs):
+        if not twin:
+            twin.append(None)
+            twin[0] = confirm(env, plan["plan_id"], chosen)
+        return real(*args, **kwargs)
+    monkeypatch.setattr(replacements, "_context", slow)
+    res = confirm(env, plan["plan_id"], chosen)
+    assert twin[0].status_code == 201 and (res.status_code, res.json()["status"]) == (200, "replaced")
+    assert res.json()["plan"] == twin[0].json()["plan"] and active(env).active_plan_id == res.json()["plan"]["plan_id"]
+    assert confirm(env, plan["plan_id"], chosen, rid="rep-000002").json()["status"] == "refused"      # another request
+
+
+def test_a_plan_request_sent_twice_is_never_refused_because_its_twin_was_faster(env, monkeypatch):
+    real, twin = env["source"].fetch_bundle, []
+
+    def slow(identity):
+        if not twin:
+            twin.append(None)
+            twin[0] = make_plan(env)
+            env["source"].bundles[A] = fx.bundle(A).model_copy(update={
+                "allergies": AllergyField(status="not_collected")})                               # changed since
+        return real(identity)
+    monkeypatch.setattr(env["source"], "fetch_bundle", slow)
+    content = {"request_id": "req-000001", "duration_days": 7, "start_date": fx.START.isoformat(),
+               "time_zone": "Asia/Bahrain"}
+    for _ in range(2):
+        res = env["client"].post("/gmp/meal-plans", json=content, headers=H())
+        assert (res.status_code, res.json()["status"], res.json()["plan"]) == (200, "generated", twin[0])
+    res = env["client"].post("/gmp/meal-plans", json={**content, "request_id": "req-000002"}, headers=H())
+    assert res.json()["status"] == "refused"                                                          # another request
+
+
 def test_a_storage_failure_leaves_the_active_plan_unchanged(env, monkeypatch):
     plan = make_plan(env)
     _, data = suitable(env, plan)

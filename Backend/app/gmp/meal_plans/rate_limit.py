@@ -20,6 +20,7 @@ from collections import defaultdict, deque
 
 DEFAULTS = {"generate": (10, 60.0), "assess": (30, 60.0), "confirm": (10, 60.0), "preview": (30, 60.0)}
 ENV = "DMS_GMP_RATE_LIMITS"
+KEEP_AT_MOST = 10_000       # entries (user and bucket) before idle ones are removed; more only while they are active
 
 
 class RateLimited(Exception):
@@ -54,6 +55,7 @@ class SlidingWindowLimiter:
         self.clock = clock
         self._hits: dict[tuple[str, str], deque] = defaultdict(deque)
         self._lock = threading.Lock()
+        self._clean_at = KEEP_AT_MOST
 
     def check(self, uid: str, bucket: str) -> None:
         if self.limits is None:
@@ -61,6 +63,10 @@ class SlidingWindowLimiter:
         count, window = self.limits[bucket]
         now = self.clock()
         with self._lock:
+            if len(self._hits) >= self._clean_at:        # users without a recent request do not stay in memory
+                for key in [k for k, q in self._hits.items() if not q or q[-1] <= now - self.limits[k[1]][1]]:
+                    del self._hits[key]
+                self._clean_at = max(KEEP_AT_MOST, 2 * len(self._hits))
             q = self._hits[(uid, bucket)]
             while q and q[0] <= now - window:
                 q.popleft()

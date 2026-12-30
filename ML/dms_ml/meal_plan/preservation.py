@@ -5,6 +5,11 @@
   3. else ONE approved ingredient substitution makes it fit        -> MODIFIED (first item, then rule id)
   4. else                                                          -> not preservable (a new meal may be used)
 
+A food that is not allowed for the patient (allergen, dietary restriction) is never kept. The meal is then not
+preservable, with one exception: EXACTLY ONE item is not allowed and an approved substitution rule states the use for
+every reason of it ("allergen", "dietary_restriction"). Its replacement must pass every hard filter and the changed meal must fit the slot targets
+-> MODIFIED. No released rule states that use, so today such a meal is always dropped.
+
 A whole meal is never replaced while a preserved / modified option exists for the slot: the builder ranks
 preserved < modified < new. The confirmed meal history is read only (contracts are frozen) and never modified.
 Whether photo-estimated / typed portions may be preserved is an explicit policy decision
@@ -17,7 +22,7 @@ from collections import Counter
 from . import arithmetic
 from .arithmetic import dec
 from .catalogue import FoodCatalogue
-from .contracts import ConfirmedMeal, NutrientRange, SourceMealRef
+from .contracts import UNSUITABLE_FOOD_REASONS, ConfirmedMeal, NutrientRange, SourceMealRef
 from .policy import GenerationPolicy
 from .portions import ItemSpec, MealOption, grid
 from .restrictions import FoodFilter
@@ -33,6 +38,34 @@ def _evaluate(items: list[ItemSpec], catalogue: FoodCatalogue):
     return tuple(nuts), arithmetic.total(nuts)
 
 
+def _substitute(meal: ConfirmedMeal, items: list[ItemSpec], indexes, uses: set[str], fixes: tuple[str, ...], totals: dict,
+                ranges: dict[str, NutrientRange], *, catalogue: FoodCatalogue, food_filter: FoodFilter,
+                registry: TemplateRegistry, amount_step: float, src: SourceMealRef) -> MealOption | None:
+    """The first single exchange (item order, then rule id) that a rule with all ``uses`` permits and that fits."""
+    for idx in indexes:
+        it = items[idx]
+        for rule in registry.usable_substitutions():
+            if not uses.issubset(rule.uses) or rule.from_food_ref != it.food_ref or meal.meal_type not in rule.meal_types:
+                continue
+            if not food_filter.allowed(rule.to_food_ref) or catalogue.food(rule.to_food_ref).basis_unit != it.unit:
+                continue
+            new_amount = arithmetic.round_to_step(dec(it.amount) * dec(rule.amount_ratio), amount_step)
+            if new_amount <= 0:
+                continue
+            changed = list(items)
+            changed[idx] = ItemSpec(it.item_id, rule.to_food_ref, new_amount, it.unit, "substituted")
+            n2, t2 = _evaluate(changed, catalogue)
+            if arithmetic.fits(t2, ranges):
+                change = dict(kind="ingredient_substitution", item_id=it.item_id, from_food_ref=it.food_ref,
+                              to_food_ref=rule.to_food_ref, from_amount=it.amount, to_amount=new_amount,
+                              unit=it.unit, substitution_rule_id=rule.rule_id,
+                              nutrient_effect=arithmetic.effect(totals, t2), fixes=fixes)
+                return MealOption(key=f"M:{meal.meal_record_id}:{meal.revision}:sub:{it.item_id}:{rule.rule_id}",
+                                  variety_key=f"meal:{meal.meal_record_id}", origin="modified", items=tuple(changed),
+                                  item_nutrients=n2, totals=t2, source_meal=src, change=change, change_size=1.0)
+    return None
+
+
 def preserve_meal(meal: ConfirmedMeal, ranges: dict[str, NutrientRange], *, catalogue: FoodCatalogue,
                   food_filter: FoodFilter, registry: TemplateRegistry, policy: GenerationPolicy,
                   exclusions: Counter) -> MealOption | None:
@@ -42,11 +75,14 @@ def preserve_meal(meal: ConfirmedMeal, ranges: dict[str, NutrientRange], *, cata
         exclusions["estimated_portions_not_accepted"] += 1
         return None
     items = _items(meal)
+    not_allowed = [(idx, reason) for idx, it in enumerate(items)
+                   if (reason := food_filter.reason(it.food_ref)) is not None]
+    # one exchange can only answer one unsuitable food; any other reason (unknown food, no usable values) ends here
+    exchange = len(not_allowed) == 1 and not_allowed[0][1] in UNSUITABLE_FOOD_REASONS
+    if not_allowed and not exchange:
+        exclusions[f"confirmed_meal_{not_allowed[0][1]}"] += 1
+        return None
     for it in items:
-        reason = food_filter.reason(it.food_ref)
-        if reason is not None:
-            exclusions[f"confirmed_meal_{reason}"] += 1
-            return None
         if catalogue.food(it.food_ref).basis_unit != it.unit:
             exclusions["confirmed_meal_unit_differs_from_basis"] += 1
             return None
@@ -54,6 +90,16 @@ def preserve_meal(meal: ConfirmedMeal, ranges: dict[str, NutrientRange], *, cata
     # WHY a change would be needed: the slot-target checks the ORIGINAL meal fails (recorded with every change)
     fixes = tuple(sorted(f"{k}:{v}" for k, v in arithmetic.check_against(totals, ranges).items()
                          if v in ("below", "above")))
+    subst = dict(catalogue=catalogue, food_filter=food_filter, registry=registry,
+                 amount_step=policy.portion.amount_step, src=src)
+    if exchange:
+        idx, reason = not_allowed[0]
+        why = food_filter.unsuitable_reasons(items[idx].food_ref)
+        option = _substitute(meal, items, [idx], {UNSUITABLE_FOOD_REASONS[w] for w in why},
+                             tuple(sorted((*fixes, *(f"food:{w}" for w in why)))), totals, ranges, **subst)
+        if option is None:
+            exclusions[f"confirmed_meal_{reason}"] += 1
+        return option
     if arithmetic.fits(totals, ranges):
         return MealOption(key=f"P:{meal.meal_record_id}:{meal.revision}", variety_key=variety, origin="preserved",
                           items=tuple(items), item_nutrients=nuts, totals=totals, source_meal=src)
@@ -83,26 +129,9 @@ def preserve_meal(meal: ConfirmedMeal, ranges: dict[str, NutrientRange], *, cata
                           origin="modified", items=tuple(changed), item_nutrients=n2, totals=t2, source_meal=src,
                           change=change, change_size=float(abs(r - 1)))
 
-    for idx, it in enumerate(items):
-        for rule in registry.usable_substitutions():
-            if rule.from_food_ref != it.food_ref or meal.meal_type not in rule.meal_types:
-                continue
-            if not food_filter.allowed(rule.to_food_ref) or catalogue.food(rule.to_food_ref).basis_unit != it.unit:
-                continue
-            new_amount = arithmetic.round_to_step(dec(it.amount) * dec(rule.amount_ratio), rules.amount_step)
-            if new_amount <= 0:
-                continue
-            changed = list(items)
-            changed[idx] = ItemSpec(it.item_id, rule.to_food_ref, new_amount, it.unit, "substituted")
-            n2, t2 = _evaluate(changed, catalogue)
-            if arithmetic.fits(t2, ranges):
-                change = dict(kind="ingredient_substitution", item_id=it.item_id, from_food_ref=it.food_ref,
-                              to_food_ref=rule.to_food_ref, from_amount=it.amount, to_amount=new_amount,
-                              unit=it.unit, substitution_rule_id=rule.rule_id,
-                              nutrient_effect=arithmetic.effect(totals, t2), fixes=fixes)
-                return MealOption(key=f"M:{meal.meal_record_id}:{meal.revision}:sub:{it.item_id}:{rule.rule_id}",
-                                  variety_key=variety, origin="modified", items=tuple(changed), item_nutrients=n2,
-                                  totals=t2, source_meal=src, change=change, change_size=1.0)
+    option = _substitute(meal, items, range(len(items)), {"meet_targets"}, fixes, totals, ranges, **subst)
+    if option is not None:
+        return option
     exclusions["confirmed_meal_cannot_be_preserved"] += 1
     return None
 

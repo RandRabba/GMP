@@ -48,6 +48,8 @@ For the project lead, the doctor and the nutrition specialist. **Nothing on this
 | D11 | Who chooses the length of a plan? | (a) the patient (b) GMP recommends, by a written rule | PL, DR | | | | |
 | D12 | May breakfast, lunch or dinner be left out for a patient? | (a) no (b) yes; DMS must change | DR or NS, PL | | | | |
 
+For D8: GMP can already store liked and disliked foods and prefer meals accordingly; an allergy always comes first. It is switched off, and the app has no screen for it.
+
 ## 3. The 21 blank release values
 
 They go into `ML/data/release/gmp_release_settings_v1.json`. While one is blank, nothing can be released. Section 6 explains how to see the effect of values before you sign.
@@ -109,7 +111,7 @@ They go into `ML/data/release/gmp_target_protocol_settings_v1.json`. They are ne
 
 ## 5. Unsafe ingredients
 
-Today GMP drops a whole meal when one ingredient is not safe for the patient, for example because of an allergy.
+Today GMP drops a whole meal when one ingredient is not safe for the patient, for example because of an allergy. The exchange is built and tested with invented rules, but no rule exists, so it never happens. Each rule must state its reasons (U-2) itself, and the new ingredient must pass every check that a planned food passes.
 
 | Code | Question | Choices | Who | Decision | Decided by (name, role) | Date | Source or evidence |
 |---|---|---|---|---|---|---|---|

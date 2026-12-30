@@ -118,7 +118,7 @@ jobs:
           FIRESTORE_EMULATOR_HOST: 127.0.0.1:8085
         run: |
           python -m pytest -q -rs tests/test_gmp_meal_plans_firestore.py tests/test_gmp_firestore_timeouts.py \
-            tests/test_gmp_production_engineering_firestore.py | tee "$RUNNER_TEMP/tests.log"
+            tests/test_gmp_production_engineering_firestore.py tests/test_gmp_check_test_project.py | tee "$RUNNER_TEMP/tests.log"
           if grep -qE '[0-9]+ skipped' "$RUNNER_TEMP/tests.log"; then echo "::error::emulator tests were skipped"; exit 1; fi
       - name: Emulator log
         if: failure()

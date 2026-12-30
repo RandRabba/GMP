@@ -116,10 +116,19 @@ def fits_slot(template: MealTemplate, slot) -> bool:
     return category in {c.category for c in template.categories}
 
 
+DEFAULT_RULE_USES = ("meet_targets",)
+
+
 class SubstitutionRule(Contract):
     """``review``: WHO reviewed the rule (the shared ReviewRecord, as for templates). Required for an "approved" rule
     (a named reviewer; nobody is invented here); optional otherwise. A rule without a review serialises exactly as
-    before this field existed, so the content hashes of existing registries do not change."""
+    before this field existed, so the content hashes of existing registries do not change.
+
+    ``uses``: WHEN the rule may be applied. "meet_targets" (the default): the meal is allowed for the patient but does
+    not fit the slot's targets. "allergen" / "dietary_restriction": the food is not allowed for THIS patient for that
+    reason and may be exchanged instead of dropping the whole meal; a food with both problems needs both. These two are
+    never implied: a rule has them only when it says so, and no released rule does (whether this is wanted at all, and
+    for which reasons, is an open decision)."""
     rule_id: str = Field(pattern=r"^SUB-[A-Z0-9-]{3,40}$")
     from_food_ref: FoodRef
     to_food_ref: FoodRef
@@ -129,9 +138,12 @@ class SubstitutionRule(Contract):
     data_use: DataUse
     source: str = Field(min_length=1, max_length=200)
     review: ReviewRecord | None = None
+    uses: tuple[Literal["meet_targets", "allergen", "dietary_restriction"], ...] = Field(DEFAULT_RULE_USES, min_length=1)
 
     @model_validator(mode="after")
     def _v(self):
+        if len(set(self.uses)) != len(self.uses):
+            raise ValueError("each use is named once")
         if self.from_food_ref == self.to_food_ref:
             raise ValueError("a substitution changes the food")
         if (self.data_use == "synthetic_test") != (self.approval == "test_only"):
@@ -147,6 +159,8 @@ class SubstitutionRule(Contract):
         data = handler(self)
         if self.review is None:
             data.pop("review", None)
+        if self.uses == DEFAULT_RULE_USES:
+            data.pop("uses", None)                  # rules written before this field keep their content hash
         return data
 
 
