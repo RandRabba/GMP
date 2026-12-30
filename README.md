@@ -39,18 +39,20 @@ GMP Backend ◀──service assertion──▶ DMS System Backend      (patient
 | **D2 = (a)** | A critical glucose event triggers **exactly one** plan regeneration. If readings stay critical, new plan generation is suspended (a Critical Glucose Hold) until the patient's linked doctor evaluates the patient and clears the hold with a written decision reference. This is a medical safety stop, not an approval workflow. |
 | **D1 = (b)** | The doctor dashboard includes **only** the hold view / history / clearance. There is no assessment preview, no view of plans or replacements, and no target, allergy, restriction, plan or replacement approval screen. |
 | **Replacements** | Meal replacements are blocked **only while a Critical Glucose Hold is active**. An open glucose episode alone does not block them. |
+| **D5-2** (names only) | The project lead supplies the Arabic names of the foods and meals. Local dishes are still open. |
+| **D8 = (a)** | Food likes and dislikes are part of this version. They only change the order of meals. |
 
-Open decisions (D3–D12) and every remaining blocker are listed in [`Documentation/GMP_REMAINING_BLOCKERS.md`](Documentation/GMP_REMAINING_BLOCKERS.md).
+Open decisions (the rest of D3–D12) and every remaining blocker are listed in [`Audits_And_Reports/GMP_REMAINING_BLOCKERS.md`](Audits_And_Reports/GMP_REMAINING_BLOCKERS.md); [`Documentation/GMP_REMAINING_BLOCKERS.md`](Documentation/GMP_REMAINING_BLOCKERS.md) is the earlier list.
 
 ## Status
 
-**Measured on 30 December 2026 over 45 weighted requirements** ([matrix](Audits_And_Reports/SUBMISSION_2026-12-29/GMP_VERIFIED_ENGINEERING_MATRIX.md)):
+**Measured on 30 December 2026 over 45 weighted requirements** ([ledger](Audits_And_Reports/GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md); the [matrix](Audits_And_Reports/SUBMISSION_2026-12-29/GMP_VERIFIED_ENGINEERING_MATRIX.md) of the submission is older and shows 75.0%):
 
 | Measure | Value |
 |---|---|
-| Verified engineering completion | 75.0% |
-| Conservative result (stricter rating of backup, monitoring and nutrition targets) | 72.3% |
-| Requirements with passing tests | 76.7% |
+| Verified engineering completion | 75.7% |
+| Conservative result (stricter rating of backup, monitoring, nutrition targets and ingredient exchange) | 73.2% |
+| Requirements with passing tests | 78.8% |
 | Integration verified (synthetic data; locally, R37 on GitHub Actions, R31 on a Firestore test project) | 56.6% |
 | Deployment verified | 0% |
 
@@ -60,6 +62,8 @@ Open decisions (D3–D12) and every remaining blocker are listed in [`Documentat
 **Firestore (R31):** tested on `gmp-verification-test`, a dedicated non-production project, with synthetic data and commit `5c7bdf2` (result reported by the project owner). The first run had 8 failures, because the indexes were not ready. The second, without a code change, had 15 passed and 0 skipped ([record](Audits_And_Reports/GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md), section 4). **Production Firestore remains untested, and nothing was deployed to `dmsa-d5604`.**
 
 **"Too many requests" in the app (R30):** proven: the merged app (DMS commit `9140bfb`) against a local GMP server with the default limits, with synthetic data ([record](Audits_And_Reports/GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md), section 5). **CI for this change is green:** [GitHub Actions run 52808451275](https://github.com/RandRabba/GMP/actions/runs/52808451275) (CI run 6), commit `b48808d`: all 9 jobs, including the patient app job with this test, in 4m 27s. A physical phone and a hosted server were not tested.
+
+**Arabic names (R17) and food preferences (R41):** built and tested on one computer, with synthetic patients and a synthetic release ([record](Audits_And_Reports/GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md), section 6). All 39 foods and 19 meals have an Arabic name. **No catalogue is released, the DMS app does not contain the preferences screen yet, the function is switched off, and CI has not run on this change.** R17 is rated 60%. R41 stays at 30% until the screen is merged in DMS.
 
 Start with the [executive summary](Audits_And_Reports/SUBMISSION_2026-12-29/GMP_EXECUTIVE_SUMMARY.md). Older documents contain
 other percentages (60.9% over 38 requirements, 47.2% with a formula that includes clinical approval); they are history.

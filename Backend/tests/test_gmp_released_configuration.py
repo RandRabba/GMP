@@ -119,6 +119,30 @@ def test_released_arabic_names_reach_the_patient_with_the_plan_and_the_meal_choi
     assert missing in {m["template_id"] for m in choices}
 
 
+def test_the_projects_own_arabic_names_reach_the_patient_and_the_list_of_foods(env, tmp_path, monkeypatch):
+    """The names of decision D5-2 in a release with SYNTHETIC settings: the plan, the meal choices and the foods a
+    patient can like or dislike carry them, and every English name stays."""
+    form = json.loads((ML_ROOT / "data/release/gmp_release_settings_v1.json").read_text(encoding="utf-8"))
+    ar, english = form["arabic_names"], _release(tmp_path)
+    files = _release(tmp_path, **{k: form[k] for k in ("arabic_names", "sources", "arabic_name_sources")})
+    engine = _load(files, monkeypatch)
+    app.dependency_overrides[r.get_engine_config] = lambda: engine
+    env["source"].bundles[A] = _production_bundle(A)
+    c = env["client"]
+    foods = {k: f.name_en for k, f in english["catalogue"][1].foods.items()}
+    meals = {t.template_id: t.name_en for t in english["templates"][1].templates}
+    res = c.post("/gmp/meal-plans", json={"request_id": "req-prod-ar02", "duration_days": 7,
+                                          "start_date": fx.START.isoformat(), "time_zone": "Asia/Bahrain"}, headers=H(A))
+    assert res.status_code == 201, res.text
+    seen = {n["template_id"]: (n["name_en"], n["name_ar"]) for n in res.json()["meal_names"]}
+    assert len(seen) > 3 and seen == {k: (meals[k], ar[k]) for k in seen}
+    shown = {k: (f["name_en"], f["name_ar"]) for k, f in res.json()["plan"]["foods"].items()}
+    assert shown and shown == {k: (foods[k], ar[k]) for k in shown}
+    monkeypatch.setenv("DMS_GMP_FOOD_PREFERENCES", "on")
+    listed = {f["food_ref"]: (f["name_en"], f["name_ar"]) for f in c.get("/gmp/food-preferences", headers=H(A)).json()["foods"]}
+    assert listed == {k: (foods[k], ar[k]) for k in foods} and len(listed) == 39
+
+
 def test_without_the_release_registry_the_same_files_are_not_used(env, tmp_path, monkeypatch):
     files = _release(tmp_path)
     for var, key in (("CATALOGUE", "catalogue"), ("TEMPLATE_REGISTRY", "templates"), ("POLICY", "policy")):

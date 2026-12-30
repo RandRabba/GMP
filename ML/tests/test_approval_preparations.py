@@ -212,7 +212,10 @@ def table_rows():
             if re.match(r"\| (D\d|P\d\d|T\d\d|REL-\d|U-\d)", line)]
 
 
-def test_the_decision_form_asks_for_every_blank_value_and_answers_none():
+RECORDED = {"D5-2": ("Local dishes: still open", "Project lead", "2026-12-30"), "D8": ("(a) yes", "Project lead", "2026-12-30")}
+
+
+def test_the_decision_form_asks_for_every_blank_value_and_answers_only_the_recorded_decisions():
     asked = {m for row in table_rows() for m in re.findall(r"`([a-z_.]+)`", row[1])}
     release = json.loads((ROOT / "data/release/gmp_release_settings_v1.json").read_text(encoding="utf-8"))
     protocol = json.loads((ROOT / "data/release/gmp_target_protocol_settings_v1.json").read_text(encoding="utf-8"))
@@ -221,7 +224,11 @@ def test_the_decision_form_asks_for_every_blank_value_and_answers_none():
     assert (len(blank), len(targets)) == (21, 13)
     assert asked == blank | targets | set(release["policy"])
     assert {f"D{n}" for n in range(3, 13)} <= {row[0].split("-")[0] for row in table_rows()}
-    assert all(row[-4:] == [""] * 4 for row in table_rows())             # decision, person, date and evidence are all empty
+    answered = {row[0]: row[-4:] for row in table_rows() if row[-4:] != [""] * 4}        # decision, person, date, evidence
+    assert set(answered) == set(RECORDED)
+    for code, (decision, person, day) in RECORDED.items():
+        said = answered[code]
+        assert decision in said[0] and (said[1], said[2]) == (person, day) and said[3]
 
 
 def test_the_decision_form_shows_the_codes_and_present_values_of_the_real_files():

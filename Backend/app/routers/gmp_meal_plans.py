@@ -34,7 +34,7 @@ Patient meal replacement (app/gmp/meal_plans/replacements.py; GMP decides suitab
 
     GET  /gmp/food-preferences              patient: their liked / disliked foods and the foods to choose from
     PUT  /gmp/food-preferences              patient: replace them (two empty lists delete them). Both answer 404 unless
-                                            DMS_GMP_FOOD_PREFERENCES=on (open decision D8; off by default)
+                                            DMS_GMP_FOOD_PREFERENCES=on (off by default; DEPLOYMENT.md)
 
 Answers: 201 generated | 200 refused (with reasons) | 409 on hold / conflicting request id | 503 retry later
 (source or storage unavailable; nothing changed) | 503 not configured (library, Firebase or service secret missing).

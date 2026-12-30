@@ -8,7 +8,7 @@
 
 --analyze and --test work on a temporary copy of the app with GMP's files placed on top, so an error in GMP's copy is
 reported even when the app still holds an older version. `flutter pub get` is never run: the app must already have
-its packages (`.dart_tool/package_config.json`). --analyze also covers GMP's three Dart tests in Backend/integration.
+its packages (`.dart_tool/package_config.json`). --analyze also covers GMP's four Dart tests in Backend/integration.
 
 --editor writes Backend/integration/.dart_tool/package_config.json (ignored by Git; paths of this computer): the app's
 own package list with absolute paths. The tests there belong to the app package, not to a package of their own, so
@@ -19,10 +19,15 @@ temporary copy for Android with made-up Firebase settings (no Firebase project i
 and runs Backend/integration/gmp_device_test.dart there. `adb reverse` lets the device reach the two local servers and
 is removed afterwards. Only packages and build tools that are already on this computer are used.
 
+Files that DMS does not contain yet are listed in not_in_dms_yet.json. They are analyzed and tested like all others and
+reported as NOT IN DMS, never as matching. Every difference that is not listed there fails, and so does an entry of the
+list that is no longer true (merged, or the DMS version is another one than the change was made for).
+
 App location: --app, else the DMS_PATIENT_APP variable, else ../DMS-Backend/patient_interface next to the GMP folder.
 Exit code: 0 all requested checks passed, 1 a difference or a failed check, 2 the check could not run.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -39,11 +44,13 @@ DEFAULT_APP = HERE.parent.parent / "DMS-Backend" / "patient_interface"
 SCHEMA = Path("backend/app/schemas/patient_info.py")         # beside the app; a GMP contract test reads it
 LIVE_TEST = HERE.parent / "Backend" / "integration" / "gmp_live_screens_test.dart"      # run by run_dms_integration.py
 LIMITS_TEST = LIVE_TEST.with_name("gmp_rate_limit_live_test.dart")                       # the same
+PREFERENCES_TEST = LIVE_TEST.with_name("gmp_food_preferences_live_test.dart")            # the same
 DEVICE_TEST = LIVE_TEST.with_name("gmp_device_test.dart")
 # The app's end-to-end tests ask for a plan in this time zone, but with the computer's date. While the two dates differ
 # GMP rightly refuses ("must start today"), so these tests run with this zone's clock. The POSIX form (3 hours ahead of UTC)
 # works on Linux and Windows; the name "Asia/Bahrain" would be read as UTC on Windows.
 E2E_TZ = "AST-3"
+NOT_IN_DMS = HERE / "not_in_dms_yet.json"
 APP_PARTS = ("lib", "test", "assets", "pubspec.yaml", "pubspec.lock", "analysis_options.yaml")
 
 
@@ -55,18 +62,39 @@ def content(path: Path) -> bytes:
     return path.read_bytes().replace(b"\r\n", b"\n")          # line endings may differ between checkouts
 
 
+def not_in_dms_yet() -> tuple[set[str], dict[str, str]]:
+    listed = json.loads(NOT_IN_DMS.read_text(encoding="utf-8"))
+    return set(listed["new"]), listed["changed"]
+
+
 def compare(app: Path, files: list[Path]) -> bool:
-    problems = []
+    problems, waiting = [], []
+    new, changed = not_in_dms_yet()
     for f in files:
+        name = f.as_posix()
         if not (app / f).is_file():
-            problems.append(f"missing in the app: {f.as_posix()}")
-        elif content(HERE / f) != content(app / f):
-            problems.append(f"different: {f.as_posix()}")
+            if name in new:
+                waiting.append(f"new: {name}")
+            else:
+                problems.append(f"missing in the app: {name}")
+        elif content(HERE / f) == content(app / f):
+            if name in new or name in changed:
+                problems.append(f"already in the app, remove it from {NOT_IN_DMS.name}: {name}")
+        elif hashlib.sha256(content(app / f)).hexdigest() == changed.get(name):
+            waiting.append(f"changed: {name}")
+        else:
+            problems.append(f"different: {name}")
+    problems += [f"listed in {NOT_IN_DMS.name}, but not a GMP file: {name}"
+                 for name in sorted((new | set(changed)) - {f.as_posix() for f in files})]
     for d in ("lib", "test"):
         for p in sorted((app / d).glob("gmp_*.dart")):
             if p.relative_to(app) not in files:
                 problems.append(f"only in the app: {p.relative_to(app).as_posix()}")
-    print("\n".join(problems) or f"compare: all {len(files)} GMP files match the app")
+    if waiting:
+        print(f"compare: {len(waiting)} of {len(files)} GMP files are NOT IN DMS yet (not merged; tested here in a copy of the app):")
+        print("\n".join(f"  {x}" for x in waiting))
+    print("\n".join(problems) or (f"compare: the other {len(files) - len(waiting)} GMP files match the app" if waiting
+                                  else f"compare: all {len(files)} GMP files match the app"))
     return not problems
 
 
@@ -217,7 +245,7 @@ def main() -> int:
             shutil.copy2(app.parent / SCHEMA, target.parent / SCHEMA)
         steps = []
         if args.analyze:
-            for live_test in (LIVE_TEST, LIMITS_TEST):
+            for live_test in (LIVE_TEST, LIMITS_TEST, PREFERENCES_TEST):
                 if live_test.is_file():
                     shutil.copy2(live_test, target / "test" / live_test.name)
             if not args.device:                                # else it is added below, with everything a device needs

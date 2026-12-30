@@ -15,6 +15,7 @@ Binds 127.0.0.1 only; refuses to start without DMS_GMP_INTEGRATION_TEST=1, a ser
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 import tempfile
@@ -39,6 +40,7 @@ def refuse(msg: str) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, required=True)
+    ap.add_argument("--project-names", action="store_true", help="the project's own Arabic names instead of made-up ones")
     a = ap.parse_args()
     if os.environ.get("DMS_GMP_INTEGRATION_TEST") != "1":
         refuse("set DMS_GMP_INTEGRATION_TEST=1 (local integration test only)")
@@ -88,7 +90,12 @@ def main() -> None:
             return super().create(coll, *args)
 
     with tempfile.TemporaryDirectory(prefix="gmp_test_server_", ignore_cleanup_errors=True) as tmp:
-        files = synthetic_release.release_files(Path(tmp), arabic_names=True, **{
+        names = True
+        if a.project_names:                       # only the names; every setting of the release stays synthetic
+            import dms_ml
+            form = Path(dms_ml.__file__).resolve().parents[1] / "data/release/gmp_release_settings_v1.json"
+            names = json.loads(form.read_text(encoding="utf-8"))["arabic_names"]
+        files = synthetic_release.release_files(Path(tmp), arabic_names=names, **{
             "preservation.enabled": True, "preservation.accept_estimated_portions": True,
             "preservation.max_history_meals_per_type": 3, "variety.max_uses_in_window": 7})
         synthetic_release.register(files, os.environ.__setitem__, lambda table, k, v: table.__setitem__(k, v))

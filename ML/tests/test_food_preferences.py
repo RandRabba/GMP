@@ -87,6 +87,73 @@ def test_a_liking_never_admits_a_food_the_patient_must_not_eat():
     assert isinstance(vegetarian, MealPlan) and not {fx.ref("FISH"), fx.ref("CHICKEN")} & set(vegetarian.foods)
 
 
+TASTES = [likes(liked=["FISH"]), likes(disliked=["FISH"]), likes(disliked=list(fx.FOODS)), likes(liked=list(fx.FOODS)),
+          likes(liked=["CHICKEN", "EGG"], disliked=["RICE_WHITE", "YOGURT"])]
+
+
+def choices_of_the_engine(monkeypatch, preferences, **kw):
+    """(answer, the meals with their portions the engine may choose from, the targets it plans for)"""
+    seen = []
+    def spy(req, targets, options, **k):
+        seen.append(({s: {(o.key, o.items) for o in v} for s, v in options.items()}, targets))
+        return real(req, targets, options, **k)
+    real = generator.build_days_with_preferences
+    with monkeypatch.context() as m:
+        m.setattr(generator, "build_days_with_preferences", spy)
+        answer, _ = make(preferences, **kw)
+    return answer, *seen[0]
+
+
+def rules_broken(monkeypatch, preferences):
+    """What a preference must never do, for a patient with a fish allergy: names of the broken rules."""
+    allergic = dict(allergies=AllergyField(status="provided", allergens=("fish",), source="test"))
+    plain, meals, targets = choices_of_the_engine(monkeypatch, None, **allergic)
+    assert isinstance(plain, MealPlan)
+    answer, offered, used_targets = choices_of_the_engine(monkeypatch, preferences, **allergic)
+    broken = set()
+    if any(i.food_ref == fx.ref("FISH") for options in offered.values() for _, items in options for i in items):
+        broken.add("a food the patient must not eat is offered")
+    if not isinstance(answer, MealPlan):
+        broken.add("a plan is refused")
+    if any(meals[s] - offered[s] for s in meals):
+        broken.add("a permitted meal or portion is gone")
+    if any(offered[s] - meals[s] for s in meals) or used_targets != targets:
+        broken.add("a meal, a portion or a target is new")
+    if isinstance(answer, MealPlan):
+        planned = {(s.slot_id, i.food_ref, i.amount) for d in answer.days for s in d.slots for i in s.meal.items}
+        if planned - {(s, i.food_ref, i.amount) for s, o in meals.items() for _, items in o for i in items}:
+            broken.add("a planned portion is not one of the portions without preferences")
+        if fx.ref("FISH") in answer.foods:
+            broken.add("a food the patient must not eat is planned")
+    return broken
+
+
+@pytest.mark.parametrize("preferences", TASTES)
+def test_a_preference_changes_no_meal_no_portion_and_no_target_and_refuses_nothing(monkeypatch, preferences):
+    assert rules_broken(monkeypatch, preferences) == set()
+
+
+def test_the_check_notices_a_liking_that_beats_the_allergy(monkeypatch):
+    """Planted error 1: a liked food passes the food filter. It is then offered, and only the independent validator still
+    stands between it and the patient: it refuses the whole plan."""
+    from dms_ml.meal_plan.restrictions import FoodFilter
+    real = FoodFilter._reason
+    monkeypatch.setattr(FoodFilter, "_reason", lambda self, ref: None if self.bundle.food_preferences and ref in
+                        self.bundle.food_preferences.liked else real(self, ref))
+    assert {"a food the patient must not eat is offered", "a plan is refused"} <= \
+        rules_broken(monkeypatch, likes(liked=["FISH"]))
+
+
+def test_the_check_notices_a_dislike_that_excludes_a_food(monkeypatch):
+    """Planted error 2: a disliked food is removed instead of coming last."""
+    from dms_ml.meal_plan.restrictions import FoodFilter
+    real = FoodFilter._reason
+    monkeypatch.setattr(FoodFilter, "_reason", lambda self, ref: "disliked" if self.bundle.food_preferences and ref in
+                        self.bundle.food_preferences.disliked else real(self, ref))
+    assert "a permitted meal or portion is gone" in rules_broken(monkeypatch, likes(disliked=["EGG"]))
+    assert "a plan is refused" in rules_broken(monkeypatch, likes(disliked=list(fx.FOODS)))
+
+
 def test_the_patients_own_confirmed_meals_are_kept_as_before():
     meal = fx.cmeal("rec-1", "breakfast", [("EGG", 100), ("BREAD_WG", 60), ("SALAD", 80)])
     plan, _ = make(likes(disliked=["EGG"]), meals=(meal,))

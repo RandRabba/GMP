@@ -1,7 +1,7 @@
 """Foods a patient likes or dislikes. OFF unless DMS_GMP_FOOD_PREFERENCES=on.
 
-Whether preferences are part of the product is an open decision (D8); this module makes the choice possible and
-decides nothing. While it is off the routes answer 404, nothing is stored and every plan is made exactly as before.
+Preferences are part of this version (decision D8 = (a), 30 December 2026). The switch stays off until the app has the
+screen and a catalogue is released (DEPLOYMENT.md, section 2). While it is off the routes answer 404, nothing is stored and every plan is made exactly as before.
 
 What a preference can do: it orders the NEW meals GMP may use anyway (dms_ml.meal_plan.builder) and the meals GMP
 suggests as a replacement. What it cannot do: admit a food a safety rule excludes, remove a permitted meal, change an

@@ -10,7 +10,7 @@ from pathlib import Path
 
 def release_files(folder: Path, substitutions=(), arabic_names=False, dietary_attributes=None, **policy) -> dict:
     """Build the three release files in ``folder``. ``policy`` overrides the synthetic policy; ``substitutions`` adds
-    rules (keyword dicts) with a made-up reviewer; ``arabic_names`` gives every food and meal a made-up Arabic name;
+    rules (keyword dicts) with a made-up reviewer; ``arabic_names``: True gives every food and meal a made-up Arabic name, a dict (id -> name) is used as it is;
     ``dietary_attributes`` (food -> restriction -> compatible / incompatible) is made up by the caller as well."""
     import dms_ml
     from dms_ml.meal_plan.release import build_release
@@ -24,7 +24,7 @@ def release_files(folder: Path, substitutions=(), arabic_names=False, dietary_at
     rules = tuple(dict(source="SYNTHETIC integration-test rule", reviewed_by=who, reviewed_at="2026-12-28", **s)
                   for s in substitutions)
     names = {f.canonical_id: f"طعام تجريبي {n}" for n, f in enumerate(rel.CAND.foods)} | \
-        {d.template_id: f"وجبة تجريبية {n}" for n, d in enumerate(rel.DEFS)} if arabic_names else {}
+        {d.template_id: f"وجبة تجريبية {n}" for n, d in enumerate(rel.DEFS)} if arabic_names is True else arabic_names or {}
     res = build_release(rel.settings(policy={**rel.SYNTHETIC_POLICY, **policy}, substitutions=rules,
                                      **rel.stated(arabic_names=names, dietary_attributes=dietary_attributes or {})),
                         rel.CAND, rel.EVID, rel.DEFS, rel.PROP, reviewers={who: "SYNTHETIC: exists only in this test"})

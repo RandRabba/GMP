@@ -1,6 +1,6 @@
 # GMP: decision form
 
-For the project lead, the doctor and the nutrition specialist. **Nothing on this form is decided, and it recommends nothing.** Version of 30 December 2026.
+For the project lead, the doctor and the nutrition specialist. **Only D8 and the Arabic names in D5-2 are decided (both on 30 December 2026). Everything else is open, and the form recommends nothing.** Version of 30 December 2026.
 
 **How to use it**
 
@@ -36,19 +36,19 @@ For the project lead, the doctor and the nutrition specialist. **Nothing on this
 | D3-R | The same for **dietary restrictions** | (a) yes (b) only "I have none" (c) no | DR, PL | | | | |
 | D4 | May GMP calculate nutrition targets with the values of section 4? | (a) yes, one activity factor for everyone (b) yes, with each patient's activity level; DMS must collect it first (c) no, a doctor enters them | DR or NS, PL | | | | |
 | D5-1 | Which food data may be used? | (a) Bahrain database, with a written licence (b) USDA only at first (c) another licensed source: name it | PL, NS, DO | | | | |
-| D5-2 | Who supplies Arabic names and local dishes? | Name | PL | | | | |
+| D5-2 | Who supplies Arabic names and local dishes? | Name | PL | **Arabic names:** the project lead supplies them. **Local dishes: still open** | Project lead | 2026-12-30 | The project lead reviewed the 58 names (39 foods, 19 meals) as a native speaker; they were drafted with an AI assistant. They are in `ML/data/release/gmp_release_settings_v1.json` |
 | D6 | What may medications do? The two values are in section 3 (P16, P17) | (a) only allow or block a plan (b) rules written by a clinician | DR | | | | |
 | D7-1 | Which glucose readings are critical, abnormal but controlled, or normal? | Written rule with limits, measurement context and the largest age of a reading | DR | | | | |
 | D7-2 | May readings or patterns change future meals? | (a) no (b) yes, by a written rule | DR | | | | |
 | D7-3 | A critical reading that was measured **before** the doctor's clearance and arrives later does not undo the clearance | confirm / change | DR | | | | |
 | D7-4 | An older critical reading that arrives **after** a normal one opens a new episode | confirm / change | DR | | | | |
-| D8 | Are food likes and dislikes part of this version? | (a) yes (b) later | PL | | | | |
+| D8 | Are food likes and dislikes part of this version? | (a) yes (b) later | PL | (a) yes | Project lead | 2026-12-30 | Written instruction of the project lead |
 | D9 | How long are plans kept, and is there a PDF? | (a) adapt the rule of 20 November (delete after 6 or 3 months, notice 7 days before, PDF) (b) cancel it (c) other | PL, DP | | | | |
 | D10 | Does GMP measure results such as HbA1c or adherence? | (a) no (b) later (c) now | PL, DR | | | | |
 | D11 | Who chooses the length of a plan? | (a) the patient (b) GMP recommends, by a written rule | PL, DR | | | | |
 | D12 | May breakfast, lunch or dinner be left out for a patient? | (a) no (b) yes; DMS must change | DR or NS, PL | | | | |
 
-For D8: GMP can already store liked and disliked foods and prefer meals accordingly; an allergy always comes first. It is switched off, and the app has no screen for it.
+For D8: GMP stores liked and disliked foods and orders the meals by them; an allergy always comes first. The screen exists in `Patient_App/` and still has to be merged into the DMS app. The function stays switched off until then (`Backend/DEPLOYMENT.md`, section 2).
 
 ## 3. The 21 blank release values
 

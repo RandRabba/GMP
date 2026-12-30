@@ -7,6 +7,8 @@ import 'app_state.dart';
 import 'auth.dart';
 import 'common.dart';
 import 'gmp_errors.dart';
+import 'gmp_food_preferences.dart';
+import 'gmp_food_preferences_screen.dart';
 import 'gmp_meal_plan.dart';
 import 'gmp_meal_replacement_screen.dart';
 import 'l10n.dart';
@@ -24,11 +26,13 @@ class GmpMealPlanScreen extends StatefulWidget {
     this.timeZone = deviceTimeZone,
     this.today = _today,
     this.banner,
+    this.preferences,
   });
 
   /// The screen for the signed-in patient.
   factory GmpMealPlanScreen.forSession(BuildContext context) => GmpMealPlanScreen(
     service: GmpMealPlanService(idToken: AppScope.read<AuthSession>(context).idToken),
+    preferences: GmpFoodPreferencesService(idToken: AppScope.read<AuthSession>(context).idToken),
   );
 
   final GmpMealPlanService service;
@@ -38,6 +42,9 @@ class GmpMealPlanScreen extends StatefulWidget {
   /// Optional line shown above everything (the debug demo names its synthetic patient here).
   final Widget? banner;
 
+  /// Food likes and dislikes; null = no entry on this screen.
+  final GmpFoodPreferencesService? preferences;
+
   static DateTime _today() => DateTime.now();
 
   @override
@@ -45,6 +52,7 @@ class GmpMealPlanScreen extends StatefulWidget {
 }
 
 class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
+  bool _preferencesOn = false; // only what the backend confirmed is offered
   bool _loading = true, _requesting = false, _retryLater = false, _replaced = false, _mealReplaced = false;
   String? _error;
   AppException? _errorEx; // the error behind [_error] (rate limits carry a wait time)
@@ -74,6 +82,7 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
       _error = null;
       _errorEx = null;
     });
+    _checkPreferences();
     try {
       final status = await widget.service.status();
       final plan = await widget.service.activePlan();
@@ -90,6 +99,20 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// Shows the entry to the food preferences only while the backend has the function switched on.
+  Future<void> _checkPreferences() async {
+    final service = widget.preferences;
+    if (service == null) return;
+    bool on;
+    try {
+      await service.load();
+      on = true;
+    } on AppException catch (e) {
+      on = e is GmpRateLimited; // the limit applies only to a function that is on
+    }
+    if (mounted) setState(() => _preferencesOn = on);
   }
 
   Future<void> _generate() async {
@@ -205,6 +228,7 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
   void dispose() {
     _unblock?.cancel();
     widget.service.close();
+    widget.preferences?.close();
     super.dispose();
   }
 
@@ -243,6 +267,15 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
                   if (widget.banner != null) ...[widget.banner!, const SizedBox(height: Gap.md)],
                   if (_onHold) _HoldCard(key: const Key('gmp_hold')),
                   _requestCard(context),
+                  if (_preferencesOn)
+                    SoftButton(
+                      gmpPreferenceText(context, 'title'),
+                      key: const Key('gmp_food_preferences'),
+                      icon: Icons.thumbs_up_down_outlined,
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => GmpFoodPreferencesScreen(service: widget.preferences!),
+                      )),
+                    ),
                   if (_error != null) ...[
                     const SizedBox(height: Gap.md),
                     Semantics(

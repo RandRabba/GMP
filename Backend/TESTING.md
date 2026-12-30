@@ -164,6 +164,11 @@ failures, targets calculated from the patient's data, plans of 14 to 90 days, a 
 - **"Too many requests" (part of the same option):** `integration/gmp_rate_limit_live_test.dart` uses a second GMP server with the
   default request limits; all other test servers run without limits. It waits for the real 60-second window twice, so it
   adds about 2 minutes. On a very slow computer it repeats an attempt, three times at most, and then fails. It is never skipped.
+- **Food preferences and Arabic names (part of the same option):** `integration/gmp_food_preferences_live_test.dart` uses a third
+  GMP server with `DMS_GMP_FOOD_PREFERENCES=on`; it is off on all others. Its release has synthetic settings and carries the
+  project's own Arabic names (`gmp_test_server.py --project-names`).
+- **App files that DMS does not contain yet** are listed in `../Patient_App/not_in_dms_yet.json`. The run reports them as
+  `NOT IN DMS yet` and tests them in the temporary copy. Any other difference between GMP and DMS still fails.
 - **The whole app on an Android virtual device:** start one (Android Studio, Device Manager), then use
   `--skip-scenarios --patient-app <DMS-Backend>\patient_interface --device emulator-5554` (the name `adb devices` shows).
   This runs `integration/gmp_device_test.dart` instead of the tests above: sign-in, menu, plan, replacement, patient
@@ -188,7 +193,7 @@ Linux:
 | Firestore emulator | section 4, with its own emulator (fixed version and SHA-256); then section 4b, on a second one |
 | Cross-backend (SQLite) | section 5 |
 | Container image | builds `Dockerfile` with dummy secret files in the build folder and checks that none is in the image; starts it without any configuration, checks `/gmp/health`, that every plan stays refused, the port from `PORT`, and that the non-root user can read a file of group 1000 |
-| Patient app screens | section 5 with `--skip-scenarios --patient-app`, including the default request limits, and the Dart analyzer. A skipped test fails the job |
+| Patient app screens | section 5 with `--skip-scenarios --patient-app`, including the default request limits and the food preferences, and the Dart analyzer. GMP files that DMS does not contain yet are tested and reported as such. A skipped test fails the job |
 
 - **The cross-backend and patient app jobs use the public DMS-Backend repository at a fixed commit** (`DMS_COMMIT`), which is only read. After a DMS
   change that GMP should be tested against, update that value. If the repository becomes private, these jobs fail.
@@ -201,7 +206,7 @@ Linux:
 
 ## 7. Dart errors in VS Code
 
-`integration/gmp_live_screens_test.dart`, `gmp_rate_limit_live_test.dart` and `gmp_device_test.dart` belong to the DMS app `patient_interface`; they are tested
+`integration/gmp_live_screens_test.dart`, `gmp_rate_limit_live_test.dart`, `gmp_food_preferences_live_test.dart` and `gmp_device_test.dart` belong to the DMS app `patient_interface`; they are tested
 in a temporary copy of that app. This folder is not a Flutter package, so VS Code reports every import as missing until you run, once per computer:
 
 ```powershell

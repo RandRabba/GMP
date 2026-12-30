@@ -1,0 +1,12 @@
+{
+  "_readme": "GMP app files that the DMS app does not contain yet. check_integration.py reports them as NOT IN DMS and tests them in its temporary copy. 'changed' holds the SHA-256 (LF line endings) of the DMS version that the change was made for: any other difference still fails. After the merge in DMS the check fails until the entry is removed here.",
+  "compared_with_dms_commit": "9140bfb0543181d3cf0874b13a8c57d8c964691b",
+  "new": [
+    "lib/gmp_food_preferences.dart",
+    "lib/gmp_food_preferences_screen.dart",
+    "test/gmp_food_preferences_test.dart"
+  ],
+  "changed": {
+    "lib/gmp_meal_plan_screen.dart": "9c0226c022ebb746a1024855c9b7f95699b15cbce05182d6e776ca0bfe4359dc"
+  }
+}
