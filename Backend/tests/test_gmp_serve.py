@@ -87,4 +87,24 @@ def test_it_serves_with_a_complete_configuration_and_nothing_is_released(tmp_pat
 def test_the_container_uses_this_start_command_with_the_production_rules():
     commands = re.findall(r"^CMD (\[.*\])$", (BACKEND / "Dockerfile").read_text(encoding="utf-8"), re.M)
     assert [json.loads(c) for c in commands] == [
-        ["python", "-m", "app.gmp.meal_plans.serve", "--host", "0.0.0.0", "--port", "8000"]]
+        ["python", "-m", "app.gmp.meal_plans.serve", "--host", "0.0.0.0"]]
+
+
+@pytest.mark.parametrize("variable, options, port", [
+    (None, [], 8000), ("", [], 8000), ("10000", [], 10000), ("10000", ["--port", "8123"], 8123)])
+def test_the_port_is_the_one_the_host_expects(monkeypatch, variable, options, port):
+    import uvicorn
+    from app.gmp.meal_plans import serve
+    monkeypatch.delenv("PORT", raising=False)
+    if variable is not None:
+        monkeypatch.setenv("PORT", variable)
+    started = []
+    monkeypatch.setattr(uvicorn, "run", lambda *a, **kw: started.append((kw["host"], kw["port"])))
+    assert serve.main(["--development", "--host", "0.0.0.0", *options]) == 0
+    assert started == [("0.0.0.0", port)]
+
+
+def test_a_port_that_is_not_a_number_stops_the_start():
+    process = subprocess.run([sys.executable, "-m", "app.gmp.meal_plans.serve", "--development"], cwd=BACKEND,
+                             env=_environment({"PORT": "tcp://10.0.0.1:80"}), capture_output=True, text=True, timeout=60)
+    assert process.returncode == 2 and "--port" in process.stderr

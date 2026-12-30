@@ -146,7 +146,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker build --build-context ml=ML -t gmp-backend Backend
+      - name: Dummy secret files in the build folder, as a host such as Render puts them there
+        run: |
+          for f in gmp-firebase-key.json .env a-name-nobody-thought-of Backend/app/gmp-firebase-key.json; do
+            echo DUMMY-SECRET-NOT-A-REAL-KEY > "$f"
+          done
+      - run: docker build -f Backend/Dockerfile -t gmp-backend .
+      - name: No dummy secret is in the image, nor among the files sent to the build
+        run: |
+          printf 'FROM gmp-backend\nCOPY . /everything-sent\n' | docker build -t everything-sent -f - .
+          for image in gmp-backend everything-sent; do
+            docker export -o image.tar "$(docker create "$image")"
+            grep -aqF "def gmp_health(" image.tar          # the search does find the content of files
+            if grep -aqF DUMMY-SECRET-NOT-A-REAL-KEY image.tar; then echo "::error::a secret file is in $image"; exit 1; fi
+          done
+          rm image.tar
       - name: The start-up check runs in the image, and refuses an empty production configuration
         run: |
           docker run --rm gmp-backend python -m app.gmp.meal_plans.preflight --development
@@ -161,9 +175,20 @@ jobs:
           curl -fsS --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:8000/gmp/health | tee health.json
           python3 -c 'import json; h = json.load(open("health.json")); assert h["status"] == "ok" and not h["production_inputs_ready"]'
           test "$(docker exec gmp id -u)" != 0
+      - name: On the port the host sets, the service answers and the image's own health check passes
+        run: |
+          docker run -d --name gmp-port -e PORT=10000 -p 127.0.0.1:10000:10000 --health-interval 2s gmp-backend \
+            python -m app.gmp.meal_plans.serve --development --host 0.0.0.0
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:10000/gmp/health
+          timeout 60 sh -c 'until [ "$(docker inspect -f "{{.State.Health.Status}}" gmp-port)" = healthy ]; do sleep 1; done'
+      - name: The service user, not root, can read a secret file that only root and group 1000 may read
+        run: |
+          mkdir "$RUNNER_TEMP/secrets"; echo dummy > "$RUNNER_TEMP/secrets/file"
+          sudo chown -R 0:1000 "$RUNNER_TEMP/secrets"; sudo chmod 750 "$RUNNER_TEMP/secrets"; sudo chmod 640 "$RUNNER_TEMP/secrets/file"
+          test "$(docker run --rm -v "$RUNNER_TEMP/secrets:/etc/secrets:ro" gmp-backend cat /etc/secrets/file)" = dummy
       - name: Service log
         if: failure()
-        run: docker logs gmp
+        run: docker logs gmp; docker logs gmp-port
 
   cross-backend:
     name: Cross-backend (SQLite)

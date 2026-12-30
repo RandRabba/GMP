@@ -1,0 +1,17 @@
+# Only what Backend/Dockerfile copies is sent to the build. Everything else in the repository folder, such as a local .env, key
+# file or database, or a secret file that the host puts here for the build (Render does), can never get into an image.
+*
+!Backend/requirements.lock.txt
+!Backend/app
+!ML/dms_ml
+**/__pycache__
+**/*.py[cod]
+**/.env*
+**/*.sqlite*
+**/*.db
+**/*service*account*.json
+**/*firebase-adminsdk*.json
+**/gmp-firebase-key.json
+**/*.pem
+**/*.key
+**/.jwt_secret

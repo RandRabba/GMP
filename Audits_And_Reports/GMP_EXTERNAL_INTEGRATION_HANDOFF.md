@@ -125,7 +125,7 @@ The steps below are kept for a repetition. **Each one needs your explicit permis
 ## 5. Hosting (R33)
 
 1. Choose a host that runs containers and offers https, and a region (data protection).
-2. Build: `docker build --build-context ml=ML -t gmp-backend Backend`. The container listens on **port 8000**. If the host expects another port, set the host's container port to 8000.
+2. Build: `docker build -f Backend/Dockerfile -t gmp-backend .` in the repository folder. The container listens on the port in the variable `PORT`, else on **8000**. For Render, see `Backend/DEPLOYMENT.md`, section 3a.
 3. Enter the settings and secrets listed in `Backend/DEPLOYMENT.md` in the host's secret store, never in a file of the repository. The service does not start when one is missing.
 4. Use one instance at first: request limits and counters are kept in the memory of each instance.
 5. **Evidence for R33:** `Backend/integration/staging_check.py` passes against the https address (`Backend/TESTING.md`, section 4c).

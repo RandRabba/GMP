@@ -21,9 +21,10 @@ import pytest
 from test_gmp_preflight import _prod
 
 BACKEND = Path(__file__).resolve().parents[1]
+REPOSITORY = BACKEND.parent                                                        # the folder the image is built from
 DOCKERFILE = (BACKEND / "Dockerfile").read_text(encoding="utf-8").replace("\\\n", " ")
 LOCK = (BACKEND / "requirements.lock.txt").read_text(encoding="utf-8").replace("\\\n", " ")
-IGNORE = [line for line in (BACKEND / ".dockerignore").read_text(encoding="utf-8").splitlines()
+IGNORE = [line for line in (REPOSITORY / ".dockerignore").read_text(encoding="utf-8").splitlines()
           if line and not line.startswith("#")]
 
 
@@ -42,7 +43,7 @@ def _locked() -> dict[str, tuple[str, list[str]]]:
 
 
 def _sent(path: str) -> bool:
-    """Is this file of Backend/ sent to the build? (.dockerignore: the last matching line decides; a line also matches
+    """Is this file of the repository sent to the build? (.dockerignore: the last matching line decides; a line also matches
     everything below a folder)"""
     parts, sent = path.split("/"), True
     for line in IGNORE:
@@ -51,49 +52,49 @@ def _sent(path: str) -> bool:
         if pattern.startswith("**/"):
             hit = any(fnmatch.fnmatchcase(p, pattern[3:]) for p in parts)
         else:
-            hit = any("/" not in a and fnmatch.fnmatchcase(a, pattern) for a in above)
+            hit = any(a.count("/") == pattern.count("/") and all(
+                map(fnmatch.fnmatchcase, a.split("/"), pattern.split("/"))) for a in above)
         if hit:
             sent = keep
     return sent
 
 
-def _copies() -> list[tuple[str | None, list[str], str]]:
-    out = []
-    for args in re.findall(r"^COPY (.+)$", DOCKERFILE, re.M):
-        words = args.split()
-        source = words.pop(0).split("=")[1] if words[0].startswith("--from=") else None
-        out.append((source, words[:-1], words[-1]))
-    return out
+def _copies(dockerfile: str) -> list[tuple[list[str], str]]:
+    lines = [args.split() for args in re.findall(r"^COPY (.+)$", dockerfile, re.M)]
+    assert not [w for words in lines for w in words if w.startswith("--")]            # no option this file does not know
+    return [(words[:-1], words[-1]) for words in lines]
 
 
-@pytest.fixture(scope="module")
-def image(tmp_path_factory):
+def _build(root: Path, context: Path = REPOSITORY, dockerfile: str = DOCKERFILE, sent=_sent):
     """The folders of the image, made from the COPY lines. -> (root, working folder, PYTHONPATH inside the root)"""
-    import dms_ml
-    root = tmp_path_factory.mktemp("image")
     inside = lambda p: root / p.lstrip("/")                                                          # noqa: E731
     workdir = inside(re.search(r"^WORKDIR (\S+)$", DOCKERFILE, re.M)[1])
     workdir.mkdir(parents=True)
-    contexts = {None: BACKEND, "ml": Path(dms_ml.__file__).resolve().parents[1]}
-    for source, names, target in _copies():
+    for names, target in _copies(dockerfile):
         to = inside(target) if target.startswith("/") else workdir / target
         for name in names:
-            found = contexts[source] / name
+            found = context / name
             assert found.exists(), f"the Dockerfile copies {name}, which does not exist"
             if found.is_dir():
-                def skip(folder, entries, context=contexts[source], own=source is None):
-                    rel = Path(folder).relative_to(context).as_posix()
-                    return [e for e in entries if e == "__pycache__" or own and not _sent(f"{rel}/{e}")]
-                shutil.copytree(found, to, ignore=skip)
+                def skip(folder, entries):
+                    rel = Path(folder).relative_to(context)
+                    return [e for e in entries if (Path(folder) / e).is_file() and not sent((rel / e).as_posix())]
+                shutil.copytree(found, to, ignore=skip, dirs_exist_ok=True)
             else:
-                assert _sent(name), f"{name} is copied by the Dockerfile but excluded by .dockerignore"
+                assert sent(name), f"{name} is copied by the Dockerfile but excluded by .dockerignore"
                 shutil.copy(found, to)
     return root, workdir, inside(re.search(r"^ENV PYTHONPATH=(\S+)$", DOCKERFILE, re.M)[1])
 
 
+@pytest.fixture(scope="module")
+def image(tmp_path_factory):
+    return _build(tmp_path_factory.mktemp("image"))
+
+
 def _run(image, args, settings=None, **kw):
     _, workdir, python_path = image
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("DMS_", "GMP_", "FIRESTORE_", "PYTHON"))}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("DMS_", "GMP_", "FIRESTORE_", "PYTHON"))
+           and k != "PORT"}
     return subprocess.Popen([sys.executable, *args], cwd=workdir, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                             env={**env, "PYTHONPATH": str(python_path), "PYTHONDONTWRITEBYTECODE": "1", **(settings or {})},
                             **kw)
@@ -144,12 +145,45 @@ def test_every_package_the_locked_ones_need_on_linux_is_locked_too():
 def test_local_secrets_and_databases_never_reach_the_image():
     for path in (".env", ".jwt_secret", "dms.sqlite", "key.json", "tests/conftest.py", "app/.env", "app/.env.local",
                  "app/gmp/.jwt_secret", "app/x.sqlite3", "app/my-service-account.json", "app/gmp/server.pem",
-                 "app/a-firebase-adminsdk-b.json", "app/__pycache__/main.cpython-312.pyc"):
+                 "app/a-firebase-adminsdk-b.json", "app/__pycache__/main.cpython-312.pyc", "app/gmp-firebase-key.json"):
+        assert not _sent(f"Backend/{path}"), path
+    for path in (".env", "gmp-firebase-key.json", "any-other-name", ".git/config", "ML/key.json", "ML/dms_ml/.env",
+                 "Patient_App/pubspec.yaml", "Backend/requirements.lock.txt.bak"):
         assert not _sent(path), path
-    ours = [p.relative_to(BACKEND).as_posix() for p in (BACKEND / "app").rglob("*")
-            if p.is_file() and "__pycache__" not in p.parts]
-    assert len(ours) > 50 and "app/gmp/contracts/config/clinical_safety_config.json" in ours
+    ours = [p.relative_to(REPOSITORY).as_posix() for folder in (BACKEND / "app", REPOSITORY / "ML" / "dms_ml")
+            for p in folder.rglob("*") if p.is_file() and "__pycache__" not in p.parts]
+    assert len(ours) > 50 and "Backend/app/gmp/contracts/config/clinical_safety_config.json" in ours
     assert [p for p in ours if not _sent(p)] == []                                # and nothing of the app is left out
+
+
+def test_a_secret_file_the_host_puts_into_the_build_folder_is_not_in_the_image(tmp_path):
+    """Render copies the secret files of a service into the root of the build folder. Here with a DUMMY file."""
+    assert _copies(DOCKERFILE) == [(["Backend/requirements.lock.txt"], "./"), (["ML/dms_ml"], "/srv/ml/dms_ml"),
+                                   (["Backend/app"], "./app")]                    # named paths only
+    assert not re.search(r"^ADD |type=secret|/etc/secrets/\w", DOCKERFILE, re.M)
+    context, dummy = tmp_path / "context", "DUMMY-SECRET-NOT-A-REAL-KEY"
+    for name in ("Backend/requirements.lock.txt", "Backend/app/main.py", "ML/dms_ml/__init__.py"):
+        (context / name).parent.mkdir(parents=True)
+        (context / name).write_text("# ordinary file", encoding="utf-8")
+    for name in ("gmp-firebase-key.json", ".env", "a-name-nobody-thought-of", "Backend/app/gmp-firebase-key.json",
+                 "ML/dms_ml/.env"):
+        (context / name).write_text(dummy, encoding="utf-8")
+
+    def leaked(name, **kw):
+        root = _build(tmp_path / name, context, **kw)[0]
+        files = [p for p in root.rglob("*") if p.is_file()]
+        assert len(files) >= 3
+        return {p.name for p in files if dummy in p.read_text(encoding="utf-8")}
+
+    assert leaked("image") == set()
+    everything = re.sub(r"^COPY Backend/app .*$", "COPY . ./app", DOCKERFILE, flags=re.M)
+    assert leaked("careless copy", dockerfile=everything) == set()                # .dockerignore alone is enough here too
+    assert "a-name-nobody-thought-of" in leaked("no protection", dockerfile=everything, sent=lambda p: True)
+
+
+def test_the_service_user_is_not_root_and_may_read_the_secret_files_of_the_host():
+    assert re.findall(r"^USER (\S+)$", DOCKERFILE, re.M) == ["gmp"]
+    assert "groupadd --gid 1000 " in DOCKERFILE and re.search(r"useradd .*--uid 10001 --groups 1000 gmp ", DOCKERFILE)
 
 
 def test_every_module_can_be_imported_from_the_image_alone(image):
@@ -169,17 +203,17 @@ def test_every_module_can_be_imported_from_the_image_alone(image):
 def test_the_image_starts_with_its_own_command_and_is_healthy(image, tmp_path, production):
     command = json.loads(re.search(r"^CMD (\[.*\])$", DOCKERFILE, re.M)[1])
     health = re.search(r"HEALTHCHECK.*? CMD python -c \"(.+)\"$", DOCKERFILE, re.M)[1]
-    assert command[0] == "python" and command[-2:] == ["--port", "8000"] and "127.0.0.1:8000/" in health
+    assert command[0] == "python" and "--port" not in command and "(os.environ.get('PORT') or '8000')" in health
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = str(s.getsockname()[1])                                             # 8000 may be in use on this computer
     settings = _prod(tmp_path) if production else {"DMS_SQLITE_PATH": str(tmp_path / "x.sqlite")}
-    p = _run(image, [*command[1:-1], port, *([] if production else ["--development"])],
-             {**settings, "DMS_JWT_SECRET": "synthetic-jwt-secret-for-the-image-test-only"})
+    p = _run(image, [*command[1:], *([] if production else ["--development"])],
+             {**settings, "PORT": port, "DMS_JWT_SECRET": "synthetic-jwt-secret-for-the-image-test-only"})
     try:
         for _ in range(150):
             assert p.poll() is None, p.communicate()
-            check = _run(image, ["-c", health.replace("8000", port)])
+            check = _run(image, ["-c", health], {"PORT": port})
             check.communicate(timeout=30)
             if check.returncode == 0:
                 break

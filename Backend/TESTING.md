@@ -187,7 +187,7 @@ Linux:
 | Backend, Engine | sections 2 and 3, on Python 3.12 and 3.13 |
 | Firestore emulator | section 4, with its own emulator (fixed version and SHA-256); then section 4b, on a second one |
 | Cross-backend (SQLite) | section 5 |
-| Container image | builds `Dockerfile`, starts it without any configuration, checks `/gmp/health` and that every plan stays refused |
+| Container image | builds `Dockerfile` with dummy secret files in the build folder and checks that none is in the image; starts it without any configuration, checks `/gmp/health`, that every plan stays refused, the port from `PORT`, and that the non-root user can read a file of group 1000 |
 | Patient app screens | section 5 with `--skip-scenarios --patient-app`, including the default request limits, and the Dart analyzer. A skipped test fails the job |
 
 - **The cross-backend and patient app jobs use the public DMS-Backend repository at a fixed commit** (`DMS_COMMIT`), which is only read. After a DMS

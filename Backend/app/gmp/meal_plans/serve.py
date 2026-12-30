@@ -1,12 +1,15 @@
 """Starts the service only after the configuration check has passed (the container's start command).
 
-    python -m app.gmp.meal_plans.serve [--development] [--host 127.0.0.1] [--port 8000]
+    python -m app.gmp.meal_plans.serve [--development] [--host 127.0.0.1] [--port N]
+
+Without --port, the port is the variable PORT (hosts such as Render set it), else 8000.
 
 Any error of preflight.py stops the start with exit status 1, before a port is opened; its report names the variables,
 never their values. --development applies the development rules of the check (local work, tests)."""
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 
 from . import preflight
@@ -19,7 +22,7 @@ def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="python -m app.gmp.meal_plans.serve")
     p.add_argument("--development", action="store_true")
     p.add_argument("--host", default="127.0.0.1")
-    p.add_argument("--port", type=int, default=8000)
+    p.add_argument("--port", type=int, default=os.environ.get("PORT") or "8000")
     a = p.parse_args(argv)
     problem = preflight.main(["--development"] if a.development else [])
     if problem:

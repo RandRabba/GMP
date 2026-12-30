@@ -62,16 +62,17 @@ the ML library's release registry, because the service would not use it.
 
 ## 3. Container (platform-neutral)
 
-`Backend/Dockerfile` builds the app with the ML library copied in from a build context. From the repository folder:
+`Backend/Dockerfile` builds the app with the ML library copied in. From the repository folder:
 
-    docker build --build-context ml=ML -t gmp-backend Backend
+    docker build -f Backend/Dockerfile -t gmp-backend .
 
-It runs as a non-root user, exposes 8000 and has a health check on `/gmp/health`. CI builds and
-starts it (`.github/workflows/ci.yml`); it is not pushed or deployed anywhere.
+It runs as a non-root user and has a health check on `/gmp/health`. It listens on the port in the variable `PORT`, else on
+8000; the health check asks the same port. CI builds and starts it (`.github/workflows/ci.yml`); it is not pushed or deployed anywhere.
 
 **The same source gives the same image.** The base image is fixed by its digest, and `requirements.lock.txt` lists every
-package with its SHA-256; pip refuses any other file. `.dockerignore` sends only the app and that list to the build, so a local
-`.env`, key file or database cannot get into an image.
+package with its SHA-256; pip refuses any other file. `.dockerignore` (repository folder) sends only the app, the
+ML library and that list to the build, and the Dockerfile copies only these named paths. A local `.env`, key file or database,
+or a secret file that a host puts into the build folder, cannot get into an image. Tests with dummy files check this.
 
 **Renew both regularly**, because a fixed image receives no security updates:
 
@@ -79,6 +80,54 @@ package with its SHA-256; pip refuses any other file. `.dockerignore` sends only
 2. For newer packages, change `constraints.txt`, then run `python integration/lock_requirements.py` with Python 3.12.
 3. Run the tests. `tests/test_gmp_container.py` compares these files and starts the service from exactly the folders of the
    image. It does not need Docker; it does not replace the CI job that builds the image.
+
+## 3a. Render, one free instance (prepared, not deployed)
+
+Read from Render's documentation on 2026-12-30: `render.com/docs/` with `docker-secrets`, `web-services`, `deploys`,
+`health-checks`, `free` and `infrastructure-as-code`.
+
+**Create the service by hand: New > Web Service > Public Git Repository**, with the https address of this repository. Render
+does not support automatic deploys for a service made this way, and it needs no access to the GitHub account. There is no
+`render.yaml` on purpose: a Blueprint is synced on every push that changes it until "Auto Sync" is turned off by hand, so a push
+could deploy.
+
+| Setting | Value |
+|---|---|
+| Language | Docker |
+| Branch | `main` |
+| Root Directory | empty |
+| Dockerfile Path | `Backend/Dockerfile` |
+| Docker Build Context Directory | `.` |
+| Docker Command | empty (the image's own command, with the production rules) |
+| Instance Type | Free |
+| Health Check Path | `/gmp/health` |
+| Auto-Deploy, if it is shown | Off |
+| Secret File | name `gmp-firebase-key.json` |
+| `DMS_FIREBASE_CREDENTIALS` | `/etc/secrets/gmp-firebase-key.json` |
+| `DMS_FIREBASE_PROJECT_ID`, `DMS_SYSTEM_BACKEND_URL`, `DMS_GMP_SERVICE_SECRET` | section 2; entered at Render only |
+| `DMS_CORS_ORIGIN_REGEX` | empty value; the web app's address goes into `DMS_CORS_ORIGINS` |
+| `PORT` | leave unset: Render sets it (10000) and the service uses it |
+
+- **The first deploy starts when the service is created.** Every later one is started by a person: Manual Deploy on the service page.
+- **The region cannot be changed later.** Choose it with data protection in mind. Synthetic data only.
+- **Do not add a payment method.** Without one, Render suspends free services for the rest of the month when a free limit is
+  reached. If Render asks for a card at any step, stop there.
+- **Free limits:** 750 instance hours a month for the workspace; the service sleeps after 15 minutes without requests and needs
+  about a minute to wake; its local files are lost at every restart, so only Firestore keeps data. Render says free instances are not
+  for production.
+
+**Can the user `gmp` read `/etc/secrets/<file>`?** Render's documentation says that a non-root user can get "Permission denied", and
+that the user must be in group 1000. The image puts `gmp` into that group, and CI reads a file with those rights in the container. On
+Render itself this is **not tested yet**. A safe test, without a real key:
+
+1. Create the service with only `DMS_FIREBASE_CREDENTIALS` and a secret file with this dummy content:
+   `{"type": "service_account", "project_id": "dummy", "client_email": "dummy", "private_key": "dummy"}`
+2. The start is refused, as intended: the other settings are missing. Nothing is contacted and no port is opened.
+3. Read the report in the log. No error names `DMS_FIREBASE_CREDENTIALS`: the file can be read. An error "is not a
+   service-account key file" or "names a file that does not exist": it cannot. Then stop and report it; do not run the service as root.
+
+**Still open:** the first real build at Render; whether sign-up asks for a card (the pages above do not say); and the https address
+of a non-production System Backend, without which the service does not start. After a deploy, run section 6a.
 
 ## 4. Firestore
 
