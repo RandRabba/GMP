@@ -1,14 +1,15 @@
 # GMP meal plans on Firestore: queries, required indexes, verification status
 
-**Status (2026-12-18): verified against a LOCAL Firestore emulator. Not verified on a real Firestore project.**
+**Status (2026-12-30): verified on a LOCAL Firestore emulator and on one real, non-production project
+(`gmp-verification-test`, synthetic data, commit `5c7bdf2`: 15 passed, 0 skipped).** **Production Firestore remains untested, and nothing was deployed to `dmsa-d5604`.**
 
 - **Emulator:** v1.22.0, pinned by firebase-tools 15.40.0 (JAR SHA-256 checked), running on Android Studio's
   OpenJDK 21.0.7 on 127.0.0.1, with `demo-` projects and synthetic data only.
 - **Tests:** `tests/test_gmp_meal_plans_firestore.py` (opt-in through `FIRESTORE_EMULATOR_HOST`). It re-runs every
   meal-plan backend test with the app's real `FirestoreStore`, plus Firestore-specific scenarios: failures at every
   storage stage, threaded races, restarts, outages, document sizes and 7/14/30/90-day round trips. **70 passed.**
-- **Not covered by the emulator:** it does **not** enforce composite indexes, so the indexes below are still
-  unverified until they are deployed to a non-production project.
+- **Not covered by the emulator:** it does **not** enforce composite indexes, so the indexes below were
+  verified on the real test project instead.
 
 Defects found on the emulator and fixed:
 - `FirestoreStore` leaked `google.api_core` errors. They are now translated into the `StoreError` family:
@@ -46,7 +47,7 @@ Defects found on the emulator and fixed:
 Deployable file: `backend/firestore.indexes.gmp.json` (same four entries; `tests/test_gmp_firestore_indexes.py` fails
 if a GMP query needs a composite index that is missing there, or if this list and the file differ).
 
-Proposed `firestore.indexes.json` entries for the project the GMP Backend uses (not deployed):
+Proposed `firestore.indexes.json` entries for the project the GMP Backend uses (deployed only to the test project):
 
 ```json
 {"collectionGroup": "gmp_mealplan_states", "queryScope": "COLLECTION",
@@ -110,11 +111,16 @@ yet: it changes deployed configuration and needs the team's decision.
 
 ## Still to verify before production
 
-1. Deploy the indexes above to a NON-production project.
+**Steps 1 to 3 were done on 2026-12-30 on `gmp-verification-test`** (record: `GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md`,
+section 4). They stay here as instructions for another project.
+
+1. Deploy the indexes above to a NON-production project. **Wait until all indexes show Enabled before running the tests**:
+   the first run started too early and had 8 failures.
 2. Run `tests/test_gmp_firestore_real_project.py` against it (instructions: `Backend/TESTING.md`, section 4a). It runs every
    query, stores and reads plans of 7 and 90 days, checks simultaneous writers, a hold and a restore, and checks that nobody
-   can read GMP's collections without the service account. **It has only been rehearsed on the emulator.**
+   can read GMP's collections without the service account. Result: 15 passed, 0 skipped.
 3. Read the times it prints, to confirm the 10 s GMP timeout; the emulator and a black-holed host are not a real network.
+   Measured: 7 days created in 1.2 s, read in 0.3 s; 90 days created in 3.9 s, read in 0.8 s.
 
 ## Behaviour on a real network
 

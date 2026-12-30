@@ -1,17 +1,19 @@
 # GMP: external integration handoff
 
-30 December 2026. For the project lead, the DMS team and the doctor who decides D3. Each section can be used on its own. **Nothing here has been carried out**, except the local checks that are named.
+30 December 2026. For the project lead, the DMS team and the doctor who decides D3. Each section can be used on its own. **Sections 1 (R37) and 4 (R31) are done.** Nothing in the other sections has been carried out, except the local checks that are named.
 
 | Section | Requirement | Points | Who |
 |---|---|---|---|
-| 1. Push and CI | R37 | 0.8 | Project lead |
+| 1. Push and CI: **done** | R37 | 0.8, counted | Project lead |
 | 2. App patch | R30 | 0.35 | DMS team |
 | 3. Decision D3 | R23 | 1.2 | Doctor and project lead, then DMS team |
-| 4. Firebase test project | R31 | 1.2 | Project lead |
+| 4. Firebase test project: **done** | R31 | 1.2, counted | Project lead |
 | 5. Hosting | R33 | 2.0 | Project lead |
 | 6. Test on a phone | R38 | 1.4 | Project lead, DMS team |
 
-## 1. Push and CI (R37)
+## 1. Push and CI (R37): done
+
+**Done on 30 December 2026.** All 9 jobs were green for commit `2c5ce69` (run 52766873999) and for commit `5c7bdf2` ([run 52782371084](https://github.com/RandRabba/GMP/actions/runs/52782371084), CI run 4). The steps below are kept for later pushes.
 
 **Before the push**
 
@@ -34,7 +36,7 @@ No output means that the job "Repository checks" will pass.
 | Backend, Python 3.12 and 3.13 | Passed on Windows with both versions, and on Linux with 3.12 |
 | Engine, Python 3.12 and 3.13 | The same |
 | Firestore emulator | The same tests passed here |
-| Container image | **Never built**: Docker is not installed on this computer. This job has the highest risk |
+| Container image | Not possible on this computer (no Docker). GitHub Actions built the image and started it |
 | Cross-backend (SQLite) | Passed on Windows |
 | Patient app screens | Passed on Windows |
 
@@ -95,20 +97,26 @@ flutter test
 
 **Until then, both settings stay off.**
 
-## 4. Firebase test project (R31)
+## 4. Firebase test project (R31): done
 
-**Needs your explicit permission first.** Only the project `gmp-verification-test`; never the production project.
+**Done on 30 December 2026** on `gmp-verification-test`, commit `5c7bdf2`, synthetic data only (reported by the project owner):
 
-1. Follow `Backend/TESTING.md`, section 4a: check the project (read only), deploy indexes and rules, wait for the indexes, run the tests.
+- **Run 1:** 8 failed, 7 passed, because the indexes were not ready.
+- **Run 2, without a code change:** 15 passed, 0 skipped.
+- Record: `GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md`, section 4. **Production Firestore remains untested, and nothing was deployed to `dmsa-d5604`.**
+
+The steps below are kept for a repetition. **Each one needs your explicit permission first.** Only the project `gmp-verification-test`; never the production project.
+
+1. Follow `Backend/TESTING.md`, section 4a: check the project (read only), deploy indexes and rules, wait until all indexes show **Enabled**, run the tests.
 2. The configuration `Backend/firebase.gmp-test.json` refuses the production project. Its rules deny every client; GMP's own service account is not affected.
 3. **Evidence for R31:** 15 passed, 0 skipped, with the line `REAL project gmp-verification-test`.
 
-| Local evidence today | Result |
+| Local evidence before the real test | Result |
 |---|---|
 | Storage, simultaneous writes, failures, timeouts | Passed on the emulator |
 | Long random histories and a very large patient record (new) | Passed on the emulator |
 | Access rules | 21 passed with the rules of DMS |
-| Indexes | Compared with the queries in the code. The emulator does not enforce indexes, so only the real project can prove them |
+| Indexes | Compared with the queries in the code. The emulator does not enforce indexes, so only the real project could prove them; run 2 did |
 
 ## 5. Hosting (R33)
 
@@ -118,7 +126,7 @@ flutter test
 4. Use one instance at first: request limits and counters are kept in the memory of each instance.
 5. **Evidence for R33:** `Backend/integration/staging_check.py` passes against the https address (`Backend/TESTING.md`, section 4c).
 
-**Checked today without Docker:** the files of the official Python image and the locked packages ran GMP's tests on Linux. The image itself has not been built.
+**Checked today without Docker:** the files of the official Python image and the locked packages ran GMP's tests on Linux. GitHub Actions has since built the image itself and started it.
 
 ## 6. Synthetic patient on a phone (R38)
 

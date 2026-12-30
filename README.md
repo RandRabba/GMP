@@ -48,14 +48,16 @@ Open decisions (D3–D12) and every remaining blocker are listed in [`Documentat
 
 | Measure | Value |
 |---|---|
-| Verified engineering completion | 73.4% |
-| Conservative result (stricter rating of backup, monitoring and nutrition targets) | 70.6% |
+| Verified engineering completion | 74.7% |
+| Conservative result (stricter rating of backup, monitoring and nutrition targets) | 71.9% |
 | Requirements with passing tests | 76.2% |
-| Integration verified (synthetic data; locally, and R37 on GitHub Actions) | 52.9% |
+| Integration verified (synthetic data; locally, R37 on GitHub Actions, R31 on a Firestore test project) | 56.1% |
 | Deployment verified | 0% |
 
 **CI:** [GitHub Actions run 52766873999](https://github.com/RandRabba/GMP/actions/runs/52766873999), commit `2c5ce69`: all 9 jobs green (result reported by the project lead). **15 worksheet tests were skipped in that run**, because `openpyxl` was not installed.
-**The later changes have been verified locally but are not covered by GitHub Actions run 52766873999, which verifies commit `2c5ce69` only.** These later changes require a subsequent green CI run; pushing them is not enough. They are: the 15 worksheet tests now run, the storage failure tests also cover `update`, and the access rule tests are added to CI.
+**The later changes are covered by a second run:** [GitHub Actions run 52782371084](https://github.com/RandRabba/GMP/actions/runs/52782371084) (CI run 4), commit `5c7bdf2`: all 9 jobs green. That commit contains them: `openpyxl` is installed for the 15 worksheet tests, the storage failure tests also cover `update`, and the access rule tests are part of CI. The number of skipped tests in that run was not read from its log.
+
+**Firestore (R31):** tested on `gmp-verification-test`, a dedicated non-production project, with synthetic data and commit `5c7bdf2` (result reported by the project owner). The first run had 8 failures, because the indexes were not ready. The second, without a code change, had 15 passed and 0 skipped ([record](Audits_And_Reports/GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md), section 4). **Production Firestore remains untested, and nothing was deployed to `dmsa-d5604`.**
 
 Start with the [executive summary](Audits_And_Reports/SUBMISSION_2026-12-29/GMP_EXECUTIVE_SUMMARY.md). Older documents contain
 other percentages (60.9% over 38 requirements, 47.2% with a formula that includes clinical approval); they are history.

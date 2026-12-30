@@ -2,16 +2,20 @@
 
 30 December 2026, after the local score improvement task. All evidence uses synthetic data.
 
-**Update after the first green CI run, 30 December 2026: R37 changes from 60% to 100% (+0.8 points).** No other score, weight or rule changed. Evidence: [GitHub Actions run 52766873999](https://github.com/RandRabba/GMP/actions/runs/52766873999), commit `2c5ce69`: all 9 jobs green (result reported by the project lead). **15 worksheet tests were skipped in that run**, because `openpyxl` was not installed. **The later changes have been verified locally but are not covered by GitHub Actions run 52766873999, which verifies commit `2c5ce69` only.** These later changes require a subsequent green CI run; pushing them is not enough. They are: the 15 worksheet tests now run, the storage failure tests also cover `update`, and the access rule tests are added to CI.
+**Update after the tests on a real Firestore project, 30 December 2026: R31 changes from 60% to 100% (+1.2 points).** No other score, weight or rule changed. The evidence, with both runs, is in section 4. **Production Firestore remains untested, and nothing was deployed to `dmsa-d5604`.**
+
+**Update after the first green CI run, 30 December 2026: R37 changes from 60% to 100% (+0.8 points).** Evidence: [GitHub Actions run 52766873999](https://github.com/RandRabba/GMP/actions/runs/52766873999), commit `2c5ce69`: all 9 jobs green (result reported by the project lead). **15 worksheet tests were skipped in that run**, because `openpyxl` was not installed. **The later changes are covered by a second run:** [GitHub Actions run 52782371084](https://github.com/RandRabba/GMP/actions/runs/52782371084) (CI run 4), commit `5c7bdf2`: all 9 jobs green. That commit contains them: `openpyxl` is installed for the 15 worksheet tests, the storage failure tests also cover `update`, and the access rule tests are part of CI. The number of skipped tests in that run was not read from its log.
 
 **Update after the 80% sprint, 30 December 2026: all 45 scores and both totals are unchanged.** Five defects were fixed in R25, R26, R27, R28, R31, R36 and R37 (`GMP_80_PERCENT_COMPLETION_SPRINT_REPORT.md`). For R23, only the answers (a) and (c) to decision D3 are built; (b) needs a change in DMS.
 
 | | Points of 94.5 | Percent |
 |---|---|---|
-| **Declared, now** | **69.35** | **73.4%** |
-| **Conservative, now** | **66.75** | **70.6%** |
-| Missing to 75% (declared) | 1.525 | |
-| Missing to 80% (declared) | 6.25 | |
+| **Declared, now** | **70.55** | **74.7%** |
+| **Conservative, now** | **67.95** | **71.9%** |
+| Missing to 75% (declared) | 0.325 | |
+| Missing to 80% (declared) | 5.05 | |
+| History: declared, after the CI evidence and before the R31 evidence | 69.35 | 73.4% |
+| History: conservative, at the same time | 66.75 | 70.6% |
 | History: declared, before the CI evidence | 68.55 | 72.5% |
 | History: conservative, before the CI evidence | 65.95 | 69.8% |
 
@@ -21,7 +25,7 @@
 
 ## 1. All 45 requirements
 
-The five status columns are separate on purpose. **"Invented values only"** means that the real components worked together, but with values that nobody approved. **Deployed is "No" everywhere:** nothing was ever deployed.
+The five status columns are separate on purpose. **"Invented values only"** means that the real components worked together, but with values that nobody approved. **Deployed is "No" everywhere:** the GMP service was never deployed. Only indexes and access rules were deployed, to the test project of R31.
 
 | ID | Requirement | Weight | Declared | Points | Conservative | Implemented | Locally tested | Integration tested | Approved | Deployed |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -55,7 +59,7 @@ The five status columns are separate on purpose. **"Invented values only"** mean
 | R28 | GMP API | 3 | 100% | 3 | 100% | Yes | Yes | Yes | Not needed | No |
 | R29 | App shows plans and replacement | 3 | 100% | 3 | 100% | Yes | Yes | Yes, test sign-in | Not needed | No |
 | R30 | App handles "too many requests" | 0.5 | 30% | 0.15 | 30% | Partly | Partly | No | Not needed | No |
-| R31 | Firestore storage | 3 | 60% | 1.8 | 60% | Yes | Yes | Emulator only | Not needed | No |
+| R31 | Firestore storage | 3 | 100% | 3 | 100% | Yes | Yes | Yes, real test project | Not needed | No |
 | R32 | Backup and restore | 1 | 100% | 1 | 60% | Yes | Yes | Yes | Not needed | No |
 | R33 | Deployment (hosting, address, secrets) | 2 | 0% | 0 | 0% | Partly | Partly | No | Not needed | No |
 | R34 | Logging and monitoring | 1 | 100% | 1 | 60% | Yes | Yes | Yes | Not needed | No |
@@ -71,9 +75,9 @@ The five status columns are separate on purpose. **"Invented values only"** mean
 | R44 | Real food references only | 1 | 100% | 1 | 100% | Yes | Yes | Yes | Not needed | No |
 | R45 | Patient information entry | 2 | 100% | 2 | 100% | Yes | Yes | Yes | Not needed | No |
 
-## 2. The 21 open requirements, largest gain first
+## 2. The 20 open requirements, largest gain first
 
-R37 left this list on 30 December 2026: its evidence, "All jobs green", now exists for commit `2c5ce69`.
+R37 left this list on 30 December 2026: its evidence, "All jobs green", now exists for commit `2c5ce69`. R31 left it on the same day: 15 passed on a real non-production Firestore project (section 4).
 
 **The points are estimates:** the most a row can still earn if its last column is achieved. None of these rows can be completed inside GMP alone.
 
@@ -91,7 +95,6 @@ R37 left this list on 30 December 2026: its evidence, "All jobs green", now exis
 | R06 | Real patients without an approval step | 1.2 | 21 release values, a named reviewer, a registered release | No | Clinical | A real release accepted by the start check and used for a plan |
 | R11 | Nutrition targets without a doctor | 1.2 | An approved target protocol (D4) | No | Clinical, DMS | A plan without any targets entered by a doctor, from the approved protocol |
 | R23 | Patient-entered allergies usable without review | 1.2 | Decision D3 | No | Doctor, project lead | The existing tests, with the chosen setting |
-| R31 | Firestore storage | 1.2 | A real non-production Firestore project | No | External, your permission | `Backend/tests/test_gmp_firestore_real_project.py`: 15 passed |
 | R04 | Personal portion sizes within limits | 0.8 | 6 approved portion values | No | Clinical | The integrated plan test with the approved values |
 | R08 | Use age, sex, height, weight, BMI | 0.8 | An approved target protocol; the activity level | No | Clinical, DMS | Targets from the approved protocol, across both backends |
 | R40 | Substitute an unsafe or unsuitable ingredient | 0.8 | Decision U-1 to U-4; approved rules | No | Clinical, project lead | The existing tests, with an approved rule |
@@ -135,13 +138,13 @@ R37 left this list on 30 December 2026: its evidence, "All jobs green", now exis
 | R28 | `Backend/app/routers/gmp_meal_plans.py` request_meal_plan<br>`Backend/app/routers/gmp_meal_plans.py` active_meal_plan | `Backend/tests/test_gmp_meal_plans.py` test_requests_need_a_valid_firebase_token<br>`Backend/tests/test_gmp_meal_plans.py` test_read_endpoints_answer_503_when_the_store_cannot_be_read<br>`Backend/tests/test_gmp_storage_failures.py` test_a_client_that_disconnects_gets_the_same_plan_by_repeating_the_request, test_impatient_repeats_while_the_first_request_still_runs_create_one_plan, test_a_view_or_check_answers_503_when_any_storage_operation_fails<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_f4_the_same_request_twice_is_one_plan |
 | R29 | `Patient_App/lib/gmp_meal_plan_screen.dart`<br>`Patient_App/lib/gmp_meal_replacement_screen.dart` | `Patient_App/test/gmp_meal_plan_test.dart`<br>`Patient_App/test/gmp_meal_replacement_test.dart`<br>`Backend/integration/gmp_device_test.dart`: the whole app on an Android virtual device with both backends; `Backend/integration/gmp_live_screens_test.dart`. No physical phone, no real sign-in |
 | R30 | `Patient_App/lib/gmp_meal_plan.dart` | None<br>Replacement flow fails with default limits and shows a generic error |
-| R31 | `Backend/app/store.py` FirestoreStore<br>`Backend/app/gmp/meal_plans/plan_store.py` stage_plan | `Backend/tests/test_gmp_meal_plans_firestore.py` test_full_plan_round_trip_and_document_sizes<br>`Backend/tests/test_gmp_meal_plans_firestore.py` test_ledger_replay_records_and_lifecycle_survive_a_backend_restart<br>`Backend/tests/test_gmp_storage_failures.py` test_a_change_survives_the_failure_of_any_storage_operation<br>Emulator only, including all cross-backend tests |
+| R31 | `Backend/app/store.py` FirestoreStore<br>`Backend/app/gmp/meal_plans/plan_store.py` stage_plan | `Backend/tests/test_gmp_meal_plans_firestore.py` test_full_plan_round_trip_and_document_sizes<br>`Backend/tests/test_gmp_meal_plans_firestore.py` test_ledger_replay_records_and_lifecycle_survive_a_backend_restart<br>`Backend/tests/test_gmp_storage_failures.py` test_a_change_survives_the_failure_of_any_storage_operation<br>`Backend/tests/test_gmp_firestore_real_project.py`: 15 passed on the real test project `gmp-verification-test` (section 4). All other storage and cross-backend tests: emulator or SQLite only |
 | R32 | `Backend/app/gmp/meal_plans/backup.py` export_lines<br>`Backend/app/gmp/meal_plans/backup.py` restore<br>`Backend/app/gmp/meal_plans/backup.py` ownership_problems<br>`Backend/app/gmp/meal_plans/backup.py` unreadable<br>`Backend/app/gmp/meal_plans/backup.py` rotate | `Backend/tests/test_gmp_backup.py` test_export_restore_round_trip_into_an_empty_store_brings_back_the_same_plans<br>`Backend/tests/test_gmp_backup.py` test_an_interrupted_restore_never_shows_a_patient_without_the_later_hold, test_a_backup_that_mixes_patients_or_plans_is_refused_and_writes_nothing, test_verify_reads_every_plan_as_the_service_does_and_names_an_unreadable_one, test_a_failed_scheduled_backup_keeps_every_earlier_one_and_leaves_no_half_file<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_g2_after_a_total_loss_the_scheduled_backup_brings_back_plans_and_holds, SQLite and emulator. No platform backup exists |
-| R33 | `Backend/Dockerfile`<br>`Backend/app/gmp/meal_plans/serve.py` main | `Backend/tests/test_gmp_serve.py` test_production_does_not_start_with_a_missing_or_invalid_configuration<br>`Backend/tests/test_gmp_container.py`<br>None. The image was never built (no Docker here); its contents ran on Linux, and CI is prepared to build it |
+| R33 | `Backend/Dockerfile`<br>`Backend/app/gmp/meal_plans/serve.py` main | `Backend/tests/test_gmp_serve.py` test_production_does_not_start_with_a_missing_or_invalid_configuration<br>`Backend/tests/test_gmp_container.py`<br>None for hosting. GitHub Actions built the image and started it; it runs nowhere else |
 | R34 | `Backend/app/main.py` gmp_request_log<br>`Backend/app/routers/gmp_meal_plans.py` _pid<br>`Backend/app/gmp/meal_plans/metrics.py`<br>`Backend/app/gmp/meal_plans/monitor.py` Delivery | `Backend/tests/test_gmp_production_engineering.py` test_logs_contain_route_templates_and_pseudonymous_ids_only<br>`Backend/tests/test_gmp_monitoring.py` test_the_monitor_reports_a_real_failure_over_http_and_is_quiet_otherwise, test_an_alert_that_cannot_be_delivered_is_reported_kept_and_sent_later<br>`Backend/tests/test_gmp_storage_failures.py` test_storage_failures_refused_logins_and_repeats_are_counted_without_ids<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_g1_when_the_system_backend_stops_the_monitor_tells_somebody. The receiver was a local stand-in |
 | R35 | `Backend/app/gmp/meal_plans/preflight.py` check<br>`Backend/app/gmp/meal_plans/release_inputs.py` load_pinned<br>`Backend/app/gmp/meal_plans/serve.py` main | `Backend/tests/test_gmp_preflight.py` test_each_production_misconfiguration_is_an_error<br>`Backend/tests/test_gmp_release_integrity.py` test_a_wrong_sha256_is_rejected<br>`Backend/tests/test_gmp_serve.py` test_it_serves_with_a_complete_configuration_and_nothing_is_released<br>Builder, start-up check and engine agree on the same release files |
 | R36 | `Backend/app/gmp/meal_plans/rate_limit.py` SlidingWindowLimiter | `Backend/tests/test_gmp_production_engineering.py` test_endpoints_answer_429_with_retry_after<br>Active by default in the app's own flow, which it interrupted in the first audit (see R30) |
-| R37 | `.github/workflows/ci.yml` | `Backend/tests/`<br>`ML/tests/`<br>All suites pass locally (`GMP_TEST_EVIDENCE.md`). GitHub Actions run 52766873999: all 9 jobs green for commit `2c5ce69` only; 15 worksheet tests skipped |
+| R37 | `.github/workflows/ci.yml` | `Backend/tests/`<br>`ML/tests/`<br>All suites pass locally (`GMP_TEST_EVIDENCE.md`). GitHub Actions run 52766873999: all 9 jobs green for commit `2c5ce69`; 15 worksheet tests skipped. Run 52782371084: all 9 jobs green for commit `5c7bdf2` |
 | R38 | `Backend/integration/run_dms_integration.py`<br>`Backend/integration/staging_check.py` | `Backend/tests/test_gmp_dms_integration.py` test_s01_complete_patient_bundle_crosses_the_real_connection_and_production_still_refuses<br>`Backend/tests/test_gmp_cross_backend_scenarios.py`<br>Local only |
 | R39 | `ML/dms_ml/meal_plan/preservation.py` preserve_meal<br>`ML/dms_ml/meal_plan/preservation.py` preservation_options | `ML/tests/test_meal_plan.py` test_a_suitable_confirmed_meal_is_kept_exactly<br>`ML/tests/test_meal_plan.py` test_portion_adjustment_is_preferred_over_substitution<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_a1_a_confirmed_meal_travels_from_the_photo_to_the_stored_plan, test_a3_a_corrected_meal_replaces_the_earlier_version_and_a_change_is_recorded |
 | R40 | `ML/dms_ml/meal_plan/templates.py` SubstitutionRule<br>`ML/dms_ml/meal_plan/preservation.py` preserve_meal<br>`ML/dms_ml/meal_plan/release.py` build_release | `ML/tests/test_meal_plan.py` test_one_substitution_is_used_when_no_portion_change_fits<br>`ML/tests/test_meal_plan_generation.py` test_unapproved_substitutions_are_never_used<br>`ML/tests/test_release.py` test_no_substitution_rule_can_be_released_while_no_reviewer_is_registered, test_a_wrong_substitution_rule_refuses_the_release<br>`ML/tests/test_unsuitable_food_exchange.py` test_the_one_food_with_the_patients_allergen_is_exchanged_and_the_plan_is_validated, test_no_plan_ever_contains_the_allergen_whatever_the_rules_say<br>`ML/tests/test_preservation_oracle.py` test_the_engine_and_the_separate_calculation_decide_the_same<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_a8_an_ingredient_is_replaced_only_under_an_approved_rule, test_a9_a_food_with_the_patients_allergen_is_exchanged_only_under_a_rule_for_that_case. Synthetic rules |
@@ -150,3 +153,33 @@ R37 left this list on 30 December 2026: its evidence, "All jobs green", now exis
 | R43 | `Backend/app/gmp/meal_plans/orchestrator.py` _generate<br>`Backend/app/gmp/meal_plans/plan_store.py` visible_plan | `Backend/tests/test_gmp_meal_plans.py` test_failed_independent_validation_is_never_visible<br>`Backend/tests/test_gmp_meal_plans_firestore.py` test_staged_plan_is_invisible_until_the_state_commit<br>`Backend/tests/test_gmp_storage_failures.py` test_a_change_survives_the_failure_of_any_storage_operation<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_f3_a_storage_failure_leaves_the_current_plan_and_the_retry_creates_one_plan |
 | R44 | `ML/dms_ml/meal_plan/contracts.py` _food_ref | `ML/tests/test_meal_plan.py` test_food_refs_reject_ing_ids_and_unknown_namespaces<br>`ML/tests/test_meal_plan_architecture.py` test_no_synthetic_ing_identifiers_in_the_library<br>All 25 foods in every stored full-chain plan are usda_fdc references |
 | R45 | `Patient_App/lib/gmp_patient_info_screen.dart`<br>`Patient_App/lib/gmp_patient_info.dart` | `Patient_App/test/gmp_patient_info_test.dart`<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_d1_what_the_patient_enters_is_what_gmp_receives; `Backend/integration/gmp_live_screens_test.dart` |
+
+## 4. Evidence for R31: a real Firestore test project
+
+Reported by the project owner from the terminal on 30 December 2026. Synthetic data only.
+
+| Item | Value |
+|---|---|
+| Project | `gmp-verification-test`: dedicated, not production |
+| Tested commit | `5c7bdf2` |
+| Check before the deployment | `Backend/integration/check_test_project.py`: `CONFIRMED`, exit status 0 |
+| Deployed, only to this project | `Backend/firestore.indexes.gmp.json` (4 indexes) and `Backend/firestore.gmp-test.rules`: "Deploy complete!" |
+
+`Backend/tests/test_gmp_firestore_real_project.py` was run twice:
+
+| Run | Result | Explanation |
+|---|---|---|
+| 1, minutes after the deployment | **8 failed, 7 passed** | All 8 failures: "a required index is missing or still being built" |
+| 2, without a code change | **15 passed, 0 skipped**, 102.23 s, exit status 0 | The run that counts |
+
+| Plan, run 2 | Created | Read |
+|---|---|---|
+| 7 days | 1.2 s | 0.3 s |
+| 90 days | 3.9 s | 0.8 s |
+
+- **Of the 15 tests, 8 use the real project.** The other 7 check the protections of the test file itself. The 8 that failed in run 1 are the 8 that need the project.
+- **Condition for 100%:** 15 passed on a real non-production project. It is met by run 2.
+- **Lesson from run 1:** a finished deployment does not mean finished indexes. Wait until all indexes show **Enabled** (`Backend/TESTING.md`, section 4a).
+- **Not proven:** real sign-in, access by a signed-in user, the rules of DMS, hosting, and load from many patients.
+- **Not in the repository:** the full test output and pictures of the console.
+- **Production Firestore remains untested, and nothing was deployed to `dmsa-d5604`.**

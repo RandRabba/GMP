@@ -78,9 +78,13 @@ $env:DMS_FIREBASE_CREDENTIALS = "<path of the service-account file>"
 
    Continue only after `CONFIRMED` (exit status 0). `REFUSED` (1) means the wrong project or a project in use, `NOT CONFIRMED`
    (2) that something could not be read. After an interrupted test run, GMP's own test data also give `REFUSED`.
-4. Deploy the indexes and the access rules (no client may read anything), and wait until every index is ready. Run this in the
+4. Deploy the indexes and the access rules (no client may read anything). Run this in the
    `Backend` folder. The configuration refuses the production project of DMS, where these rules would lock its apps out:
    `firebase deploy --config firebase.gmp-test.json --only firestore --project <project id>`
+
+   **Wait until all indexes show Enabled before running the tests** (Firebase console, Firestore, Indexes; 4 indexes).
+   "Deploy complete!" does not mean that they are ready: tests that start too early fail with "a required index is missing or
+   still being built". That happened on 30 December 2026: 8 failed at first, and 15 passed later without a code change.
 5. Make sure that `FIRESTORE_EMULATOR_HOST` is not set, then run:
 
 ```powershell

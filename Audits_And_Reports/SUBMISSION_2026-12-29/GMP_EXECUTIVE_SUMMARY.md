@@ -1,14 +1,15 @@
 # GMP: executive summary
 
-29 December 2026. GMP (Generate My Plan) creates personal meal plans of 7, 14, 30 or 90 days for people with diabetes. It is the meal-plan part of the DMS graduation project and runs as its own backend.
+29 December 2026, updated 30 December 2026. GMP (Generate My Plan) creates personal meal plans of 7, 14, 30 or 90 days for people with diabetes. It is the meal-plan part of the DMS graduation project and runs as its own backend.
 
-## Verdict: BELOW 75%. The rest needs decisions, data, hosting or permissions
+## Verdict: BELOW 75%. The rest needs decisions, data, hosting or changes in DMS
 
-- **Verified engineering completion: 72.5%** (68.55 of 94.5 weighted points, 45 requirements).
-- **Conservative result: 69.8%** (65.95 points). It leaves out five judgements: backup, monitoring, nutrition targets, unsafe ingredients and preferences.
-- **75% needs 2.325 more points, and 80% needs 7.05.** All of them need something outside GMP's code: a push to GitHub, decisions, approved data, hosting, or changes in DMS.
+- **Verified engineering completion: 74.7%** (70.55 of 94.5 weighted points, 45 requirements).
+- **Conservative result: 71.9%** (67.95 points). It leaves out five judgements: backup, monitoring, nutrition targets, unsafe ingredients and preferences.
+- **75% needs 0.325 more points, and 80% needs 5.05.** All of them need something outside GMP's code: decisions, approved data, hosting, or changes in DMS.
 - **No real patient can receive a plan today.** No food, meal, target protocol or policy is approved, so GMP refuses every real request. This is intended.
 - **GMP is not deployed and not clinically approved.** The percentage measures engineering only.
+- **Production Firestore remains untested, and nothing was deployed to `dmsa-d5604`.**
 
 ## What GMP does today, with synthetic data
 
@@ -25,14 +26,23 @@
 |---|---|---|
 | **Implemented** | 76.2% fully (33 of 45); 11 more partly, 1 not | Partly: medications, glucose rules, foods, meals, Arabic names, Bahrain database, preferences. Deployment has only its preparation |
 | **Locally verified** | 76.2% (33 of 45) | Automated tests pass on Python 3.12 and 3.13 |
-| **Integration verified** | 50.8% (23 of 45) | GMP with the actual System Backend code on one computer, with test sign-in; the app on an Android virtual device |
+| **Integration verified** | 56.1% (25 of 45) | GMP with the actual System Backend code on one computer, with test sign-in; the app on an Android virtual device; the test suites on GitHub Actions; storage on a real Firestore test project |
 | **Browser verified** | No requirement of its own | The doctor's hold page: 13 tests in Microsoft Edge. The page is not yet installed in DMS |
-| **Deployment verified** | 0% | Nothing is hosted. The container has not been built; its contents were tested on Linux |
+| **Deployment verified** | 0% | Nothing is hosted. GitHub Actions built the container image and started it |
 | **Clinically approved** | None | No rule, food, meal, protocol or threshold is approved |
 
 ## What the last tasks changed
 
-**Latest task, maximum completion (+0.9 points).** Two functions that wait for a decision are now built and tested with invented rules. Both stay off:
+**Storage on a real Firestore project (+1.2 points, R31).** GMP's storage was tested on the dedicated project `gmp-verification-test`, with synthetic data and commit `5c7bdf2`. The project owner reported both runs:
+
+- **First run: 8 failed, 7 passed,** minutes after the indexes were deployed. The indexes were not ready yet.
+- **Second run, without a code change: 15 passed, 0 skipped.** A 90-day plan was created in 3.9 seconds and read in 0.8.
+
+Details: `../GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md`, section 4.
+
+**Tests on GitHub (+0.8 points, R37).** All 9 jobs were green for commit `2c5ce69` (run 52766873999) and again for commit `5c7bdf2` ([run 52782371084](https://github.com/RandRabba/GMP/actions/runs/52782371084)).
+
+**Maximum completion (+0.9 points).** Two functions that wait for a decision are now built and tested with invented rules. Both stay off:
 
 - **One unsafe food can be exchanged** instead of dropping the whole meal, only under a rule that names the reason (R40).
 - **Liked and disliked foods** change the order of the meals and never a safety rule (R41). The app has no screen for them.
@@ -63,7 +73,7 @@ No score was raised, because these requirements already had 100%.
 - **Long plans are stored faster over a network:** 2.4 instead of 11.3 seconds for 90 days, with a simulated delay of 0.1 seconds per operation.
 - **The log now names the cause** when Firestore refuses a request, for example a missing index. Before, it showed only error 503.
 
-No score was raised, because no real project exists yet.
+No score was raised, because no real project existed then.
 
 **Task 10 (+0 points).** It checked how GMP reads and uses approved values, and fixed what was wrong:
 
@@ -102,12 +112,10 @@ Two of the four increases (0.8 points, backup and alerts) are judgements: their 
 
 | Step | Points | Total after it | Who |
 |---|---|---|---|
-| 1. Allow the push, so that CI runs | 0.8 | 73.4% | Project lead |
-| 2. Apply the "too many requests" patch in the DMS app | 0.35 | 73.8% | Project lead, DMS team |
-| 3. Decision D3 on allergies entered by patients | up to 1.2 | **75.0%** | Doctor, project lead |
-| 4. A non-production Firebase project, for the storage tests | up to 1.2 | 76.3% | Project lead |
-| 5. Hosting, real sign-in and a phone | up to 3.4 | 79.9% | Project lead |
-| 6. Approved release values and target protocol | up to 4.4 | **84.6%** | Doctor, nutrition specialist, project lead; activity level in DMS |
+| 1. Apply the "too many requests" patch in the DMS app | 0.35 | **75.0%** | Project lead, DMS team |
+| 2. Decision D3 on allergies entered by patients | up to 1.2 | 76.3% | Doctor, project lead |
+| 3. Hosting, real sign-in and a phone | up to 3.4 | 79.9% | Project lead |
+| 4. Approved release values and target protocol | up to 4.4 | **84.6%** | Doctor, nutrition specialist, project lead; activity level in DMS |
 
 The order can change. Each step still has to be tested before its points count. Even 100% would not mean that GMP is clinically safe or approved.
 
@@ -123,4 +131,4 @@ The order can change. Each step still has to be tested before its points count. 
 | `GMP_REMAINING_DECISIONS.md` | Every open decision |
 | `GMP_80_TO_100_PERCENT_ROADMAP.md` | The route, with the first CI run step by step |
 
-**Older reports contain other percentages.** 60.9% used 38 requirements. 47.2% used a formula that includes clinical approval. 64.3%, 67.2%, 68.2%, 70.6% and 71.6% use the current rubric at different times on 29 December. Only 72.5% is current.
+**Older reports contain other percentages.** 60.9% used 38 requirements. 47.2% used a formula that includes clinical approval. 64.3%, 67.2%, 68.2%, 70.6% and 71.6% use the current rubric at different times on 29 December; 72.5% and 73.4% use it on 30 December. Only 74.7% is current.
