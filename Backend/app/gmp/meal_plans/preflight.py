@@ -22,6 +22,8 @@ from .library import LibraryUnavailable
 from .release_inputs import PINNED, load_pinned
 
 REQUIRED_FOR_GENERATION = ("catalogue", "template_registry", "policy")
+PRODUCTION_PROJECT = "dmsa-d5604"                # the live Firebase project of DMS: real patients
+PRODUCTION_APPROVAL_ENV = "DMS_GMP_PRODUCTION_PROJECT_APPROVED"       # must be exactly that project id
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
 
 
@@ -69,6 +71,16 @@ def check(env: dict[str, str] | None = None, production: bool = True) -> dict:
     elif creds and get("DMS_FIREBASE_PROJECT_ID") not in ("", _service_account_project(creds)):
         warnings.append("DMS_FIREBASE_CREDENTIALS belongs to another project than DMS_FIREBASE_PROJECT_ID: sign-in and "
                         "database are then in two projects; check that this is intended")
+
+    # the live project is refused in both modes unless somebody approved it by name: a test deployment with a wrong
+    # setting or key must not reach real patients
+    used = [name for name, project in (
+        ("DMS_FIREBASE_PROJECT_ID", get("DMS_FIREBASE_PROJECT_ID")),
+        ("the key file of DMS_FIREBASE_CREDENTIALS", _service_account_project(creds) if creds else None))
+        if (project or "").lower() == PRODUCTION_PROJECT]
+    if used and env.get(PRODUCTION_APPROVAL_ENV) != PRODUCTION_PROJECT:
+        errors.append(f"{' and '.join(used)}: this is the production project {PRODUCTION_PROJECT}. It is refused unless "
+                      f"{PRODUCTION_APPROVAL_ENV} approves it (DEPLOYMENT.md, section 2)")
 
     # Google's client library obeys this variable by itself: patient data would go, unencrypted, to an emulator
     if production and get("FIRESTORE_EMULATOR_HOST"):

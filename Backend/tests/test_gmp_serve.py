@@ -41,6 +41,7 @@ def _start(settings, *options):
     (None, "DMS_FIREBASE_PROJECT_ID"),                                           # nothing configured at all
     ({"DMS_GMP_DEMO_MODE": "1"}, "DMS_GMP_DEMO_MODE"),
     ({"DMS_GMP_SERVICE_SECRET": "short-secret-value"}, "DMS_GMP_SERVICE_SECRET"),
+    ({"DMS_FIREBASE_PROJECT_ID": "dmsa-d5604"}, "DMS_GMP_PRODUCTION_PROJECT_APPROVED"),
     ({"FIRESTORE_EMULATOR_HOST": "127.0.0.1:8085"}, "FIRESTORE_EMULATOR_HOST"),
     ({"DMS_GMP_POLICY_PATH": "missing.json", "DMS_GMP_POLICY_SHA256": "0" * 64}, "POLICY"),
 ])

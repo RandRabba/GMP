@@ -37,6 +37,59 @@ def test_a_key_of_another_project_than_the_sign_in_project_is_reported_without_n
     assert not [w for w in preflight.check(_prod(tmp_path))["warnings"] if "another project" in w]
 
 
+LIVE, APPROVAL = "dmsa-d5604", "DMS_GMP_PRODUCTION_PROJECT_APPROVED"
+SIGN_IN, KEY = "DMS_FIREBASE_PROJECT_ID", "the key file of DMS_FIREBASE_CREDENTIALS"
+
+
+def _projects(tmp_path, sign_in, key, **over):
+    """A complete configuration with these two projects; the key file holds a made-up private key."""
+    env = _prod(tmp_path, DMS_FIREBASE_PROJECT_ID=sign_in, **over)
+    path = tmp_path / "sa.json"
+    path.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), "project_id": key,
+                                "private_key": "MADE-UP-PRIVATE-KEY"}), encoding="utf-8")
+    return env
+
+
+def _refused(report):
+    return [e for e in report["errors"] if "production project" in e]
+
+
+@pytest.mark.parametrize("production", [True, False], ids=["production", "development"])
+@pytest.mark.parametrize("sign_in, key, named", [
+    (LIVE, "staging-project", [SIGN_IN]), ("staging-project", LIVE, [KEY]), (LIVE, LIVE, [SIGN_IN, KEY]),
+    (" DMSA-D5604 ", "staging-project", [SIGN_IN]), ("staging-project", "Dmsa-D5604", [KEY]),
+    ("staging-project", "staging-project", []), ("dmsa-d5604-test", "dmsa-d5604-test", [])])
+def test_the_live_project_is_refused_wherever_it_is_named(tmp_path, production, sign_in, key, named):
+    report = preflight.check(_projects(tmp_path, sign_in, key), production=production)
+    assert report["ok"] is (not named) and len(report["errors"]) == bool(named)
+    for error in _refused(report):
+        assert [n for n in (SIGN_IN, KEY) if n in error] == named and APPROVAL in error
+    assert "MADE-UP-PRIVATE-KEY" not in json.dumps(report) and "test@example.test" not in json.dumps(report)
+
+
+def test_the_live_project_is_refused_when_only_the_sign_in_project_is_set():
+    assert _refused(preflight.check({"DMS_FIREBASE_PROJECT_ID": LIVE}, production=False))
+
+
+@pytest.mark.parametrize("sign_in, key", [(LIVE, "staging-project"), ("staging-project", LIVE), (LIVE, LIVE)])
+@pytest.mark.parametrize("approval, accepted", [
+    (LIVE, True), (None, False), ("", False), (" ", False), ("1", False), ("true", False), ("yes", False),
+    ("staging-project", False), ("DMSA-D5604", False), (" dmsa-d5604", False), ("dmsa-d5604,other", False)])
+def test_only_the_exact_approval_allows_the_live_project(tmp_path, sign_in, key, approval, accepted):
+    report = preflight.check(_projects(tmp_path, sign_in, key, **{APPROVAL: approval}))
+    assert report["ok"] is accepted and bool(_refused(report)) is not accepted
+
+
+def test_a_wrong_approval_value_is_not_repeated(tmp_path):
+    report = preflight.check(_projects(tmp_path, LIVE, LIVE, **{APPROVAL: "pasted-here-by-mistake"}))
+    assert _refused(report) and "pasted-here-by-mistake" not in json.dumps(report)
+
+
+def test_the_approval_changes_no_other_rule(tmp_path):
+    report = preflight.check(_projects(tmp_path, LIVE, LIVE, **{APPROVAL: LIVE, "DMS_GMP_SERVICE_SECRET": "short"}))
+    assert not report["ok"] and not _refused(report) and "DMS_GMP_SERVICE_SECRET" in report["errors"][0]
+
+
 @pytest.mark.parametrize("over, fragment", [
     ({"DMS_GMP_DEMO_MODE": "1"}, "DEMO_MODE"),
     ({"DMS_FIREBASE_PROJECT_ID": None}, "DMS_FIREBASE_PROJECT_ID"),

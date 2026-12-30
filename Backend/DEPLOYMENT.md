@@ -23,6 +23,7 @@ approved clinical inputs are pinned (see "Activation").
 |---|---|---|
 | `DMS_FIREBASE_PROJECT_ID` | yes (prod) | Firebase project whose ID tokens are accepted (patients, doctors) |
 | `DMS_FIREBASE_CREDENTIALS` | yes (prod) | service-account JSON path for Firestore; unset = SQLite. A file that is not a service-account key stops the start |
+| `DMS_GMP_PRODUCTION_PROJECT_APPROVED` | approved production only | The start is refused, also with `--development`, when `DMS_FIREBASE_PROJECT_ID` or the `project_id` in the key file is `dmsa-d5604`, the live project of DMS with real patients. Only the exact value `dmsa-d5604` allows it; an empty or any other value does not. **Leave it unset in every test deployment.** Set it only after the project lead has approved production in writing. It changes no other rule |
 | `FIRESTORE_EMULATOR_HOST` | tests only | must be unset in production: Google's library would store patient data in an emulator. The start is refused |
 | `DMS_SQLITE_PATH` | dev only | SQLite file |
 | `DMS_SYSTEM_BACKEND_URL` | yes | System Backend base URL (patient-data bundle, doctor-link checks) |
