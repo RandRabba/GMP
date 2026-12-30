@@ -46,15 +46,15 @@ Open decisions (the rest of D3–D12) and every remaining blocker are listed in 
 
 ## Status
 
-**Measured on 30 December 2026 over 45 weighted requirements** ([ledger](Audits_And_Reports/GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md); the [matrix](Audits_And_Reports/SUBMISSION_2026-12-29/GMP_VERIFIED_ENGINEERING_MATRIX.md) of the submission is older and shows 75.0%):
+**Measured on 31 December 2026 over 45 weighted requirements** ([ledger](Audits_And_Reports/GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md); the [matrix](Audits_And_Reports/SUBMISSION_2026-12-29/GMP_VERIFIED_ENGINEERING_MATRIX.md) of the submission is older and shows 75.0%):
 
 | Measure | Value |
 |---|---|
-| Verified engineering completion | 76.0% |
-| Conservative result (stricter rating of backup, monitoring, nutrition targets and ingredient exchange) | 73.5% |
-| Requirements with passing tests | 79.9% |
+| Verified engineering completion | 77.2% |
+| Conservative result (stricter rating of backup, monitoring, hosting, nutrition targets and ingredient exchange) | 74.2% |
+| Requirements with passing tests | 82.0% |
 | Integration verified (synthetic data; locally, R37 on GitHub Actions, R31 on a Firestore test project) | 56.6% |
-| Deployment verified | 0% |
+| Deployment verified (complete and running; the short hosted test is described below) | 0% |
 
 **CI:** [GitHub Actions run 52766873999](https://github.com/RandRabba/GMP/actions/runs/52766873999), commit `2c5ce69`: all 9 jobs green (result reported by the project lead). **15 worksheet tests were skipped in that run**, because `openpyxl` was not installed.
 **The later changes are covered by a second run:** [GitHub Actions run 52782371084](https://github.com/RandRabba/GMP/actions/runs/52782371084) (CI run 4), commit `5c7bdf2`: all 9 jobs green. That commit contains them: `openpyxl` is installed for the 15 worksheet tests, the storage failure tests also cover `update`, and the access rule tests are part of CI. The number of skipped tests in that run was not read from its log.
@@ -65,10 +65,12 @@ Open decisions (the rest of D3–D12) and every remaining blocker are listed in 
 
 **Arabic names (R17) and food preferences (R41):** built and tested on one computer, with synthetic patients and a synthetic release ([record](Audits_And_Reports/GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md), section 6). All 39 foods and 19 meals have an Arabic name. The preferences screen is merged in DMS (`b7ad1d5`), and GMP is tested against that commit on one computer. Both are rated 60%. [GitHub Actions run 52837700141](https://github.com/RandRabba/GMP/actions/runs/52837700141) (CI run 10), commit `0dd8111`: all 9 jobs green in 5m 15s, still against DMS `9140bfb`. **CI against `b7ad1d5` has not run yet, no catalogue is released, and the function is switched off.**
 
+**Hosting (R33):** GMP and a DMS test copy ran on Render Free for a short time on 31 December 2026, with synthetic accounts: 15 PASS, 0 FAIL, 1 NOT RUN ([record](Audits_And_Reports/GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md), section 8; [unedited report](Audits_And_Reports/staging-report-20261231-004127.json)). R33 is rated 60%, conservatively 30%. **This was not production, not a load test, not a phone test and not a clinical release.** The check that one patient cannot see another patient's plan was not run, because nothing is released. Both services were deleted afterwards.
+
 Start with the [executive summary](Audits_And_Reports/SUBMISSION_2026-12-29/GMP_EXECUTIVE_SUMMARY.md). Older documents contain
 other percentages (60.9% over 38 requirements, 47.2% with a formula that includes clinical approval); they are history.
 
-**Not production-ready:** GMP is not deployed, and real patients cannot yet receive plans (see the blockers document).
+**Not production-ready:** GMP is not hosted now, and real patients cannot yet receive plans (see the blockers document).
 
 ## Data and licences
 

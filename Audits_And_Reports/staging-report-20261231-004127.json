@@ -1,0 +1,112 @@
+{
+ "kind": "hosted service",
+ "host": "gmp-render-test.onrender.com",
+ "firebase_project": "gmp-render-test",
+ "sign_in": "Firebase",
+ "finished_at": "2026-12-30T22:42:53+00:00",
+ "count": {
+  "PASS": 15,
+  "FAIL": 0,
+  "NOT RUN": 1
+ },
+ "slowest_seconds": 1.81,
+ "slowest": "POST /gmp/internal/glucose-events",
+ "results": [
+  {
+   "check": "health",
+   "requirement": "R33 The service answers at its address and says whether released inputs are configured",
+   "result": "PASS",
+   "detail": "released inputs configured: False"
+  },
+  {
+   "check": "https_only",
+   "requirement": "R33 The same address does not serve GMP without encryption",
+   "result": "PASS",
+   "detail": "http only redirects to https"
+  },
+  {
+   "check": "no_sign_in",
+   "requirement": "R29 Without a valid sign-in every patient and doctor address answers 401",
+   "result": "PASS",
+   "detail": "missing, damaged and forged tokens refused"
+  },
+  {
+   "check": "service_addresses",
+   "requirement": "R29 The addresses for the System Backend and the scheduler refuse callers without a service assertion",
+   "result": "PASS",
+   "detail": "3 addresses, 401 each"
+  },
+  {
+   "check": "oversized",
+   "requirement": "R29 A request of 6 MB is refused, and the service keeps answering",
+   "result": "PASS",
+   "detail": "413"
+  },
+  {
+   "check": "cors",
+   "requirement": "R29 Browsers may use GMP only from the patient web app's own address",
+   "result": "PASS",
+   "detail": "other addresses refused; no web app address was given"
+  },
+  {
+   "check": "patient_sign_in",
+   "requirement": "R29, R38 GMP accepts the first patient's real Firebase sign-in and can read its database",
+   "result": "PASS",
+   "detail": "signed in; GMP accepted the token and read its database"
+  },
+  {
+   "check": "other_sign_in",
+   "requirement": "R29, R38 The same for a second patient",
+   "result": "PASS",
+   "detail": "signed in; GMP accepted the token and read its database"
+  },
+  {
+   "check": "doctor_sign_in",
+   "requirement": "R29, R38 The same for a doctor",
+   "result": "PASS",
+   "detail": "signed in; GMP accepted the token and read its database"
+  },
+  {
+   "check": "altered_token",
+   "requirement": "R29 A real token with one changed claim is refused",
+   "result": "PASS",
+   "detail": "401"
+  },
+  {
+   "check": "patient_data",
+   "requirement": "R38 GMP gets the patient's own information from the System Backend",
+   "result": "PASS",
+   "detail": "assessed"
+  },
+  {
+   "check": "generation",
+   "requirement": "R38 A plan request is refused clearly while nothing is released; otherwise a checked plan is stored",
+   "result": "PASS",
+   "detail": "refused: nothing is released, and no plan exists"
+  },
+  {
+   "check": "isolation",
+   "requirement": "R29, R38 A patient cannot see another patient's plan or hold",
+   "result": "NOT RUN",
+   "detail": "the hold is protected; there is no plan to try, because nothing is released"
+  },
+  {
+   "check": "doctor",
+   "requirement": "R29, R38 The linked doctor sees the hold page of the own patient only",
+   "result": "PASS",
+   "detail": "own patient 200, other patient 403"
+  },
+  {
+   "check": "metrics",
+   "requirement": "R34 Monitoring works with its token only and contains no account",
+   "result": "PASS",
+   "detail": "counters without ids"
+  },
+  {
+   "check": "idle_connection",
+   "requirement": "R33 A request on a connection that was idle still works (load balancer and server limits)",
+   "result": "PASS",
+   "detail": "70 s"
+  }
+ ]
+}

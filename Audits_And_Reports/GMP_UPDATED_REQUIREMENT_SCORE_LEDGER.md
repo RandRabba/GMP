@@ -2,7 +2,9 @@
 
 30 December 2026, after the local score improvement task. All evidence uses synthetic data.
 
-**Rating rule for R33, recorded on 30 December 2026 BEFORE any hosted run:** section 7. R33 stays at 0%, and both totals are unchanged. Nothing is hosted.
+**Update after the first hosted run, 31 December 2026: R33 changes from 0% to 60% declared (+1.2 points) and to 30% conservative (+0.6 points).** GMP and a DMS test copy ran for a short time on Render Free with synthetic accounts: 15 PASS, 0 FAIL, and only `isolation` NOT RUN, because nothing is clinically released. No other score, no weight and no rule changed. Both services were deleted afterwards. The evidence and its limits are in section 8.
+
+**Rating rule for R33, recorded on 30 December 2026 BEFORE any hosted run:** section 7. At that time R33 was 0% and nothing was hosted.
 
 **Update after the merge of the food preferences screen in DMS, 30 December 2026: R41 changes from 30% to 60% in both scores (+0.3 points each).** The screen is in DMS commit `b7ad1d5`, and GMP was tested against that commit on one computer. No other score, no weight and no rule changed. It is not 100%: no catalogue is released, and the function is off. **CI against `b7ad1d5` has not run yet.** The evidence is in section 6.
 
@@ -18,13 +20,15 @@
 
 | | Points of 94.5 | Percent |
 |---|---|---|
-| **Declared, now** | **71.80** | **76.0%** |
-| **Conservative, now** | **69.50** | **73.5%** |
-| Missing to 75% (declared) | 0: 0.925 above it | |
-| Missing to 75% (conservative) | 1.375 | |
-| Missing to 80% (declared) | 3.80 | |
-| Requirements with passing tests (60% or more, declared) | 75.5 | 79.9% (36 of 45) |
+| **Declared, now** | **73.00** | **77.2%** |
+| **Conservative, now** | **70.10** | **74.2%** |
+| Missing to 75% (declared) | 0: 2.125 above it | |
+| Missing to 75% (conservative) | 0.775 | |
+| Missing to 80% (declared) | 2.60 | |
+| Requirements with passing tests (60% or more, declared) | 77.5 | 82.0% (37 of 45) |
 | Integration verified (100%, declared; unchanged) | 53.5 | 56.6% (26 of 45) |
+| History: declared, after the merge of the R41 screen and before the hosted run of R33 | 71.80 | 76.0% |
+| History: conservative, at the same time | 69.50 | 73.5% |
 | History: declared, after the update of R17 and before the merge of the R41 screen | 71.50 | 75.7% |
 | History: conservative, at the same time | 69.20 | 73.2% |
 | History: declared, after the R30 evidence and before the update of R17 and R41 | 70.90 | 75.0% |
@@ -38,11 +42,11 @@
 
 - **Rubric (unchanged):** 100% proven on this computer across the real components, 60% built and locally verified, 30% an essential part is missing, 0% absent.
 - **Weights:** critical 3, high 2, medium 1, low 0.5.
-- **The conservative score is lower in four rows:** R11, R32, R34 and R40. The reasons are in `GMP_INDEPENDENT_VERIFICATION_REPORT.md`, section 2. R41 is now 60% in both scores (section 6 below).
+- **The conservative score is lower in five rows:** R11, R32, R33, R34 and R40. The reasons are in `GMP_INDEPENDENT_VERIFICATION_REPORT.md`, section 2; for R33 in section 7 below. R41 is now 60% in both scores (section 6 below).
 
 ## 1. All 45 requirements
 
-The five status columns are separate on purpose. **"Invented values only"** means that the real components worked together, but with values that nobody approved. **Deployed is "No" everywhere:** the GMP service was never deployed. Only indexes and access rules were deployed, to the test project of R31.
+The five status columns are separate on purpose. **"Invented values only"** means that the real components worked together, but with values that nobody approved. **Deployed is "No" everywhere:** nothing is hosted now. The GMP service ran once for a short time as a test (R33, section 8), and those services were deleted.
 
 | ID | Requirement | Weight | Declared | Points | Conservative | Implemented | Locally tested | Integration tested | Approved | Deployed |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -78,7 +82,7 @@ The five status columns are separate on purpose. **"Invented values only"** mean
 | R30 | App handles "too many requests" | 0.5 | 100% | 0.5 | 100% | Yes | Yes | Yes | Not needed | No |
 | R31 | Firestore storage | 3 | 100% | 3 | 100% | Yes | Yes | Yes, real test project | Not needed | No |
 | R32 | Backup and restore | 1 | 100% | 1 | 60% | Yes | Yes | Yes | Not needed | No |
-| R33 | Deployment (hosting, address, secrets) | 2 | 0% | 0 | 0% | Partly | Partly | No | Not needed | No |
+| R33 | Deployment (hosting, address, secrets) | 2 | 60% | 1.2 | 30% | Yes | Yes | Short hosted test, nothing released | Not needed | No: test services deleted |
 | R34 | Logging and monitoring | 1 | 100% | 1 | 60% | Yes | Yes | Yes | Not needed | No |
 | R35 | Configuration checks | 0.5 | 100% | 0.5 | 100% | Yes | Yes | Yes | Not needed | No |
 | R36 | Rate limiting | 1 | 100% | 1 | 100% | Yes | Yes | Yes | Not needed | No |
@@ -103,7 +107,6 @@ R37 left this list on 30 December 2026: its evidence, "All jobs green", now exis
 | R15 | A food database adequate for real patients | 2.1 | Approved foods, including local ones (D5) | No | Data, clinical | A released food list |
 | R16 | Enough meals for 90 days and for restricted patients | 2.1 | Many more meals with confirmed amounts | No | Data, clinical | Plans for all durations and restricted patients from released meals |
 | R21 | Allergic patients receive plans | 2.1 | Allergen evidence for enough foods | No | Data | A plan for an allergic patient from released foods (0 of 154 runs today) |
-| R33 | Deployment (hosting, address, secrets) | 2 | Hosting, address and secrets | No | External, your permission | `Backend/integration/staging_check.py` against the hosted service: exit status 0, 16 PASS. Without a clinical release at most 60% (section 7) |
 | R10 | Use glucose readings and patterns | 1.4 | A definition of a critical reading (D7); the event from DMS | No | Clinical, DMS | A real DMS event that changes or stops a plan |
 | R22 | Restrictions honoured; restricted patients receive plans | 1.4 | Restriction data for the foods | No | Data | A plan for a restricted patient from released foods |
 | R38 | End-to-end with real services | 1.4 | Hosting, real sign-in, a phone | No | External | One synthetic patient completes the flow on a phone |
@@ -115,6 +118,7 @@ R37 left this list on 30 December 2026: its evidence, "All jobs green", now exis
 | R08 | Use age, sex, height, weight, BMI | 0.8 | An approved target protocol; the activity level | No | Clinical, DMS | Targets from the approved protocol, across both backends |
 | R17 | Meal and food names in Arabic and English | 0.8 | A released catalogue. The names are ready: 39 of 39 foods, 19 of 19 meals | No | The release decisions | The app shows released Arabic names |
 | R40 | Substitute an unsafe or unsuitable ingredient | 0.8 | Decision U-1 to U-4; approved rules | No | Clinical, project lead | The existing tests, with an approved rule |
+| R33 | Deployment (hosting, address, secrets) | 0.8 | A released catalogue: without it the check `isolation` has no plan to try. The test services were deleted, so a new hosted run is needed too | No | The release decisions, then external | `Backend/integration/staging_check.py` against the hosted service: exit status 0, 16 PASS (section 7) |
 | R09 | Use medications | 0.7 | A medication rule (D6); a way to state "none" | No | Clinical, DMS | Both cases across both backends |
 | R18 | Bahrain Food Composition Database | 0.7 | The licence and the data | No | Licence | A plan with foods of the real database |
 | R41 | Food preferences | 0.4 | A released catalogue, and the function switched on. The screen is merged in DMS | No | The release decisions | A patient's choices order a plan made from the released catalogue |
@@ -156,7 +160,7 @@ R37 left this list on 30 December 2026: its evidence, "All jobs green", now exis
 | R30 | `Patient_App/lib/gmp_meal_plan.dart` GmpRateLimited<br>`Patient_App/lib/gmp_errors.dart` gmpErrorText, gmpBlockedUntil | `Patient_App/test/gmp_rate_limit_test.dart` (8 tests, fake answers)<br>`Backend/integration/gmp_rate_limit_live_test.dart` (2 tests: the real app code and a local GMP server with the default limits) |
 | R31 | `Backend/app/store.py` FirestoreStore<br>`Backend/app/gmp/meal_plans/plan_store.py` stage_plan | `Backend/tests/test_gmp_meal_plans_firestore.py` test_full_plan_round_trip_and_document_sizes<br>`Backend/tests/test_gmp_meal_plans_firestore.py` test_ledger_replay_records_and_lifecycle_survive_a_backend_restart<br>`Backend/tests/test_gmp_storage_failures.py` test_a_change_survives_the_failure_of_any_storage_operation<br>`Backend/tests/test_gmp_firestore_real_project.py`: 15 passed on the real test project `gmp-verification-test` (section 4). All other storage and cross-backend tests: emulator or SQLite only |
 | R32 | `Backend/app/gmp/meal_plans/backup.py` export_lines<br>`Backend/app/gmp/meal_plans/backup.py` restore<br>`Backend/app/gmp/meal_plans/backup.py` ownership_problems<br>`Backend/app/gmp/meal_plans/backup.py` unreadable<br>`Backend/app/gmp/meal_plans/backup.py` rotate | `Backend/tests/test_gmp_backup.py` test_export_restore_round_trip_into_an_empty_store_brings_back_the_same_plans<br>`Backend/tests/test_gmp_backup.py` test_an_interrupted_restore_never_shows_a_patient_without_the_later_hold, test_a_backup_that_mixes_patients_or_plans_is_refused_and_writes_nothing, test_verify_reads_every_plan_as_the_service_does_and_names_an_unreadable_one, test_a_failed_scheduled_backup_keeps_every_earlier_one_and_leaves_no_half_file<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_g2_after_a_total_loss_the_scheduled_backup_brings_back_plans_and_holds, SQLite and emulator. No platform backup exists |
-| R33 | `Backend/Dockerfile`<br>`Backend/app/gmp/meal_plans/serve.py` main | `Backend/tests/test_gmp_serve.py` test_production_does_not_start_with_a_missing_or_invalid_configuration<br>`Backend/tests/test_gmp_container.py`<br>None for hosting. GitHub Actions built the image and started it; it runs nowhere else |
+| R33 | `Backend/Dockerfile`<br>`Backend/app/gmp/meal_plans/serve.py` main | `Backend/tests/test_gmp_serve.py` test_production_does_not_start_with_a_missing_or_invalid_configuration<br>`Backend/tests/test_gmp_container.py`<br>`Backend/integration/staging_check.py` against the hosted test service: 15 PASS, 1 NOT RUN (section 8). GitHub Actions also builds the image and starts it |
 | R34 | `Backend/app/main.py` gmp_request_log<br>`Backend/app/routers/gmp_meal_plans.py` _pid<br>`Backend/app/gmp/meal_plans/metrics.py`<br>`Backend/app/gmp/meal_plans/monitor.py` Delivery | `Backend/tests/test_gmp_production_engineering.py` test_logs_contain_route_templates_and_pseudonymous_ids_only<br>`Backend/tests/test_gmp_monitoring.py` test_the_monitor_reports_a_real_failure_over_http_and_is_quiet_otherwise, test_an_alert_that_cannot_be_delivered_is_reported_kept_and_sent_later<br>`Backend/tests/test_gmp_storage_failures.py` test_storage_failures_refused_logins_and_repeats_are_counted_without_ids<br>`Backend/tests/test_gmp_cross_backend_scenarios.py` test_g1_when_the_system_backend_stops_the_monitor_tells_somebody. The receiver was a local stand-in |
 | R35 | `Backend/app/gmp/meal_plans/preflight.py` check<br>`Backend/app/gmp/meal_plans/release_inputs.py` load_pinned<br>`Backend/app/gmp/meal_plans/serve.py` main | `Backend/tests/test_gmp_preflight.py` test_each_production_misconfiguration_is_an_error<br>`Backend/tests/test_gmp_release_integrity.py` test_a_wrong_sha256_is_rejected<br>`Backend/tests/test_gmp_serve.py` test_it_serves_with_a_complete_configuration_and_nothing_is_released<br>Builder, start-up check and engine agree on the same release files |
 | R36 | `Backend/app/gmp/meal_plans/rate_limit.py` SlidingWindowLimiter | `Backend/tests/test_gmp_production_engineering.py` test_endpoints_answer_429_with_retry_after<br>Active by default in the app's own flow, which it interrupted in the first audit (see R30) |
@@ -307,3 +311,42 @@ Recorded on 30 December 2026. At this moment no GMP or DMS test service is hoste
 - **Today:** R33 is 0% in both scores. The totals stay 71.80 (76.0%) declared and 69.50 (73.5%) conservative.
 - **What the 60% case would add:** 1.2 points declared and 0.6 conservative. It is not counted.
 - The steps are in `GMP_RENDER_TEST_GUIDE.md`.
+
+## 8. Evidence for R33: the first hosted run
+
+Run on 31 December 2026, about 00:24 to 01:00 (Asia/Hebron), with synthetic accounts only. The rule in section 7 was pushed in commit `e3cc233` before the run and has not been changed since. Its line "Today" describes 30 December.
+
+**Result by the rule: 60% declared, 30% conservative.** Exit status 3, 15 PASS, 0 FAIL, and only `isolation` NOT RUN.
+
+| Evidence | Value |
+|---|---|
+| Unedited report | [`staging-report-20261231-004127.json`](staging-report-20261231-004127.json), a copy of the original, byte for byte |
+| SHA256 | `77B20D78E1AD7BDC3A8243FF7185780FF7696B6B846B826EF6A87FC7EA7F4D50`. The file has Windows line endings (CRLF); a copy with other line endings has another hash |
+| Read from the report | Project `gmp-render-test`, kind "hosted service", 16 checks, slowest answer 1.81 s, a request after 70 s without traffic worked. Finished at 22:42:53 UTC on 30 December, which is 00:42:53 on 31 December in Hebron |
+| Secrets in the report | None found: no account address, password, token or key |
+
+Reported by the project owner; not visible in the report:
+
+| Item | Value |
+|---|---|
+| Host | Render Free, region Frankfurt; no payment card was requested |
+| DMS test copy | `https://dms-gmp-test.onrender.com`, commit `b7ad1d5`, deployed in 1m 28s; `/health/firebase` answered `connected` |
+| GMP | `https://gmp-render-test.onrender.com`, commit `e3cc233`, Docker, deployed in 45.2s; `/gmp/health` answered `ok` with `production_inputs_ready` False |
+| Firebase | Project `gmp-render-test`, Spark plan |
+| Exit status | 3 |
+| Cleanup | Both services were suspended, and both addresses stopped answering. The 3 synthetic accounts were deleted. The service account key was deleted and then refused (`RefreshError`), and the local key file was deleted. Both Render services were deleted |
+| Left in the project | Synthetic documents in `gmpServiceAssertions`, `gmp_mealplan_requests` and `gmp_mealplan_snapshots` |
+
+| Total | Calculation | Points of 94.5 | Percent |
+|---|---|---|---|
+| Declared | 71.80 + 2 x (0.6 - 0) | 73.00 | 77.2% |
+| Conservative | 69.50 + 2 x (0.3 - 0) | 70.10 | 74.2% |
+
+**Limits:**
+
+- **A short run on a free host with synthetic data.** Nothing is hosted now.
+- **Not production:** production Firestore remains untested, and nothing was deployed to `dmsa-d5604`.
+- **Not load:** one caller, and no test over a longer time.
+- **Not a phone:** the patient app was not used, so R38 stays at 30%.
+- **Not a clinical release:** a plan request was refused, as intended. No plan was made on the hosted service.
+- **`isolation` was not run:** there was no plan of another patient to try. The report says that the hold is protected. That one patient cannot read another patient's plan is tested only locally.

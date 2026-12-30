@@ -82,7 +82,10 @@ or a secret file that a host puts into the build folder, cannot get into an imag
 3. Run the tests. `tests/test_gmp_container.py` compares these files and starts the service from exactly the folders of the
    image. It does not need Docker; it does not replace the CI job that builds the image.
 
-## 3a. Render, one free instance (prepared, not deployed)
+## 3a. Render, one free instance (tested for a short time, not running now)
+
+**Hosted test on 31 December 2026:** 15 PASS, 0 FAIL, 1 NOT RUN, with synthetic data; the services were deleted afterwards. Record and
+limits: `../Audits_And_Reports/GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md`, section 8.
 
 **The whole hosted test, with a DMS test service, step by step in Arabic:** `../Audits_And_Reports/GMP_RENDER_TEST_GUIDE.md`.
 

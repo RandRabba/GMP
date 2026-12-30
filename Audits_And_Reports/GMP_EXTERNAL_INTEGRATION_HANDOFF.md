@@ -1,6 +1,6 @@
 # GMP: external integration handoff
 
-30 December 2026. For the project lead, the DMS team and the doctor who decides D3. Each section can be used on its own. **Sections 1 (R37), 2 (R30) and 4 (R31) are done.** Nothing in the other sections has been carried out, except the local checks that are named.
+30 December 2026. For the project lead, the DMS team and the doctor who decides D3. Each section can be used on its own. **Sections 1 (R37), 2 (R30) and 4 (R31) are done, and section 5 (R33) is done as a short hosted test (31 December 2026).** Nothing in sections 3 and 6 has been carried out, except the local checks that are named.
 
 | Section | Requirement | Points | Who |
 |---|---|---|---|
@@ -8,7 +8,7 @@
 | 2. App patch: **done** | R30 | 0.35, counted | DMS team |
 | 3. Decision D3 | R23 | 1.2 | Doctor and project lead, then DMS team |
 | 4. Firebase test project: **done** | R31 | 1.2, counted | Project lead |
-| 5. Hosting | R33 | 2.0 | Project lead |
+| 5. Hosting: **tested for a short time** | R33 | 1.2, counted; 0.8 left | Project lead |
 | 6. Test on a phone | R38 | 1.4 | Project lead, DMS team |
 
 ## 1. Push and CI (R37): done
@@ -123,6 +123,8 @@ The steps below are kept for a repetition. **Each one needs your explicit permis
 | Indexes | Compared with the queries in the code. The emulator does not enforce indexes, so only the real project could prove them; run 2 did |
 
 ## 5. Hosting (R33)
+
+**Hosted test done on 31 December 2026** on Render Free with synthetic accounts: 15 PASS, 0 FAIL, only `isolation` NOT RUN. Both services were deleted afterwards. The other 0.8 points need a released catalogue. Record and limits: `GMP_UPDATED_REQUIREMENT_SCORE_LEDGER.md`, section 8. The steps below are kept for the next hosted version.
 
 1. Choose a host that runs containers and offers https, and a region (data protection).
 2. Build: `docker build -f Backend/Dockerfile -t gmp-backend .` in the repository folder. The container listens on the port in the variable `PORT`, else on **8000**. For Render, see `Backend/DEPLOYMENT.md`, section 3a.
