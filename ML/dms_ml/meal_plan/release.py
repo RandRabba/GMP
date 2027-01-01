@@ -26,6 +26,8 @@ Allergens per food and group (never weakened): "present" from presence evidence;
 admitted by `allergen_absence_basis`; everything else "unknown" (which excludes the food for a patient with that
 allergy). A single-food identity is never treated as proof that cross-contact is impossible unless the release says
 "ingredient_and_cross_contact" AND the evidence itself states cross-contact "excluded".
+SR Legacy foods (a second USDA release, last updated in 2018) are released only when their food review is approved; until
+then they are listed in the manifest as excluded. Every released food names its own USDA release.
 Dietary attributes: "unknown" unless the release file states them per food. A statement that the evidence of the same
 release contradicts (e.g. "vegan" for a food in which milk is present) refuses the release.
 """
@@ -43,7 +45,7 @@ from .catalogue_candidate import CandidateCatalogue
 from .catalogue_publish import MAX_COMPONENT_AMOUNT, per_serving_amounts
 from .catalogue_recipes import RecipeDefinition
 from .catalogue_review import REQUIRED_NUTRIENTS, reviewer_problem
-from .catalogue_source_usda import USDA_FOUNDATION_SHA256
+from .catalogue_source_usda import USDA_FOUNDATION, usda_release
 from .contracts import (ALLERGEN_CODES, DIETARY_RESTRICTIONS, ID, NUTRIENT_KEYS, SEMVER, CategoryAssignment, Contract,
                         FoodNutrient, FoodSnapshot, NutrientSource, SettingBool, SettingNumber, UtcDatetime,
                         setting_problems)
@@ -229,14 +231,16 @@ def _food(f, settings: ReleaseSettings, evidence: AllergenEvidenceSet) -> FoodSn
         else:
             nutrients[k] = FoodNutrient(state="not_reported")          # missing stays missing, never 0
     status = _allergen_status(f.canonical_id, evidence, settings.allergen_absence_basis)
+    usda = usda_release(f.source_release)
+    named = "" if usda is USDA_FOUNDATION else f"{usda.label} "        # Foundation: the wording of earlier releases
     attrs = {r: "unknown" for r in DIETARY_RESTRICTIONS}
     attrs.update(settings.dietary_attributes.get(f.canonical_id, {}))
     return FoodSnapshot(
         food_ref=f.canonical_id, source="usda_fdc", source_record_id=f.source_record_id, name_en=f.name_en,
         name_ar=settings.arabic_names.get(f.canonical_id, f.name_ar), food_kind="generic_food", basis_amount=f.basis_amount, basis_unit=f.basis_unit,
         basis_status="confirmed", nutrients=nutrients, review_status=f"released {settings.release_id}"[:40],
-        quality_flags=f.quality_flags, source_version=f"USDA FDC record {f.source_record_sha256[:16]}",
-        source_sha256=USDA_FOUNDATION_SHA256, allergen_data="per_allergen", allergen_status=status,
+        quality_flags=f.quality_flags, source_version=f"USDA FDC {named}record {f.source_record_sha256[:16]}",
+        source_sha256=usda.sha256, allergen_data="per_allergen", allergen_status=status,
         contains_allergens=tuple(sorted(g for g, v in status.items() if v in ("present", "may_contain"))),
         dietary_attributes=attrs, usable=True, unusable_reasons=(), nutrient_sources=sources or None)
 
@@ -263,7 +267,8 @@ def build_release(settings: ReleaseSettings, candidate: CandidateCatalogue, evid
                   reviewers: dict | None = None) -> ReleaseResult:
     """reviewers: who may review a substitution rule (default: the project's registry, empty today)."""
     problems = _settings_problems(settings, proposal, candidate, {d.template_id for d in definitions})
-    rules, rule_problems = _substitution_rules(settings, candidate, reviewers)
+    released = [f for f in candidate.foods if f.source_release is None or f.approval_status == "approved"]
+    rules, rule_problems = _substitution_rules(settings, candidate.model_copy(update={"foods": tuple(released)}), reviewers)
     problems += rule_problems + _source_problems(settings) + _contradictions(settings, evidence)
     if candidate.data_use != "production" or evidence.data_use != "production":
         problems.append("release inputs must be the production candidate data")
@@ -275,12 +280,15 @@ def build_release(settings: ReleaseSettings, candidate: CandidateCatalogue, evid
         found = setting_problems(exc) if isinstance(exc, ValidationError) else [str(exc)]
         raise ReleaseRefused([f"policy values invalid: {x}" for x in found]) from None
 
-    foods = {f.canonical_id: _food(f, settings, evidence) for f in candidate.foods}
+    foods = {f.canonical_id: _food(f, settings, evidence) for f in released}
+    releases = {r: sum(f.source_release == r for f in released) for r in dict.fromkeys(f.source_release for f in released)}
     catalogue = FoodCatalogue(
         catalogue_id=f"gmp-released-{settings.release_id}"[:64], version=settings.version, data_use="production",
-        sources=(CatalogueSource(source="usda_fdc", version="USDA FoodData Central Foundation (released subset)",
-                                 sha256=USDA_FOUNDATION_SHA256,
-                                 description=f"GMP release {settings.release_id} of the validated candidate foods"),),
+        sources=tuple(CatalogueSource(
+            source="usda_fdc", sha256=u.sha256,
+            version=f"USDA FoodData Central {u.data_type if r is None else u.label} (released subset)",
+            description=f"GMP release {settings.release_id} of the validated candidate foods" + (f"; {u.note}" if u.note else ""))
+            for r, u in ((r, usda_release(r)) for r in releases)),
         foods=foods)
 
     excluded, templates = [], []
@@ -331,6 +339,9 @@ def build_release(settings: ReleaseSettings, candidate: CandidateCatalogue, evid
         "release_id": settings.release_id, "version": settings.version, "released_by": settings.released_by,
         "released_at": when, "catalogue": {"id": catalogue.catalogue_id, "sha256": catalogue.sha256,
                                            "foods": len(foods)},
+        "food_releases": {u.label: {"foods": n, "source_sha256": u.sha256, **({"note": u.note} if u.note else {})}
+                          for u, n in ((usda_release(r), n) for r, n in releases.items())},
+        "excluded_foods": [(f.canonical_id, "food_review_not_approved") for f in candidate.foods if f not in released],
         "registry": {"id": registry.registry_id, "sha256": registry.sha256, "templates": len(templates),
                      "substitutions": [r.rule_id for r in rules]},
         "without_arabic_name": {"foods": sum(not f.name_ar for f in foods.values()),

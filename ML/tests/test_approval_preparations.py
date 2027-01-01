@@ -90,8 +90,8 @@ def test_the_result_file_is_new_and_never_among_the_librarys_data(tmp_path, caps
 def test_the_worksheet_has_every_food_and_meal_and_no_missing_value_became_zero():
     foods, evidence, meals, _ = ws.load_inputs()
     by = {s.name: s for s in ws.sheets()}
-    assert {k: len(s.rows) for k, s in by.items()} == {"Foods": 39, "Meals": 19, "Meal quantities": 51, "Arabic names": 58,
-                                                      "Restrictions": 39, "Allergens": 39 * len(ALLERGEN_CODES)}
+    assert {k: len(s.rows) for k, s in by.items()} == {"Foods": 50, "Meals": 19, "Meal quantities": 51, "Arabic names": 69,
+                                                      "Restrictions": 50, "Allergens": 50 * len(ALLERGEN_CODES)}    # 39 + 11 SR Legacy
     first = by["Foods"].columns.index("Energy (kcal)")
     for food, row in zip(foods.foods, by["Foods"].rows):
         for k, shown in zip(NUTRIENT_KEYS, row[first:]):

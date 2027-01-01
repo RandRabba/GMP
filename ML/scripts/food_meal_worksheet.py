@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 
 from build_release import load_inputs  # noqa: E402
+from dms_ml.meal_plan.catalogue_source_usda import usda_release  # noqa: E402
 from dms_ml.meal_plan.contracts import ALLERGEN_CODES, DIETARY_RESTRICTIONS, NUTRIENT_KEYS  # noqa: E402
 
 NOT_REVIEWED = "not reviewed"
@@ -77,7 +78,11 @@ def sheets() -> list[Sheet]:
                for k, x in f.nutrients.items() if x.state == "reported"]
         return "; ".join(out)
 
-    food_rows = [[f.canonical_id, f.name_en, f"USDA FoodData Central, record {f.source_record_id} ({f.source_category})",
+    def source(f):
+        u = usda_release(f.source_release)
+        return f"USDA FoodData Central, {u.label}{f' ({u.note})' if u.note else ''}, record {f.source_record_id} ({f.source_category})"
+
+    food_rows = [[f.canonical_id, f.name_en, source(f),
                   f.basis_amount, f.basis_unit, *(value(f.nutrients[k]) for k in NUTRIENT_KEYS), nutrients_note(f),
                   "; ".join(f"{p.description} = {p.gram_weight:g} g" for p in f.portions) or "none published",
                   ", ".join(a.replace("_", " ") for a in ALLERGEN_CODES if allergen(f.canonical_id, a) == "present") or "none recorded; not proof of absence"]
@@ -135,7 +140,7 @@ GUIDE = [
     ("4. Arabic names and restrictions need a Source ID. Describe each source once in the sheet Sources.", ""),
     ("5. Different people may fill in different sheets.", ""),
     ("", ""), ("Sheets", "bold"),
-    ("Foods: source, quantity, nutrition and known allergens of the 39 foods, for approval.", ""),
+    ("Foods: source, quantity, nutrition and known allergens of the 50 foods, for approval. 39 come from USDA Foundation, 11 from USDA SR Legacy, which was last released in 2018 and is not updated. SR Legacy foods are in no meal yet.", ""),
     ("Meals: ingredients, nutrition and known allergens of the 19 draft meals, for approval.", ""),
     ("Meal quantities: every ingredient of every meal. The amounts marked \"draft\" have no source yet.", ""),
     ("Arabic names: one name for each food and each meal.", ""),

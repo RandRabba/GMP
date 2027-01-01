@@ -239,11 +239,12 @@ def publish(source: dict[str, SourceFoodRecord], reviews: list[FoodReview], defi
         sources.append(CatalogueSource(source="bahrain_fct", version="BFCT 2025 (First Edition)", sha256=BFCT_PINNED_SHA256,
                                        description="Bahrain Food Composition Tables 2025 - approved, reviewed records only"))
     if "usda_fdc" in present:
-        from .catalogue_source_usda import USDA_FOUNDATION_RELEASE, USDA_FOUNDATION_SHA256
-        sources.append(CatalogueSource(source="usda_fdc", version=f"FoodData Central Foundation {USDA_FOUNDATION_RELEASE}",
-                                       sha256=USDA_FOUNDATION_SHA256,
-                                       description="USDA FoodData Central Foundation Foods (CC0 1.0) - approved, reviewed "
-                                                   "records only"))
+        from .catalogue_source_usda import USDA_FOUNDATION, USDA_SR_LEGACY
+        used = {f.source_sha256 for f in foods.values()}
+        for r, name in ((USDA_FOUNDATION, "Foundation Foods (CC0 1.0)"), (USDA_SR_LEGACY, f"SR Legacy (CC0 1.0), {USDA_SR_LEGACY.note}")):
+            if r.sha256 in used:
+                sources.append(CatalogueSource(source="usda_fdc", version=f"FoodData Central {r.label}", sha256=r.sha256,
+                                               description=f"USDA FoodData Central {name} - approved, reviewed records only"))
     catalogue = FoodCatalogue(catalogue_id=catalogue_id, version=version, data_use=data_use, sources=tuple(sources),
                               foods=foods)
     registry = TemplateRegistry(registry_id=registry_id, version=version, data_use=data_use,

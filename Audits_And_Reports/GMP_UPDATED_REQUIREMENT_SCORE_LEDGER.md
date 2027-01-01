@@ -418,3 +418,7 @@ Phone: OPPO A74 (CPH2219), Android 13, ColorOS 13, connected by USB. `Backend/in
 | "No answer from the System Backend" | Caused by the test server's own switch, which sends GMP to an address where nothing answers |
 
 **Limits:** one phone and one debug build. Real sign-in, hosted servers, a mobile network and a release build are not tested. Sending the app to the background and back was not tested on the phone. No doctor has reviewed the texts.
+
+## 11. A second candidate food source, without a score change
+
+2 January 2027. **No score, weight or rule changed.** Eleven foods from USDA SR Legacy (April 2018) were added as candidates: [source, foods and limits](GMP_SR_LEGACY_CANDIDATE_SOURCE.md). They are not reviewed or approved, their allergens are unknown, they are in no meal, and a release leaves them out. The 39 earlier foods, the 19 meals and their hashes are unchanged.

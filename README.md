@@ -76,7 +76,7 @@ other percentages (60.9% over 38 requirements, 47.2% with a formula that include
 
 ## Data and licences
 
-- **Food composition data:** USDA FoodData Central (public domain).
+- **Food composition data:** USDA FoodData Central (public domain): Foundation Foods, and 11 candidate foods from SR Legacy, which was last released in 2018 ([source and limits](Audits_And_Reports/GMP_SR_LEGACY_CANDIDATE_SOURCE.md)). Those 11 are not reviewed or approved.
 - **The Bahrain Food Composition Table is not included.** It is not distributed without written permission. The reader code exists, but the data is excluded.
 - **All patients, readings and plans in the tests are synthetic.** No real patient data is included.
 

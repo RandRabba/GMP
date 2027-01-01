@@ -73,10 +73,25 @@ def build(foundation_zip: Path, sr_zip: Path) -> dict:
     fz, sz = zipfile.ZipFile(foundation_zip), zipfile.ZipFile(sr_zip)
     derivation = {r["id"]: {"code": r["code"], "description": r["description"]}
                   for r in _rows(sz, "food_nutrient_derivation.csv")}
+    foundation = {r["fdc_id"]: r for r in _rows(fz, "foundation_food.csv")}
+    foods, unknown_ids = records(fz, foundation, "Foundation", derivation, lambda fdc: SOURCE_DECISION)
+    return {
+        "schema_version": "1.0.0", "source_id": "usda_fdc_foundation", "release": RELEASE,
+        "publisher": "U.S. Department of Agriculture, Agricultural Research Service (FoodData Central)",
+        "licence": "CC0 1.0 Universal (public domain) - fdc.nal.usda.gov/api-guide (Licensing)",
+        "citation": "U.S. Department of Agriculture, Agricultural Research Service. FoodData Central, Foundation Foods "
+                    f"({RELEASE}). fdc.nal.usda.gov.",
+        "files": PINS, "derivation_descriptions_from": "SR Legacy 2018-04 food_nutrient_derivation.csv (same FDC ids)",
+        "nutrient_ids_missing_from_nutrient_table": sorted(unknown_ids),
+        "foods": foods}
+
+
+def records(fz: zipfile.ZipFile, foundation: dict, data_type: str, derivation: dict, decision) -> tuple[list, set[int]]:
+    """The records of the foods in ``foundation`` (FDC id -> its row with the NDB number), every value as published.
+    Also used for SR Legacy (build_usda_sr_legacy_source.py), whose csv files have the same columns."""
     nutrient = {r["id"]: r for r in _rows(fz, "nutrient.csv")}
     category = {r["id"]: r["description"] for r in _rows(fz, "food_category.csv")}
     unit = {r["id"]: r["name"] for r in _rows(fz, "measure_unit.csv")}
-    foundation = {r["fdc_id"]: r for r in _rows(fz, "foundation_food.csv")}
     food = {r["fdc_id"]: r for r in _rows(fz, "food.csv") if r["fdc_id"] in foundation}
     values: dict[str, list] = {f: [] for f in foundation}
     unknown_ids: set[int] = set()
@@ -108,19 +123,11 @@ def build(foundation_zip: Path, sr_zip: Path) -> dict:
         foods.append({
             "fdc_id": int(fdc), "ndb_number": foundation[fdc]["NDB_number"] or None, "description": f["description"],
             "usda_category": category.get(f["food_category_id"]), "publication_date": f["publication_date"],
-            "data_type": "Foundation", "basis_amount": 100, "basis_unit": "g",
+            "data_type": data_type, "basis_amount": 100, "basis_unit": "g",
             "values": sorted(values[fdc], key=lambda v: (v["nutrient_id"], v["derivation_id"] or 0)),
             "portions": sorted(portions[fdc], key=lambda p: p["portion_id"]),
-            "source_decision": SOURCE_DECISION})
-    return {
-        "schema_version": "1.0.0", "source_id": "usda_fdc_foundation", "release": RELEASE,
-        "publisher": "U.S. Department of Agriculture, Agricultural Research Service (FoodData Central)",
-        "licence": "CC0 1.0 Universal (public domain) - fdc.nal.usda.gov/api-guide (Licensing)",
-        "citation": "U.S. Department of Agriculture, Agricultural Research Service. FoodData Central, Foundation Foods "
-                    f"({RELEASE}). fdc.nal.usda.gov.",
-        "files": PINS, "derivation_descriptions_from": "SR Legacy 2018-04 food_nutrient_derivation.csv (same FDC ids)",
-        "nutrient_ids_missing_from_nutrient_table": sorted(unknown_ids),
-        "foods": foods}
+            "source_decision": decision(fdc)})
+    return foods, unknown_ids
 
 
 def main(argv=None) -> int:

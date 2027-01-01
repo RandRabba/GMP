@@ -177,7 +177,8 @@ def evaluate(x, processes: int = 1) -> dict:
                      "unsuccessful": sum(not m["plan"] for m in mine),
                      "reasons": dict(Counter(r for m in mine for r in m["reasons"]).most_common()), "cases": mine})
     inputs = {}
-    for name in ("candidate_catalogue/gmp_candidate_catalogue_v1.json", "phase3_drafts/template_definitions_draft.json",
+    for name in ("candidate_catalogue/gmp_candidate_catalogue_v1.json",
+                 "candidate_catalogue/gmp_candidate_catalogue_sr_legacy_v1.json", "phase3_drafts/template_definitions_draft.json",
                  "allergen_evidence/gmp_allergen_evidence_candidate_v1.json"):       # line ends differ between checkouts
         inputs[name] = hashlib.sha256((ROOT / "data" / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     return {"notice": NOTICE, "experiment": x, "inputs_sha256": inputs, "cases_per_row": len(all_cases), "rows": rows}
