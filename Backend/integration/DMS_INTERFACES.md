@@ -1,7 +1,7 @@
 # What GMP still needs from the System Backend
 
 For the developers of DMS-Backend. Everything below was read from its public commit `8dfa309`. The System Backend is the
-same at `b7ad1d5`, the commit GMP is tested against now; only the patient app differs. Nothing in that repository was changed for this list. GMP's side of each interface exists and is tested. "First" names the decision that must come before the work
+same at `fd4c18e`, the commit GMP is tested against now; only the patient app differs. Nothing in that repository was changed for this list. GMP's side of each interface exists and is tested. "First" names the decision that must come before the work
 (`Audits_And_Reports/GMP_TASK12_CRITICAL_PATH_PREPARATION_2026-12-30.md`, section 3).
 
 | # | Interface | Today in DMS | Change | First |

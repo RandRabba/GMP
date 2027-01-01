@@ -172,8 +172,8 @@ failures, targets calculated from the patient's data, plans of 14 to 90 days, a 
 - **Food preferences and Arabic names (part of the same option):** `integration/gmp_food_preferences_live_test.dart` uses a third
   GMP server with `DMS_GMP_FOOD_PREFERENCES=on`; it is off on all others. Its release has synthetic settings and carries the
   project's own Arabic names (`gmp_test_server.py --project-names`).
-- **App files that DMS does not contain yet** are listed in `../Patient_App/not_in_dms_yet.json`. It names the files of
-  the allergy notice now; every other GMP app file must be identical in DMS. The run reports listed files as
+- **App files that DMS does not contain yet** are listed in `../Patient_App/not_in_dms_yet.json`. The list is empty now, so
+  every GMP app file must be identical in DMS. The run reports listed files as
   `NOT IN DMS yet` and tests them in the temporary copy. Any other difference between GMP and DMS still fails.
 - **The whole app on an Android virtual device:** start one (Android Studio, Device Manager), then use
   `--skip-scenarios --patient-app <DMS-Backend>\patient_interface --device emulator-5554` (the name `adb devices` shows).
