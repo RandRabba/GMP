@@ -123,8 +123,9 @@ could deploy.
   for production.
 
 **Can the user `gmp` read `/etc/secrets/<file>`?** Render's documentation says that a non-root user can get "Permission denied", and
-that the user must be in group 1000. The image puts `gmp` into that group, and CI reads a file with those rights in the container. On
-Render itself this is **not tested yet**. A safe test, without a real key:
+that the user must be in group 1000. The image puts `gmp` into that group, and CI reads a file with those rights in the container.
+**Confirmed on Render in the hosted test of 31 December 2026:** the key was a Render Secret File, GMP started, and it read its
+database (reported by the project owner). For a new service, a safe test without a real key:
 
 1. Create the service with only `DMS_FIREBASE_CREDENTIALS` and a secret file with this dummy content:
    `{"type": "service_account", "project_id": "dummy", "client_email": "dummy", "private_key": "dummy"}`
