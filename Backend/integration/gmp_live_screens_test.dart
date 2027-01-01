@@ -289,6 +289,36 @@ void main() {
     await t.leave();
   });
 
+  testWidgets('an allergy entered after the plan hides its meals; without the System Backend there is a warning', (t) async {
+    addTearDown(() => t.runAsync(control));
+    await t.show(planScreen('it-$fresh')); // has the plan made in the first test
+    await t.see(k('gmp_plan'));
+    expect(k('gmp_allergy_notice'), findsOneWidget);
+    expect(k('gmp_allergy_changed'), findsNothing);
+    expect(k('gmp_allergy_not_checked'), findsNothing);
+    await t.leave();
+
+    await t.real(() => control('source_unavailable=true'));
+    await t.show(planScreen('it-$fresh'));
+    await t.see(k('gmp_allergy_not_checked'));
+    expect(k('gmp_plan'), findsOneWidget);
+    await t.leave();
+    await t.real(control);
+
+    await t.real(() async {
+      final s = info('it-$fresh');
+      await s.saveAllergies(confirmedNone: false, allergens: const [(code: 'milk', details: '')]);
+      s.close();
+    });
+    await t.show(planScreen('it-$fresh'));
+    await t.see(k('gmp_allergy_changed'));
+    expect(k('gmp_allergy_notice'), findsOneWidget);
+    expect(k('gmp_plan'), findsNothing);
+    expect(prefix('gmp_meal_'), findsNothing);
+    expect(prefix('gmp_replace_'), findsNothing);
+    await t.leave();
+  });
+
   testWidgets('an expired session and other accounts get no information, plan or replacement', (t) async {
     const ended = 'Your session has ended. Please sign in again.';
     await t.show(planScreen('it-expired-ui-snack'));

@@ -79,6 +79,20 @@ class GmpDay {
   final Map<String, GmpNutrient> totals;
 }
 
+/// Have the patient's allergies changed since the plan was made? The backend compares them.
+enum GmpAllergyCheck {
+  unchanged,
+  changed,
+  notChecked;
+
+  /// Everything but the two known answers, also a missing one, means that nothing is known.
+  static GmpAllergyCheck parse(Object? j) => switch (j) {
+    'unchanged' => unchanged,
+    'changed' => changed,
+    _ => notChecked,
+  };
+}
+
 class GmpPlan {
   const GmpPlan({
     required this.planId,
@@ -89,6 +103,7 @@ class GmpPlan {
     required this.disclaimers,
     required this.missing,
     required this.validated,
+    this.allergyCheck = GmpAllergyCheck.notChecked,
   });
   final String planId;
   final int durationDays;
@@ -97,6 +112,23 @@ class GmpPlan {
   final List<String> disclaimers;
   final List<String> missing; // "field: effect"
   final bool validated;
+  final GmpAllergyCheck allergyCheck;
+
+  GmpPlan withAllergyCheck(GmpAllergyCheck check) => GmpPlan(
+    planId: planId,
+    durationDays: durationDays,
+    startDate: startDate,
+    endDate: endDate,
+    days: days,
+    disclaimers: disclaimers,
+    missing: missing,
+    validated: validated,
+    allergyCheck: check,
+  );
+
+  /// The plan in an answer of the backend, with what the answer says about it.
+  static GmpPlan fromAnswer(Map j) => parse(j['plan'] as Map, mealNames: j['meal_names'])
+      .withAllergyCheck(GmpAllergyCheck.parse(j['allergy_check']));
 
   static Map<String, GmpNutrient> _totals(Object? j) => {
     if (j is Map)
@@ -548,7 +580,7 @@ class GmpMealPlanService {
       case 200:
       case 201:
         final j = _json(res);
-        if (j['status'] == 'generated') return GmpGenerated(GmpPlan.parse(j['plan'] as Map, mealNames: j['meal_names']));
+        if (j['status'] == 'generated') return GmpGenerated(GmpPlan.fromAnswer(j));
         if (j['status'] == 'refused') {
           final a = j['assessment'];
           return GmpRefused(GmpRefusal.parse(j['refusal'] as Map), a is Map ? GmpAssessment.parse(a) : null);
@@ -579,7 +611,7 @@ class GmpMealPlanService {
     if (res.statusCode == 404) return null;
     if (res.statusCode != 200) _fail(res);
     final j = _json(res);
-    return GmpPlan.parse(j['plan'] as Map, mealNames: j['meal_names']);
+    return GmpPlan.fromAnswer(j);
   }
 
   Future<List<GmpVersion>> history() async {
@@ -683,7 +715,7 @@ class GmpMealPlanService {
       case 201:
         final j = _json(res);
         if (j['status'] == 'replaced') {
-          return GmpReplaced(GmpPlan.parse(j['plan'] as Map, mealNames: j['meal_names']));
+          return GmpReplaced(GmpPlan.fromAnswer(j));
         }
         if (j['status'] == 'refused') {
           final reasons = ((j['refusal'] as Map?)?['reasons'] as List?) ?? const [];

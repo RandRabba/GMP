@@ -147,7 +147,16 @@ Map<String, Object?> assessmentJson({
 
 Matcher failsWith(String key) => throwsA(isA<AppException>().having((e) => e.key, 'key', key));
 
+/// A high screen: the allergy notice stands above the plan, and a list builds only what is near the visible part.
+void highScreen() {
+  final view = TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher.implicitView!;
+  view.physicalSize = Size(view.physicalSize.width, 9000);
+  addTearDown(view.reset);
+}
+
 void main() {
+  setUp(highScreen);
+
   group('GmpMealPlanService', () {
     test('parses a generated plan, keeping unknown values unknown', () async {
       final gmp = FakeGmp()..onRequest = (_) => jsonResponse(201, {'status': 'generated', 'plan': planJson('p1', 7)});
@@ -359,7 +368,8 @@ void main() {
       await tester.tap(find.byKey(const Key('gmp_duration_14')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('gmp_assessment_blocked')), findsOneWidget);
-      expect(find.text('• Required information is missing: allergies, nutrition targets.'), findsOneWidget);
+      expect(find.text('• Required information is missing: nutrition targets.'), findsOneWidget);
+      expect(find.textContaining("waiting for your doctor's review"), findsOneWidget); // the allergies: a text of their own
       expect(find.text('• Some required information is missing.'), findsNothing); // no duplicate generic line
       expect(find.textContaining('TECHNICAL DETAIL'), findsNothing);
       await tester.tap(find.byKey(const Key('gmp_generate')));
@@ -461,7 +471,8 @@ void main() {
       await tester.tap(find.byKey(const Key('gmp_duration_7')));
       await tester.pumpAndSettle();
       expect(find.text('لا يمكن إنشاء خطة وجبات بعد:'), findsOneWidget);
-      expect(find.text('• معلومات مطلوبة غير متوفرة: الحساسية، الوزن.'), findsOneWidget);
+      expect(find.text('• معلومات مطلوبة غير متوفرة: الوزن.'), findsOneWidget);
+      expect(find.textContaining('معلومات الحساسية لديك ناقصة أو بانتظار مراجعة طبيبك.'), findsOneWidget);
     });
 
     testWidgets('a generation hold explains that the doctor must review and blocks requests', (tester) async {

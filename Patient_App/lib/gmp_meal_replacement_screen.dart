@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'app_error.dart';
 import 'common.dart';
+import 'gmp_allergy.dart';
 import 'gmp_errors.dart';
 import 'gmp_meal_plan.dart';
 import 'l10n.dart';
@@ -22,6 +23,7 @@ class GmpMealReplacementScreen extends StatefulWidget {
     required this.planId,
     required this.dayIndex,
     required this.meal,
+    this.allergyCheck = GmpAllergyCheck.notChecked,
     this.newRequestId = newGmpRequestId,
   });
 
@@ -29,6 +31,9 @@ class GmpMealReplacementScreen extends StatefulWidget {
   final String planId;
   final int dayIndex; // 1-based
   final GmpMeal meal;
+
+  /// What the backend last said about the plan's allergy information. After a change no meal is offered here.
+  final GmpAllergyCheck allergyCheck;
   final String Function() newRequestId;
 
   @override
@@ -51,8 +56,10 @@ class _GmpMealReplacementScreenState extends State<GmpMealReplacementScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (!_allergiesChanged) _load();
   }
+
+  bool get _allergiesChanged => widget.allergyCheck == GmpAllergyCheck.changed;
 
   Future<void> _load() async {
     setState(() {
@@ -185,23 +192,28 @@ class _GmpMealReplacementScreenState extends State<GmpMealReplacementScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('gmp_rep_title'))),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(Gap.page),
-              children: [
-                if (_message != null) ...[
-                  Semantics(
-                    liveRegion: true, // screen readers announce the message / the wait as it appears
-                    child: Text(_messageEx != null && _messageEx!.key == _message ? gmpErrorText(context, _messageEx!)
-                        : context.tr(_message!), key: const Key('gmp_rep_message')),
-                  ),
-                  const SizedBox(height: Gap.md),
-                ],
-                if (_busy) const LinearProgressIndicator(),
-                if (_result != null) ..._resultView(context, _result!) else ..._chooser(context),
-              ],
-            ),
+      body: ListView(
+        padding: const EdgeInsets.all(Gap.page),
+        children: [
+          GmpAllergyNotice(widget.allergyCheck),
+          if (_allergiesChanged)
+            const SizedBox.shrink()
+          else if (_loading)
+            const Center(child: CircularProgressIndicator())
+          else ...[
+            if (_message != null) ...[
+              Semantics(
+                liveRegion: true, // screen readers announce the message / the wait as it appears
+                child: Text(_messageEx != null && _messageEx!.key == _message ? gmpErrorText(context, _messageEx!)
+                    : context.tr(_message!), key: const Key('gmp_rep_message')),
+              ),
+              const SizedBox(height: Gap.md),
+            ],
+            if (_busy) const LinearProgressIndicator(),
+            if (_result != null) ..._resultView(context, _result!) else ..._chooser(context),
+          ],
+        ],
+      ),
     );
   }
 
@@ -322,6 +334,11 @@ String _summary(BuildContext context, Map<String, GmpNutrient> t) =>
 List<String> reasonMessages(BuildContext context, List<GmpReplacementReason> reasons) {
   final out = <String>[];
   for (final r in reasons) {
+    if (r.code == 'patient_allergy_information_missing') {
+      final text = gmpAllergyText(context, 'missing');
+      if (!out.contains(text)) out.add(text);
+      continue;
+    }
     final nutrient = r.nutrient == null ? '' : context.tr('gmp_n_${r.nutrient}');
     final unit = r.nutrient == null ? '' : _unit(r.nutrient!);
     final args = <String, Object>{

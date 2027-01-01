@@ -197,7 +197,8 @@ def test_request_idempotency_and_conflict(env):
     c = env["client"]
     again = c.post("/gmp/meal-plans", json=body(), headers=H(A))
     assert again.status_code == 200 and again.json()["plan"]["plan_id"] == plan["plan_id"]
-    assert len(state(env).versions) == 1 and env["source"].calls == 1          # not regenerated
+    assert len(state(env).versions) == 1                                       # not regenerated
+    assert env["source"].calls == 3                     # one for the plan, one for the allergy_check of each answer
     clash = c.post("/gmp/meal-plans", json=body(duration=14), headers=H(A))
     assert clash.status_code == 409
 

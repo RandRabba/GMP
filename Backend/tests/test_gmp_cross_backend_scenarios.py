@@ -707,6 +707,28 @@ def test_c7_an_allergy_entered_after_the_plan_stops_a_replacement(gmp):
     assert gmp.active(uid) == plan and len(gmp.history(uid)) == 1
 
 
+def test_c8_an_allergy_that_changed_after_the_plan_is_reported_with_the_plan(gmp):
+    uid, other = ready_patient(), ready_patient()
+    plan, others = gmp.plan(uid), gmp.plan(other)
+
+    def check(who=uid):
+        got = ok(gmp.get("/meal-plans/active", who))
+        assert got["plan"] == (plan if who == uid else others)           # the stored plan is never changed
+        return got["allergy_check"]
+    assert check() == "unchanged"
+    put_info(uid, "dietary-restrictions", {"confirmed_none": True})      # other information is no change
+    assert check() == "unchanged"
+    entered = put_info(uid, "allergies", allergic_to("milk"), reviewed=False)
+    assert check() == "changed"                                          # entered, not reviewed by the doctor yet
+    ok(dms("POST", f"/patients/{scenario_data.seq_of(uid)}/patient-info/allergies/review", "doc1",
+           json={"supplied_at": entered["supplied_at"]}))
+    assert check() == "changed" and check(other) == "unchanged"
+    put_info(uid, "allergies", allergic_to())
+    assert check() == "unchanged"                                        # the same information as for the plan again
+    gmp.source = SystemBackendClient("http://127.0.0.1:9", timeout=1)
+    assert check() == "not_checked"
+
+
 # =============================================================================== D: patient information (via API)
 def test_d1_what_the_patient_enters_is_what_gmp_receives(gmp):
     uid, other = new_patient(), new_patient()

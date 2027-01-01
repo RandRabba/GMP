@@ -2,10 +2,11 @@
 
 Plan generation, replacement assessment / options and confirmation each run whole-plan validations, and the preview
 (GET /gmp/meal-plans/assessment) asks the System Backend for the patient's data every time, so they are
-limited per authenticated user (Firebase uid) and per bucket with a sliding window.
+limited per authenticated user (Firebase uid) and per bucket with a sliding window. So does the allergy check of a shown
+plan ("allergy"); over that limit the plan is still answered, with allergy_check "not_checked".
 
-Configuration: DMS_GMP_RATE_LIMITS = "generate=10/60,assess=30/60,confirm=10/60,preview=30/60"  (requests / seconds; a missing
-bucket uses the default below; "off" disables all limits, e.g. for load tests). The defaults are ENGINEERING values
+Configuration: DMS_GMP_RATE_LIMITS = "generate=10/60,assess=30/60,confirm=10/60,preview=30/60,allergy=30/60"  (requests / seconds;
+a missing bucket uses the default below; "off" disables all limits, e.g. for load tests). The defaults are ENGINEERING values
 chosen to stop abuse without affecting normal use; the project lead confirms them before production.
 
 Limitation (documented in DEPLOYMENT.md): the counter is in process memory. With several server instances each
@@ -18,7 +19,8 @@ import threading
 import time
 from collections import defaultdict, deque
 
-DEFAULTS = {"generate": (10, 60.0), "assess": (30, 60.0), "confirm": (10, 60.0), "preview": (30, 60.0)}
+DEFAULTS = {"generate": (10, 60.0), "assess": (30, 60.0), "confirm": (10, 60.0), "preview": (30, 60.0),
+            "allergy": (30, 60.0)}
 ENV = "DMS_GMP_RATE_LIMITS"
 KEEP_AT_MOST = 10_000       # entries (user and bucket) before idle ones are removed; more only while they are active
 

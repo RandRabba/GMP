@@ -41,7 +41,7 @@ void main() {
 
   testWidgets('select a synthetic patient, generate a 7-day plan through the real backend, see it; switch patient',
       (tester) async {
-    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.physicalSize = const Size(1200, 6000);
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(MaterialApp(
       theme: buildTheme(Brightness.light),

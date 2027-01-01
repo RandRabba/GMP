@@ -489,6 +489,28 @@ def clear_hold(store, *, patient_id: str, doctor_uid: str, decision_reference: s
     return Outcome("cleared", extra={"state": state})
 
 
+# ------------------------------------------------------------------------------------ allergies since the plan was made
+def allergy_check(store, *, identity: VerifiedIdentity, plan, source) -> str:
+    """Have the patient's allergies changed since ``plan`` was made? "unchanged", "changed" or "not_checked".
+
+    The current information is compared with the snapshot this plan was made from (a meal replacement stores its own).
+    Any difference counts, in either direction; no food is judged and nothing is stored. When either side cannot be read
+    the answer is "not_checked", never "unchanged"."""
+    try:
+        snapshot = plan_store.load_snapshot(store, plan.metadata.snapshot_id)
+        if snapshot is None or snapshot.patient_id != identity.uid \
+                or snapshot.bundle_sha256 != plan.metadata.snapshot_sha256:
+            return "not_checked"
+        current = source.fetch_bundle(identity)
+    except (*TECHNICAL, SourceRejected, SourceInvalid, ValueError):          # ValueError: an unreadable snapshot
+        return "not_checked"
+    if current.patient_id != identity.uid:
+        return "not_checked"
+    then, now = ((a.status, a.confirmed_none, frozenset(a.allergens))
+                 for a in (snapshot.bundle.allergies, current.allergies))
+    return "unchanged" if then == now else "changed"
+
+
 # ------------------------------------------------------------------------------------------- assessment only
 def assess_for_patient(*, identity: VerifiedIdentity, duration_days: int, start_date: date, time_zone: str, source,
                        engine: EngineConfig, now: datetime) -> Outcome:

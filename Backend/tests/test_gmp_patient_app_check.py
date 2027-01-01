@@ -71,6 +71,11 @@ def test_after_the_merge_the_list_must_be_emptied(check):
     assert ok and "all 3 GMP files match the app" in text and "NOT IN DMS" not in text
 
 
-def test_the_real_list_is_empty_so_every_gmp_file_must_be_identical_in_dms():
+def test_the_real_list_names_exactly_the_files_of_the_allergy_notice():
+    """Every other GMP file must be identical in DMS. After the merge in DMS the list is emptied, and this test says so."""
     listed = json.loads((FOLDER / "not_in_dms_yet.json").read_text(encoding="utf-8"))
-    assert listed["new"] == [] and listed["changed"] == {}
+    assert listed["compared_with_dms_commit"] == "b7ad1d5b7ea1d4a84821c6e10c793e42a5572df4"
+    assert listed["new"] == ["lib/gmp_allergy.dart", "test/gmp_allergy_test.dart"]
+    assert sorted(listed["changed"]) == [
+        "lib/gmp_meal_plan.dart", "lib/gmp_meal_plan_screen.dart", "lib/gmp_meal_replacement_screen.dart",
+        "test/gmp_demo_e2e_test.dart", "test/gmp_demo_test.dart", "test/gmp_meal_plan_test.dart"]

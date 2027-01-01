@@ -6,6 +6,7 @@ import 'app_error.dart';
 import 'app_state.dart';
 import 'auth.dart';
 import 'common.dart';
+import 'gmp_allergy.dart';
 import 'gmp_errors.dart';
 import 'gmp_food_preferences.dart';
 import 'gmp_food_preferences_screen.dart';
@@ -69,14 +70,23 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
   GmpStatus? _status;
   List<GmpVersion> _history = const [];
   int _day = 0;
+  int _allergyToken = 0; // ignores a check of the allergies that a newer answer has overtaken
+  int _resumes = 0; // an answer that was under way when the app came back from the background can be old
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () {
+      _resumes++;
+      _recheckAllergies(); // the doctor may have changed the allergies meanwhile
+    });
     _load();
   }
 
   Future<void> _load() async {
+    final resumes = _resumes;
+    _allergyToken++;
     setState(() {
       _loading = true;
       _error = null;
@@ -90,15 +100,61 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
       if (!mounted) return;
       setState(() {
         _status = status;
-        _plan = plan;
+        _plan = _keepKnownChange(plan);
         _history = history;
         _day = 0;
       });
     } on AppException catch (e) {
-      if (mounted) _showError(e);
+      if (mounted) {
+        _forgetAllergyCheck(); // an earlier plan may still be shown
+        _showError(e);
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
+      if (resumes != _resumes) _recheckAllergies();
     }
+  }
+
+  /// A change that the backend reported stays reported while it cannot check again.
+  GmpPlan? _keepKnownChange(GmpPlan? now) {
+    final before = _plan;
+    return now != null && before != null && now.planId == before.planId &&
+            before.allergyCheck == GmpAllergyCheck.changed && now.allergyCheck == GmpAllergyCheck.notChecked
+        ? before
+        : now;
+  }
+
+  /// An earlier "unchanged" is no longer known to be true.
+  void _forgetAllergyCheck() {
+    final plan = _plan;
+    if (plan == null || plan.allergyCheck != GmpAllergyCheck.unchanged) return;
+    setState(() => _plan = plan.withAllergyCheck(GmpAllergyCheck.notChecked));
+  }
+
+  /// The patient comes back from another screen, where the allergies can have been edited: ask the backend again.
+  Future<void> _recheckAllergies() async {
+    final before = _plan;
+    if (!mounted || before == null) return;
+    final token = ++_allergyToken;
+    _forgetAllergyCheck();
+    final GmpPlan? now;
+    try {
+      now = await widget.service.activePlan();
+    } on AppException catch (_) {
+      return; // stays "not checked"
+    }
+    if (!mounted || token != _allergyToken) return;
+    setState(() {
+      _plan = _keepKnownChange(now);
+      if (now?.planId != before.planId) _day = 0;
+    });
+  }
+
+  Future<void> _openPreferences() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => GmpFoodPreferencesScreen(service: widget.preferences!),
+    ));
+    await _recheckAllergies();
   }
 
   /// Shows the entry to the food preferences only while the backend has the function switched on.
@@ -118,6 +174,7 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
   Future<void> _generate() async {
     final duration = _duration;
     if (duration == null) return;
+    final resumes = _resumes;
     _pendingRequestId ??= newGmpRequestId();
     setState(() {
       _requesting = true;
@@ -141,6 +198,7 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
       switch (result) {
         case GmpGenerated(:final plan):
           _pendingRequestId = null;
+          _allergyToken++;
           setState(() {
             _plan = plan;
             _day = 0;
@@ -164,6 +222,7 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
       if (mounted) _showError(e);
     } finally {
       if (mounted) setState(() => _requesting = false);
+      if (resumes != _resumes) _recheckAllergies();
     }
   }
 
@@ -226,6 +285,7 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _unblock?.cancel();
     widget.service.close();
     widget.preferences?.close();
@@ -238,16 +298,21 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
   Future<void> _replaceMeal(int dayIndex, GmpMeal meal) async {
     final plan = _plan;
     if (plan == null) return;
+    final resumes = _resumes;
     final updated = await Navigator.of(context).push<GmpPlan>(MaterialPageRoute(
       builder: (_) => GmpMealReplacementScreen(
-        service: widget.service, planId: plan.planId, dayIndex: dayIndex, meal: meal),
+        service: widget.service, planId: plan.planId, dayIndex: dayIndex, meal: meal,
+        allergyCheck: plan.allergyCheck),
     ));
-    if (updated == null || !mounted) return;
+    if (updated == null) return _recheckAllergies();
+    if (!mounted) return;
+    _allergyToken++;
     setState(() {
       _plan = updated;
       _mealReplaced = true;
       _replaced = false;
     });
+    if (resumes != _resumes) _recheckAllergies();
     await _refreshSide();
   }
 
@@ -272,9 +337,7 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
                       gmpPreferenceText(context, 'title'),
                       key: const Key('gmp_food_preferences'),
                       icon: Icons.thumbs_up_down_outlined,
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                        builder: (_) => GmpFoodPreferencesScreen(service: widget.preferences!),
-                      )),
+                      onPressed: _openPreferences,
                     ),
                   if (_error != null) ...[
                     const SizedBox(height: Gap.md),
@@ -295,7 +358,10 @@ class _GmpMealPlanScreenState extends State<GmpMealPlanScreen> {
                     Text(context.tr('gmp_rep_done'), key: const Key('gmp_meal_replaced')),
                   ],
                   const SizedBox(height: Gap.lg),
-                  if (_plan != null)
+                  if (_plan != null) GmpAllergyNotice(_plan!.allergyCheck),
+                  if (_plan?.allergyCheck == GmpAllergyCheck.changed)
+                    const SizedBox.shrink() // the patient must not follow this plan: no meals, nothing to replace
+                  else if (_plan != null)
                     _PlanView(
                       plan: _plan!,
                       day: _day,
@@ -432,6 +498,8 @@ class _RefusalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     // Only friendly, code-mapped texts are shown: never the backend's technical detail.
     final a = assessment;
+    final codes = [for (final r in refusal.reasons) r.code];
+    final missing = _withoutAllergies(codes, refusal.missingFields);
     return Padding(
       padding: const EdgeInsets.only(top: Gap.md),
       child: AppCard(
@@ -444,10 +512,8 @@ class _RefusalCard extends StatelessWidget {
             if (a != null)
               _AssessmentView(assessment: a, showTitle: false)
             else ...[
-              for (final m in _messages(context, codes: [for (final r in refusal.reasons) r.code]))
-                _Bullet(m),
-              if (refusal.missingFields.isNotEmpty)
-                _Bullet(context.tr('gmp_assess_optional', {'fields': _fieldList(context, refusal.missingFields)})),
+              for (final m in _messages(context, codes: codes)) _Bullet(m),
+              if (missing.isNotEmpty) _Bullet(context.tr('gmp_assess_optional', {'fields': _fieldList(context, missing)})),
             ],
           ],
         ),
@@ -483,7 +549,7 @@ extension on BuildContext {
 
 /// The friendly message for a refusal / blocking code (the code decides; the text is never the backend's detail).
 String _codeKey(String code) => switch (code) {
-  'allergy_information_missing' || 'diabetes_type_missing' || 'required_patient_data_missing' ||
+  'diabetes_type_missing' || 'required_patient_data_missing' ||
   'dietary_restrictions_unknown' || 'conditions_unknown' || 'medications_unknown' ||
   'targets_missing' => 'gmp_assess_missing_generic',
   'patient_data_invalid' => 'gmp_assess_invalid_generic',
@@ -497,19 +563,28 @@ String _codeKey(String code) => switch (code) {
   _ => 'gmp_assess_other',
 };
 
+const _allergiesMissing = 'allergy_information_missing'; // has a text of its own, which names the doctor's review
+
+/// [fields] without the allergies when [codes] already say what is wrong with them.
+List<String> _withoutAllergies(List<String> codes, List<String> fields) =>
+    codes.contains(_allergiesMissing) ? [for (final f in fields) if (f != 'allergies') f] : fields;
+
 /// De-duplicated friendly messages for blocking [codes]; missing / invalid ones list the [items]' field names.
 List<String> _messages(BuildContext context, {required List<String> codes, List<GmpAssessmentItem> items = const []}) {
   final out = <String>[];
-  final missing = [for (final i in items) if (i.requirement == 'required' && i.status == 'missing') i.field];
+  final allMissing = [for (final i in items) if (i.requirement == 'required' && i.status == 'missing') i.field];
+  final missing = _withoutAllergies(codes, allMissing);
   final invalid = [
     for (final i in items)
       if (i.requirement == 'required' && i.status == 'invalid' && i.field != 'nutrition_targets') i.field,
   ];
+  if (codes.contains(_allergiesMissing)) out.add(gmpAllergyText(context, 'missing'));
   if (missing.isNotEmpty) out.add(context.tr('gmp_assess_missing', {'fields': _fieldList(context, missing)}));
   if (invalid.isNotEmpty) out.add(context.tr('gmp_assess_invalid', {'fields': _fieldList(context, invalid)}));
   for (final code in codes) {
+    if (code == _allergiesMissing) continue;
     var key = _codeKey(code);
-    if (key == 'gmp_assess_missing_generic' && missing.isNotEmpty) continue;
+    if (key == 'gmp_assess_missing_generic' && allMissing.isNotEmpty) continue;
     if (key == 'gmp_assess_invalid_generic') {
       if (invalid.isNotEmpty) continue;
       key = 'gmp_assess_other';
@@ -530,7 +605,7 @@ class _AssessmentView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = assessment;
-    final optional = [for (final w in a.warnings) w.field];
+    final optional = _withoutAllergies(a.blockingCodes, [for (final w in a.warnings) w.field]);
     final blocking = _messages(context, codes: a.blockingCodes, items: a.items);
     final scheme = Theme.of(context).colorScheme;
     return Column(

@@ -230,6 +230,10 @@ def test_a_view_or_check_answers_503_when_any_storage_operation_fails(env, clien
         for n in range(100):
             with Failing(env["store"], monkeypatch, n, False) as failing:
                 res = call()
+            if name in ("active", "one plan") and failing.hit == f"get {plan_store.SNAPSHOTS}":
+                # only the allergy comparison needs the snapshot: the plan is answered, and never as "unchanged"
+                assert res.status_code == 200 and res.json()["allergy_check"] == "not_checked", (name, res.text[:200])
+                continue
             assert res.status_code == (503 if failing.hit else 200), (name, failing.hit, res.status_code, res.text[:200])
             if failing.hit is None:
                 break

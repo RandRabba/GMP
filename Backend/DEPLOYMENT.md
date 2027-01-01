@@ -29,7 +29,7 @@ approved clinical inputs are pinned (see "Activation").
 | `DMS_SYSTEM_BACKEND_URL` | yes | System Backend base URL (patient-data bundle, doctor-link checks) |
 | `DMS_GMP_SERVICE_SECRET` | yes | shared secret of the service assertions (>= 32 chars, same value as `GMP_SERVICE_SECRET` on the System Backend); unset = GMP service calls answer 503 |
 | `DMS_GMP_FIRESTORE_TIMEOUT_SECONDS` | no (10) | bound of every GMP Firestore operation |
-| `DMS_GMP_RATE_LIMITS` | no | e.g. `generate=10/60,assess=30/60,confirm=10/60,preview=30/60` (defaults); `off` disables. In-memory per instance |
+| `DMS_GMP_RATE_LIMITS` | no | e.g. `generate=10/60,assess=30/60,confirm=10/60,preview=30/60,allergy=30/60` (defaults); `off` disables. In-memory per instance. Over the `allergy` limit a plan is still answered, with `allergy_check` = `not_checked` |
 | `DMS_GMP_FOOD_PREFERENCES` | no (`off`) | `on` lets patients store liked and disliked foods, which order the meals (never the safety rules). Decision D8 = (a): part of this version. **Turn it on only when both are true:** the patient app in use contains the food preferences screen (it is in DMS since `b7ad1d5`; an app built from an older version does not have it), and a food catalogue is released, because without one the list is empty. Try it in a test deployment first, and set it the same way on every instance. While it is off, the app hides the entry. Turning it off again deletes nothing; stored choices are then not used |
 | `DMS_GMP_METRICS_TOKEN` | monitoring | bearer token of `/gmp/internal/metrics` (>= 32 chars, different from every other secret); unset = 503 |
 | `DMS_GMP_ALERT_LIMITS` | no | limits of the monitor command (section 6), e.g. `unavailable=10` |
@@ -133,8 +133,10 @@ database (reported by the project owner). For a new service, a safe test without
 3. Read the report in the log. No error names `DMS_FIREBASE_CREDENTIALS`: the file can be read. An error "is not a
    service-account key file" or "names a file that does not exist": it cannot. Then stop and report it; do not run the service as root.
 
-**Still open:** the first real build at Render; whether sign-up asks for a card (the pages above do not say); and the https address
-of a non-production System Backend, without which the service does not start. After a deploy, run section 6a.
+**Done:** the first real build on Render worked, on a free service and without a card (reported by the project owner).
+
+**Still open:** a lasting https address of a non-production System Backend. Without one the service does not start, and the services of
+the hosted test were deleted. After a deploy, run section 6a.
 
 ## 4. Firestore
 
