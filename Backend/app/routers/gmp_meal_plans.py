@@ -36,6 +36,12 @@ Patient meal replacement (app/gmp/meal_plans/replacements.py; GMP decides suitab
     PUT  /gmp/food-preferences              patient: replace them (two empty lists delete them). Both answer 404 unless
                                             DMS_GMP_FOOD_PREFERENCES=on (off by default; DEPLOYMENT.md)
 
+allergy_check, in every answer that contains a plan (generated, active, {plan_id}, replaced): have the patient's
+allergies changed since that plan was made?
+    "unchanged"     the current allergy information equals the information the plan was made from
+    "changed"       any difference, in either direction. The plan itself is not changed; the app must not show its meals
+    "not_checked"   one side could not be read, or too many requests. Never to be read as "unchanged"
+
 Answers: 201 generated | 200 refused (with reasons) | 409 on hold / conflicting request id | 503 retry later
 (source or storage unavailable; nothing changed) | 503 not configured (library, Firebase or service secret missing).
 """
@@ -203,11 +209,25 @@ def _meal_names(engine, plan) -> list[dict]:
             for t in registry.templates if (t.template_id, t.version) in used]
 
 
-def _respond(outcome, engine=None):
+def _allergy_check(store, identity, plan, source, limiter=None) -> str:
+    """``limiter`` for requests without a limit of their own: this check asks the System Backend every time. Over the
+    limit the plan is still answered."""
+    orchestrator, _ = _svc()
+    if plan is None:
+        return "not_checked"
+    if limiter is not None:
+        try:
+            _limit(limiter, identity.uid, "allergy")
+        except HTTPException:
+            return "not_checked"
+    return orchestrator.allergy_check(store, identity=identity, plan=plan, source=source)
+
+
+def _respond(outcome, engine=None, allergy_check="not_checked"):
     if outcome.kind == "generated":
         return JSONResponse(status_code=201 if not outcome.extra.get("replayed") else 200,
                             content={"status": "generated", "plan": _dump(outcome.plan),
-                                     "meal_names": _meal_names(engine, outcome.plan)})
+                                     "meal_names": _meal_names(engine, outcome.plan), "allergy_check": allergy_check})
     if outcome.kind == "refused":
         content = {"status": "refused", "refusal": _dump(outcome.refusal)}
         if outcome.extra.get("assessment") is not None:
@@ -236,7 +256,9 @@ def request_meal_plan(body: MealPlanRequestIn, identity=Depends(firebase_identit
     refused = outcome.kind == "refused" and outcome.refusal is not None and outcome.refusal.reasons
     metrics.count("gmp_plan_requests_total", outcome=outcome.kind,
                   reason=outcome.refusal.reasons[0].code if refused else "")
-    return _respond(outcome, engine)
+    if outcome.kind != "generated":
+        return _respond(outcome, engine)
+    return _respond(outcome, engine, _allergy_check(store, identity, outcome.plan, source))
 
 
 def _assessment_response(outcome):
@@ -276,7 +298,8 @@ def _state(plan_store, store, uid):
 
 @router.get("/meal-plans/active")
 def active_meal_plan(identity=Depends(firebase_identity), store: Store = Depends(get_gmp_store),
-                     engine=Depends(get_engine_config)):
+                     source=Depends(get_data_source), engine=Depends(get_engine_config),
+                     limiter=Depends(get_rate_limiter)):
     _, plan_store = _svc()
     st = _state(plan_store, store, identity.uid)
     if st is None or st.active_plan_id is None:
@@ -286,7 +309,8 @@ def active_meal_plan(identity=Depends(firebase_identity), store: Store = Depends
     except (plan_store.PlanUnreadable, StoreError):
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The active plan cannot be read right now") from None
     return {"status": "active", "version": _dump(st.active_version), "plan": _dump(plan),
-            "hold": _dump(st.active_hold), "meal_names": _meal_names(engine, plan)}
+            "hold": _dump(st.active_hold), "meal_names": _meal_names(engine, plan),
+            "allergy_check": _allergy_check(store, identity, plan, source, limiter)}
 
 
 @router.get("/meal-plans/history")
@@ -312,7 +336,8 @@ def meal_plan_status(identity=Depends(firebase_identity), store: Store = Depends
 
 @router.get("/meal-plans/{plan_id}")
 def one_meal_plan(plan_id: str, identity=Depends(firebase_identity), store: Store = Depends(get_gmp_store),
-                  engine=Depends(get_engine_config)):
+                  source=Depends(get_data_source), engine=Depends(get_engine_config),
+                  limiter=Depends(get_rate_limiter)):
     _, plan_store = _svc()
     st = _state(plan_store, store, identity.uid)
     plan = None
@@ -325,7 +350,8 @@ def one_meal_plan(plan_id: str, identity=Depends(firebase_identity), store: Stor
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such meal plan")
     version = next(v for v in st.versions if v.plan_id == plan_id)
     return {"status": version.status, "version": _dump(version), "plan": _dump(plan),
-            "meal_names": _meal_names(engine, plan)}
+            "meal_names": _meal_names(engine, plan),
+            "allergy_check": _allergy_check(store, identity, plan, source, limiter)}
 
 
 # --------------------------------------------------------------------------------------------- food preferences
@@ -485,7 +511,8 @@ def confirm_replacement(plan_id: str, body: ReplacementConfirmIn, identity=Depen
                        if s.meal.replacement is not None and s.meal.replacement.previous_plan_id == plan_id), None)
         return JSONResponse(status_code=200 if out.extra.get("replayed") else 201, content={
             "status": "replaced", "plan": _dump(plan), "replacement": _dump(record),
-            "version": _dump(out.extra.get("version")), "meal_names": _meal_names(engine, plan)})
+            "version": _dump(out.extra.get("version")), "meal_names": _meal_names(engine, plan),
+            "allergy_check": _allergy_check(store, identity, plan, source)})
     if out.kind == "refused":
         content = {"status": "refused", "refusal": _dump(out.refusal)}
         if out.extra.get("fresh"):

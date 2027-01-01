@@ -12,7 +12,7 @@
 | 2 | **Done:** tests on `gmp-verification-test` (R31), 15 passed in the second run | 1.2, counted | 74.7% | Section 4 |
 | 3 | **Done:** app change merged in DMS and tested with the default limits (R30). CI for this change is green (run 52808451275, commit `b48808d`) | 0.35, counted | 75.0% | Section 2 |
 | 4 | **Done:** Arabic names (R17); decisions D5-2 (names) and D8 | 0.6, counted | 75.7% | Ledger, section 6 |
-| 5 | **Done:** food preferences screen (R41) merged in DMS as `b7ad1d5` and tested. CI against this commit has not run yet: push the change and check that all 9 jobs are green | 0.3, counted | 76.0% | Ledger, section 6 |
+| 5 | **Done:** food preferences screen (R41) merged in DMS as `b7ad1d5` and tested. CI against this DMS commit is green (run 52859088987, commit `e352174`, reported by the project owner) | 0.3, counted | 76.0% | Ledger, section 6 |
 | 6 | **Done:** hosted test on Render (R33) on 31 December 2026: 15 PASS, 0 FAIL, only `isolation` NOT RUN. Rated 60%; 100% needs a released catalogue | 1.2, counted | 77.2% | Ledger, section 8 |
 | 7 | Get D3 decided by the doctor and record it | 1.2 | 78.5% | Section 3 |
 | 8 | Run one synthetic patient on a real phone. The test services were deleted, so they must be hosted again | 1.4 | 80.0% | Section 6 |

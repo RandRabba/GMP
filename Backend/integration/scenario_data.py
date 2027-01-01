@@ -9,7 +9,7 @@ the foods listed here, so the real DMS upload, matching, confirmation and storag
 #: pools of identical patients; a test takes a fresh one each time, so tests do not depend on each other.
 #: Every patient is registered and starts with NO patient information, NO meals and NO nutrition targets.
 POOLS = {
-    "x-std": 60,        # linked to doc1; consultation (Type 2, no conditions); one ENDED prescription (= no medication)
+    "x-std": 62,        # linked to doc1; consultation (Type 2, no conditions); one ENDED prescription (= no medication)
     "x-norx": 3,        # the same, without any prescription record (medication information not collected)
     "x-nolink": 2,      # no doctor at all
 }

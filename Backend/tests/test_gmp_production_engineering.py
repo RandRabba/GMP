@@ -35,7 +35,7 @@ def test_the_rate_limiter_forgets_users_who_stopped_sending_requests(monkeypatch
 
 def test_rate_limit_configuration_is_strict():
     assert parse(None) == {"generate": (10, 60.0), "assess": (30, 60.0), "confirm": (10, 60.0),
-                           "preview": (30, 60.0)}
+                           "preview": (30, 60.0), "allergy": (30, 60.0)}
     assert parse("off") is None
     assert parse("assess=5/10")["assess"] == (5, 10.0)
     for bad in ("assess=0/10", "unknown=1/10", "assess=x/10", "assess=1/0", "assess=1/99999"):

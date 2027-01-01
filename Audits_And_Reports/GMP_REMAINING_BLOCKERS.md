@@ -40,7 +40,7 @@
 | 2. Test Firebase project (R31) | 1.2, counted | 70.55 (74.7%) | **Done** |
 | 3. App patch in DMS (R30) | 0.35, counted | **70.90 (75.0%)** | **Done**; CI for this change is green (run 52808451275, commit `b48808d`) |
 | 4. Arabic names (R17) | 0.6, counted | **71.50 (75.7%)** | **Done**; CI is green (run 52837700141, commit `0dd8111`) |
-| 5. Food preferences screen merged in DMS (R41) | 0.3, counted | **71.80 (76.0%)** | **Done** as `b7ad1d5`, tested on this computer; CI against this commit has not run yet |
+| 5. Food preferences screen merged in DMS (R41) | 0.3, counted | **71.80 (76.0%)** | **Done** as `b7ad1d5`, tested on this computer; CI against this DMS commit is green (run 52859088987, commit `e352174`, reported by the project owner) |
 | 6. Hosted test on Render (R33), without a clinical release | 1.2 of 2, counted | **73.00 (77.2%)** | **Done** on 31 December 2026 (ledger, section 8). The other 0.8 points need a released catalogue |
 | 7. Decision D3 (R23) | 1.2 | 74.20 (78.5%) | Answers (a) "yes" and (c) "no" implemented and integration tested; (b) needs a change in DMS; not approved |
 | 8. One synthetic patient on a real phone (R38) | 1.4 | 75.60 (80.0%) | Needs hosted test services again: those of step 6 were deleted |

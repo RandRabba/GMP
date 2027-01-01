@@ -137,9 +137,21 @@ A signature confirms only the lines that the person filled in above.
 
 | Approval | Name | Role | Date | Signature or document |
 |---|---|---|---|---|
-| Clinical: D3, D4, D6, D7, D10 to D12, P01 to P06, P10, P12 to P18, P22, REL-2, section 4, section 5 | | | | |
+| Clinical: D3, D4, D6, D7, D10 to D12, P01 to P06, P10, P12 to P18, P22, REL-2, section 4, section 5, section 8 | | | | |
 | Nutrition: D4, D5, D12, P01 to P08, P19, REL-1, REL-3, section 4, section 5 | | | | |
 | Project lead: section 1, D3 to D5, D8 to D12, P07 to P09, P11, P20 to P22, REL-4, REL-5, T12, T13, U-1, U-4 | | | | |
 | Data protection: D9 | | | | |
+
+## 8. Allergy texts in the patient app
+
+GMP compares the patient's allergy information now with the information that the plan was made from. The project lead accepted the texts below **as drafts**. No doctor has reviewed them. The exact English and Arabic words are in `Patient_App/lib/gmp_allergy.dart`.
+
+| Code | Draft to review | Choices | Who | Decision | Decided by (name, role) | Date | Source or evidence |
+|---|---|---|---|---|---|---|---|
+| A-1 | The notice above every plan and on the replacement screen | accept / change | DR | | | | |
+| A-2 | The allergy information changed after the plan: the text "Do not follow this plan" | accept / change | DR | | | | |
+| A-3 | In that case the app hides all meals, also when an allergy was removed | accept / change | DR | | | | |
+| A-4 | The change could not be checked: the app shows the meals, with a warning | accept / change | DR | | | | |
+| A-5 | No plan because the allergy information is missing or not reviewed: the text | accept / change | DR | | | | |
 
 **After signing:** a developer enters the values, and the tools check them. A signed form releases nothing by itself.

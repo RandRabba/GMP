@@ -55,7 +55,7 @@ void main() {
 
   testWidgets('picking a synthetic patient opens the existing GMP screen with that patient\'s demo token',
       (tester) async {
-    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.physicalSize = const Size(1200, 6000);
     addTearDown(tester.view.resetPhysicalSize);
     final seen = <String>[];
     var plan = <String, Object?>{};

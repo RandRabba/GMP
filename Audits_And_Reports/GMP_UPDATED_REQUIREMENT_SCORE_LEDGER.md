@@ -6,7 +6,7 @@
 
 **Rating rule for R33, recorded on 30 December 2026 BEFORE any hosted run:** section 7. At that time R33 was 0% and nothing was hosted.
 
-**Update after the merge of the food preferences screen in DMS, 30 December 2026: R41 changes from 30% to 60% in both scores (+0.3 points each).** The screen is in DMS commit `b7ad1d5`, and GMP was tested against that commit on one computer. No other score, no weight and no rule changed. It is not 100%: no catalogue is released, and the function is off. **CI against `b7ad1d5` has not run yet.** The evidence is in section 6.
+**Update after the merge of the food preferences screen in DMS, 30 December 2026: R41 changes from 30% to 60% in both scores (+0.3 points each).** The screen is in DMS commit `b7ad1d5`, and GMP was tested against that commit on one computer. No other score, no weight and no rule changed. It is not 100%: no catalogue is released, and the function is off. **CI against `b7ad1d5` is green:** [GitHub Actions run 52859088987](https://github.com/RandRabba/GMP/actions/runs/52859088987) (CI run 13), commit `e352174`: all 9 jobs green (reported by the project owner). The evidence is in section 6.
 
 **Update after the Arabic names and the food preferences screen, 30 December 2026: R17 changes from 30% to 60% (+0.6 points). R41 stays at 30% in the declared score until its screen is merged in DMS, as R30 did; its conservative rating changes from 0% to 30% (+0.3 points).** No other score, no weight and no rule changed. No catalogue was released, and DMS did not contain the screen at that time. The reasons and the evidence are in section 6.
 
@@ -243,7 +243,7 @@ Reported by the project owner from the terminal on 30 December 2026. Synthetic d
 
 ## 6. Evidence for R17 and R41: Arabic names and food preferences
 
-Run on 30 December 2026 on one computer, with synthetic patients and a release with synthetic settings. The first tests used a temporary copy of DMS commit `9140bfb` with GMP's files on top; the tests after the merge used DMS commit `b7ad1d5`. **[GitHub Actions run 52837700141](https://github.com/RandRabba/GMP/actions/runs/52837700141) (CI run 10), commit `0dd8111`: all 9 jobs green in 5m 15s, still against DMS `9140bfb`.** **CI against `b7ad1d5` has not run yet.**
+Run on 30 December 2026 on one computer, with synthetic patients and a release with synthetic settings. The first tests used a temporary copy of DMS commit `9140bfb` with GMP's files on top; the tests after the merge used DMS commit `b7ad1d5`. **[GitHub Actions run 52837700141](https://github.com/RandRabba/GMP/actions/runs/52837700141) (CI run 10), commit `0dd8111`: all 9 jobs green in 5m 15s, still against DMS `9140bfb`.** **CI against `b7ad1d5`:** [GitHub Actions run 52859088987](https://github.com/RandRabba/GMP/actions/runs/52859088987) (CI run 13), commit `e352174`: all 9 jobs green (reported by the project owner).
 
 | Requirement | Before | Now | Why it is higher | Why it is not 100% |
 |---|---|---|---|---|
@@ -293,7 +293,7 @@ Run on 30 December 2026 on one computer, with synthetic patients and a release w
 | Cross-backend, SQLite | 76 passed, 0 failed, 0 skipped |
 | Full DMS app suite, reported by the project owner | 631 passed, 4 skipped, 0 failed: 553 in the full run, and 78 layout tests with a temporary `firebase_options.dart` that was deleted |
 
-- **Not proven:** CI against `b7ad1d5`, a physical phone or virtual device, a hosted server, real sign-in, and a released catalogue.
+- **Not proven:** a physical phone or virtual device, a hosted server, real sign-in, and a released catalogue.
 
 ## 7. Rating rule for R33, recorded before the first hosted run
 
