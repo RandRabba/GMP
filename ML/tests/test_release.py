@@ -14,7 +14,7 @@ from dms_ml.meal_plan import catalogue as catmod
 from dms_ml.meal_plan import policy as polmod
 from dms_ml.meal_plan import templates as tplmod
 from dms_ml.meal_plan.allergen_evidence import AllergenEvidenceSet
-from dms_ml.meal_plan.catalogue_candidate import CandidateCatalogue
+from dms_ml.meal_plan.catalogue_candidate import CandidateCatalogue, combine_catalogues
 from dms_ml.meal_plan.catalogue_recipes import RecipeDefinition
 from dms_ml.meal_plan.contracts import (AllergyField, MealPlan, TargetProvenance, TargetSet, make_snapshot)
 from dms_ml.meal_plan.generator import generate_meal_plan
@@ -31,6 +31,9 @@ DEFS = [RecipeDefinition.model_validate(d) for d in json.loads(
     (ROOT / "data/phase3_drafts/template_definitions_draft.json").read_text(encoding="utf-8"))]
 PROP = PolicyProposal.model_validate_json((ROOT / "data/candidate_policy/gmp_policy_proposal_v1.json")
                                           .read_text(encoding="utf-8"))
+# every candidate food, as the release tool reads them: CAND (the first 39) and the foods added later
+ALL = combine_catalogues(CAND, *(CandidateCatalogue.model_validate_json((ROOT / f"data/candidate_catalogue/{name}.json").read_text(encoding="utf-8"))
+                                 for name in ("gmp_candidate_catalogue_sr_legacy_v1", "gmp_candidate_catalogue_foundation_additions_v1")))
 SYNTHETIC_POLICY = {   # SYNTHETIC TEST VALUES - not the project's generation rules
     "portion.min_scale": 0.5, "portion.max_scale": 1.5, "portion.scale_step": 0.1, "portion.amount_step": 5,
     "portion.min_adjustment": 0.5, "portion.max_adjustment": 1.5, "variety.window_days": 7,

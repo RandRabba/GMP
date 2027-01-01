@@ -140,7 +140,7 @@ GUIDE = [
     ("4. Arabic names and restrictions need a Source ID. Describe each source once in the sheet Sources.", ""),
     ("5. Different people may fill in different sheets.", ""),
     ("", ""), ("Sheets", "bold"),
-    ("Foods: source, quantity, nutrition and known allergens of the 50 foods, for approval. 39 come from USDA Foundation, 11 from USDA SR Legacy, which was last released in 2018 and is not updated. SR Legacy foods are in no meal yet.", ""),
+    ("Foods: source, quantity, nutrition and known allergens of the 54 foods, for approval. 41 come from USDA Foundation, 13 from USDA SR Legacy, which was last released in 2018 and is not updated. The last 15 foods were added later and are in no meal yet.", ""),
     ("Meals: ingredients, nutrition and known allergens of the 19 draft meals, for approval.", ""),
     ("Meal quantities: every ingredient of every meal. The amounts marked \"draft\" have no source yet.", ""),
     ("Arabic names: one name for each food and each meal.", ""),

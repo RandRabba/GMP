@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """Build the CANDIDATE production-readiness artefacts and their review documents (nothing is approved here).
 
-    python scripts/build_readiness_packages.py [--docs <dir>]
+    python scripts/build_readiness_packages.py [--docs <dir>] [--new-drafts]
 
 Reads the single sources of truth (pinned USDA Foundation source, Phase 3 food reviews and template definitions, the
 candidate allergen evidence set) and writes (deterministic):
   data/candidate_catalogue/gmp_candidate_catalogue_v1.json    review view of every food (catalogue_candidate.py)
   data/candidate_catalogue/gmp_candidate_catalogue_sr_legacy_v1.json    the same for the SR Legacy foods, in their own file
+  data/candidate_catalogue/gmp_candidate_catalogue_foundation_additions_v1.json    and for Foundation foods added later
   data/candidate_templates/gmp_template_validation_v1.json    template validation (template_candidate.py)
   data/candidate_policy/gmp_policy_proposal_v1.json           P01-P22 with every clinical value EMPTY
   data/category_rules/gmp_category_matrix_candidate_v1.json   6 x 6 matrix, every cross pair undecided
 and, with --docs, four Markdown review documents. Every artefact is validated; the script stops on any problem.
+--new-drafts first adds an empty review ("imported", nothing decided) for each added food that has none. It never changes
+a review that exists.
 """
 import argparse
 import json
@@ -25,7 +28,7 @@ from dms_ml.meal_plan.allergen_evidence import (ALLERGEN_GROUPS, AllergenEvidenc
 from dms_ml.meal_plan.catalogue_candidate import (build_candidate_catalogue, combine_catalogues,  # noqa: E402
                                                   validate_candidate_catalogue)
 from dms_ml.meal_plan.catalogue_recipes import RecipeDefinition  # noqa: E402
-from dms_ml.meal_plan.catalogue_review import FoodReview  # noqa: E402
+from dms_ml.meal_plan.catalogue_review import FoodReview, imported_review  # noqa: E402
 from dms_ml.meal_plan.catalogue_source_usda import (combine_sources, load_usda_foundation_source,  # noqa: E402
                                                    load_usda_sr_legacy_source)
 from dms_ml.meal_plan.category_rules import PRODUCTION_CATEGORY_RULE_SETS, candidate_matrix  # noqa: E402
@@ -36,9 +39,14 @@ from dms_ml.meal_plan.template_candidate import validate_definitions  # noqa: E4
 EVIDENCE = ROOT / "data" / "allergen_evidence" / "gmp_allergen_evidence_candidate_v1.json"
 OUT = {"catalogue": ROOT / "data" / "candidate_catalogue" / "gmp_candidate_catalogue_v1.json",
        "sr_legacy": ROOT / "data" / "candidate_catalogue" / "gmp_candidate_catalogue_sr_legacy_v1.json",
+       "additions": ROOT / "data" / "candidate_catalogue" / "gmp_candidate_catalogue_foundation_additions_v1.json",
        "templates": ROOT / "data" / "candidate_templates" / "gmp_template_validation_v1.json",
        "policy": ROOT / "data" / "candidate_policy" / "gmp_policy_proposal_v1.json",
        "matrix": ROOT / "data" / "category_rules" / "gmp_category_matrix_candidate_v1.json"}
+DRAFTS = {"sr_legacy": ROOT / "data" / "phase3_drafts" / "food_reviews_draft_sr_legacy.json",
+          "additions": ROOT / "data" / "phase3_drafts" / "food_reviews_draft_foundation_additions.json"}
+# Foundation foods added after the first 39 (project lead, 2027-01-02): id -> exact USDA description
+FOUNDATION_ADDITIONS = {"usda_fdc:2259796": "Cheese, feta, whole milk, crumbled", "usda_fdc:746771": "Oranges, raw, navels"}
 HEAD = ("**Status: CANDIDATE - prepared by the GMP engineering team for review. Nothing in this document is "
         "clinically reviewed, approved or validated, and no doctor approval is recorded or implied.**")
 SHORT = {"cereals_containing_gluten": "gluten", "crustaceans": "crust", "eggs": "egg", "fish": "fish",
@@ -77,18 +85,37 @@ def build():
     return src, reviews, defs, es, cat, tv, candidate_policy_proposal(), candidate_matrix()
 
 
-def build_sr_legacy():
-    """The SR Legacy foods in a file of their own, so that the first catalogue and its hash stay as they are. Validated
-    together with it: an id, a source record or a name may be in one of the two only."""
+def added_sources(foundation: dict) -> dict:
+    """The records of the foods added after the first 39, by file."""
+    for ref, name in FOUNDATION_ADDITIONS.items():
+        if foundation[ref].name_en != name:
+            raise SystemExit(f"{ref} is {foundation[ref].name_en!r}, expected {name!r}")
+    return {"sr_legacy": load_usda_sr_legacy_source(), "additions": {ref: foundation[ref] for ref in FOUNDATION_ADDITIONS}}
+
+
+def add_new_drafts() -> None:
+    for key, source in added_sources(load_usda_foundation_source()).items():
+        reviews = json.loads(DRAFTS[key].read_text(encoding="utf-8")) if DRAFTS[key].exists() else []
+        have = {r["food_ref"] for r in reviews}
+        reviews += [imported_review(source[ref], "production").model_dump(mode="json") for ref in source if ref not in have]
+        dump(sorted(reviews, key=lambda r: r["food_ref"]), DRAFTS[key])
+
+
+def build_additions() -> dict:
+    """The foods added after the first 39, in files of their own, so that the first catalogue and its hash stay as they are.
+    Validated together with it: an id, a source record or a name may be in one file only."""
     src, reviews, _, es, cat = build()[:5]
-    extra = load_usda_sr_legacy_source()
-    drafts = [FoodReview.model_validate(r) for r in
-              json.loads((ROOT / "data/phase3_drafts/food_reviews_draft_sr_legacy.json").read_text(encoding="utf-8"))]
-    sr = build_candidate_catalogue(extra, drafts, es, catalogue_id="gmp-candidate-catalogue-sr-legacy", version="1.0.0")
-    problems = validate_candidate_catalogue(combine_catalogues(cat, sr), combine_sources(src, extra), reviews + drafts, es)
+    made = {}
+    for key, source in added_sources(src).items():
+        drafts = [FoodReview.model_validate(r) for r in json.loads(DRAFTS[key].read_text(encoding="utf-8"))]
+        made[key] = build_candidate_catalogue(source, drafts, es, version="1.0.0",
+                                              catalogue_id=f"gmp-candidate-catalogue-{key.replace('_', '-')}")
+        reviews = reviews + drafts
+    problems = validate_candidate_catalogue(combine_catalogues(cat, *made.values()),
+                                            combine_sources(src, load_usda_sr_legacy_source()), reviews, es)
     if problems:
-        raise SystemExit("SR Legacy candidate catalogue problems:\n" + "\n".join(problems))
-    return sr
+        raise SystemExit("problems of the added foods:\n" + "\n".join(problems))
+    return made
 
 
 # ---------------------------------------------------------------------------------------------------- documents
@@ -277,11 +304,15 @@ def doc_matrix(matrix):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--docs", type=Path)
+    ap.add_argument("--new-drafts", action="store_true")
     a = ap.parse_args()
+    if a.new_drafts:
+        add_new_drafts()
     src, reviews, defs, es, cat, tv, proposal, matrix = build()
-    sr = build_sr_legacy()
+    added = build_additions()
     dump(cat, OUT["catalogue"])
-    dump(sr, OUT["sr_legacy"])
+    for key, made in added.items():
+        dump(made, OUT[key])
     dump(tv, OUT["templates"])
     dump(proposal, OUT["policy"])
     dump(matrix, OUT["matrix"])
@@ -296,7 +327,7 @@ def main():
                       "policy_undecided": len(undecided(proposal)),
                       "matrix_undecided": sum(e.decision == "undecided" for e in matrix.entries),
                       "catalogue_sha256": cat.sha256,
-                      "sr_legacy_foods": len(sr.foods), "sr_legacy_catalogue_sha256": sr.sha256}, indent=1))
+                      "added": {k: {"foods": len(c.foods), "sha256": c.sha256} for k, c in added.items()}}, indent=1))
 
 
 if __name__ == "__main__":

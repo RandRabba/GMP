@@ -26,11 +26,14 @@ from dms_ml.meal_plan.policy_proposal import PolicyProposal  # noqa: E402
 from dms_ml.meal_plan.release import ReleaseRefused, ReleaseSettings, build_release  # noqa: E402
 
 
+CANDIDATE_FILES = ("gmp_candidate_catalogue_v1", "gmp_candidate_catalogue_sr_legacy_v1",
+                   "gmp_candidate_catalogue_foundation_additions_v1")
+
+
 def load_inputs():
     read = lambda rel: (ROOT / rel).read_text(encoding="utf-8")       # noqa: E731
-    foundation, sr_legacy = (CandidateCatalogue.model_validate_json(read(f"data/candidate_catalogue/{name}.json"))
-                             for name in ("gmp_candidate_catalogue_v1", "gmp_candidate_catalogue_sr_legacy_v1"))
-    return (combine_catalogues(foundation, sr_legacy),
+    return (combine_catalogues(*(CandidateCatalogue.model_validate_json(read(f"data/candidate_catalogue/{name}.json"))
+                                 for name in CANDIDATE_FILES)),
             AllergenEvidenceSet.model_validate_json(read("data/allergen_evidence/gmp_allergen_evidence_candidate_v1.json")),
             [RecipeDefinition.model_validate(d) for d in json.loads(read("data/phase3_drafts/template_definitions_draft.json"))],
             PolicyProposal.model_validate_json(read("data/candidate_policy/gmp_policy_proposal_v1.json")))

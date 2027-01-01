@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Build the pinned USDA SR LEGACY candidate source for GMP: a few selected foods that Foundation Foods does not cover.
+"""Build the pinned USDA SR LEGACY candidate source for GMP: a few selected foods, mostly ones that Foundation Foods does not
+cover.
 Reproducible, offline.
 
-    python scripts/build_usda_sr_legacy_source.py --zip <FoodData_Central_sr_legacy_food_csv_2018-04.zip> [--out <file>] [--drafts]
+    python scripts/build_usda_sr_legacy_source.py --zip <FoodData_Central_sr_legacy_food_csv_2018-04.zip> [--out <file>]
 
 Reads the official USDA zip in place, refuses any other file (SHA-256 pin of build_usda_foundation_source.py) and writes
 data/usda_sr_legacy/usda_fdc_sr_legacy_2018-04.source.json in the form of the Foundation source: EVERY published value of
@@ -13,8 +14,7 @@ SR Legacy was released for the last time in April 2018 and is not updated. The s
 records, not a review: no food is approved, and its allergens and diets are unknown. The exact description is checked, so a
 wrong id cannot select another food.
 
---drafts also writes data/phase3_drafts/food_reviews_draft_sr_legacy.json (every review "imported", nothing decided). It
-never overwrites that file, because it will hold the reviewers' work.
+The draft reviews and the candidate catalogue are made by build_readiness_packages.py.
 """
 import argparse
 import hashlib
@@ -24,13 +24,12 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+sys.path.insert(0, str(ROOT / "scripts"))
 
 from build_usda_foundation_source import PINS, SOURCE_DECISION, _rows, _sha, records  # noqa: E402
 
 RELEASE = "2018-04"
 OUT = ROOT / "data" / "usda_sr_legacy" / f"usda_fdc_sr_legacy_{RELEASE}.source.json"
-DRAFTS = ROOT / "data" / "phase3_drafts" / "food_reviews_draft_sr_legacy.json"
 ONLY = "the only record of this food in this state"
 # FDC id -> (exact USDA description, why this record, what a reviewer must know)
 SELECTED = {
@@ -54,13 +53,22 @@ SELECTED = {
     170189: ("Seeds, sesame butter, tahini, from roasted and toasted kernels (most common type)",
              "USDA itself calls it the most common of its four tahini records",
              "the description does not mention salt (sodium 115 mg per 100 g)"),
+    168191: ("Dates, medjool", "chosen by the project lead (2027-01-02); 171726 (Deglet Noor) fits equally well",
+             "FEW SAMPLES: USDA's protein, fat and fibre values rest on 2 data points"),
+    170457: ("Tomatoes, red, ripe, raw, year round average",
+             "chosen by the project lead (2027-01-02): the ordinary red tomato, a different kind from the grape tomato of Foundation",
+             "protein, fat and fibre are aggregated from data of several kinds"),
 }
+# foods for which Foundation has a record of another kind: added by a decision of the project lead, not for lack of a record
+BY_DECISION = {170457}
 
 
 def decision(fdc: str) -> dict:
     _, why, note = SELECTED[int(fdc)]
     return {**SOURCE_DECISION, "source": "usda_fdc_sr_legacy",
-            "rule": "second candidate source (GMP decision, 2027-01-02), only for a food that USDA Foundation Foods does not cover",
+            "rule": "second candidate source (GMP decision, 2027-01-02), " + (
+                "a kind of food that is not in USDA Foundation Foods" if int(fdc) in BY_DECISION else
+                "only for a food that USDA Foundation Foods does not cover"),
             "matching": "direct USDA SR Legacy record; no cross-source matching, fallback, averaging or substitution",
             "update_status": "SR Legacy was last released in April 2018 and is not updated",
             "record_choice": why, "reviewer_note": note or None}
@@ -90,30 +98,16 @@ def build(zip_path: Path) -> dict:
         "foods": foods}
 
 
-def write_drafts() -> str:
-    from dms_ml.meal_plan.catalogue_review import imported_review
-    from dms_ml.meal_plan.catalogue_source_usda import load_usda_sr_legacy_source
-    if DRAFTS.exists():
-        return f"{DRAFTS.name} exists and was not changed"
-    source = load_usda_sr_legacy_source()                       # only the pinned content
-    reviews = [imported_review(source[ref], "production").model_dump(mode="json") for ref in sorted(source)]
-    DRAFTS.write_text(json.dumps(reviews, ensure_ascii=False, sort_keys=True, indent=1) + "\n", encoding="utf-8", newline="\n")
-    return f"{DRAFTS.name}: {len(reviews)} reviews, nothing decided"
-
-
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--zip", type=Path, required=True)
     ap.add_argument("--out", type=Path, default=OUT)
-    ap.add_argument("--drafts", action="store_true")
     a = ap.parse_args(argv)
     doc = build(a.zip)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(doc, ensure_ascii=False, sort_keys=True, indent=1) + "\n", encoding="utf-8", newline="\n")
     content = json.dumps(doc, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     print(f"{a.out.name}: {len(doc['foods'])} foods, content sha256 {hashlib.sha256(content.encode('utf-8')).hexdigest()}")
-    if a.drafts:
-        print(write_drafts())
     return 0
 
 

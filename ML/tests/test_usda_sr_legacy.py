@@ -1,4 +1,5 @@
-"""USDA SR Legacy (April 2018) as a second CANDIDATE source beside Foundation Foods: a few local foods, all unreviewed.
+"""The 15 CANDIDATE foods added after the first 39: 13 from USDA SR Legacy (April 2018), a second source beside Foundation
+Foods, and 2 from Foundation itself. All are unreviewed.
 
 Real USDA values, compared here with a hand-checked table and, when the official zip is available
 (DMS_USDA_SR_LEGACY_ZIP), with the zip itself. Every approval in this file is SYNTHETIC and is written nowhere.
@@ -19,7 +20,7 @@ import pytest
 import meal_plan_fixtures as fx
 from test_food_catalogue import approve, complete_review
 from test_gmp_usda_demo import ZIP, needs_zip
-from test_release import CAND, DEFS, EVID, PROP, REVIEWERS, ROOT, RULE, SYNTHETIC_POLICY, _production_targets, settings
+from test_release import ALL, CAND, DEFS, EVID, PROP, REVIEWERS, ROOT, RULE, SYNTHETIC_POLICY, _production_targets, settings
 from dms_ml.meal_plan import catalogue as catmod, policy as polmod, templates as tplmod
 from dms_ml.meal_plan import catalogue_review as cr
 from dms_ml.meal_plan.catalogue_candidate import (CandidateCatalogue, build_candidate_catalogue, combine_catalogues,
@@ -32,7 +33,8 @@ from dms_ml.meal_plan.catalogue_source_usda import (NOT_UPDATED_FLAG, USDA_FOUND
                                                     load_usda_sr_legacy_source)
 from dms_ml.meal_plan.contracts import ALLERGEN_CODES, NUTRIENT_KEYS, AllergyField, MealPlan, make_snapshot
 from dms_ml.meal_plan.generator import generate_meal_plan
-from dms_ml.meal_plan.release import ReleaseRefused, build_release
+from dms_ml.meal_plan.release import FIRST_FOODS, ReleaseRefused, build_release
+from dms_ml.meal_plan.restrictions import FoodFilter
 
 # FDC id -> description, then per 100 g: energy 208, carbohydrate 205, protein 203, fat 204, fibre 291, each with the
 # derivation code as published (None = USDA states none)
@@ -53,14 +55,25 @@ EXPECTED = {
              (165, "NC"), (0, "Z"), (31.02, None), (3.57, None), (0, "Z")),
     170189: ("Seeds, sesame butter, tahini, from roasted and toasted kernels (most common type)",
              (595, "NC"), (21.19, "NC"), (17, None), (53.76, None), (9.3, None)),
+    168191: ("Dates, medjool", (277, "NC"), (74.97, "NC"), (1.81, "A"), (0.15, "A"), (6.7, "A")),
+    170457: ("Tomatoes, red, ripe, raw, year round average", (18, "NC"), (3.89, "NC"), (0.88, "JO"), (0.2, "JO"), (1.2, "JA")),
 }
+FETA, ORANGE = "usda_fdc:2259796", "usda_fdc:746771"
 PITA, LENTILS = "usda_fdc:174915", "usda_fdc:172421"
 DOC = json.loads(USDA_SR_LEGACY_PATH.read_text(encoding="utf-8"))
 SR = CandidateCatalogue.model_validate_json((ROOT / "data/candidate_catalogue/gmp_candidate_catalogue_sr_legacy_v1.json")
                                             .read_text(encoding="utf-8"))
-ALL = combine_catalogues(CAND, SR)
-DRAFTS = [cr.FoodReview.model_validate(r) for r in json.loads(
-    (ROOT / "data/phase3_drafts/food_reviews_draft_sr_legacy.json").read_text(encoding="utf-8"))]
+ADDITIONS = CandidateCatalogue.model_validate_json(
+    (ROOT / "data/candidate_catalogue/gmp_candidate_catalogue_foundation_additions_v1.json").read_text(encoding="utf-8"))
+ADDED = (*SR.foods, *ADDITIONS.foods)
+NEW = [f.canonical_id for f in ADDED]
+
+
+def reviews_of(name):
+    return [cr.FoodReview.model_validate(r) for r in json.loads((ROOT / f"data/phase3_drafts/{name}.json").read_text(encoding="utf-8"))]
+
+
+DRAFTS, ADDITION_DRAFTS = reviews_of("food_reviews_draft_sr_legacy"), reviews_of("food_reviews_draft_foundation_additions")
 
 
 @pytest.fixture(scope="module")
@@ -128,7 +141,7 @@ def test_every_published_value_of_every_record_is_verbatim_from_the_official_zip
             want[int(r["fdc_id"])].append((n["nutrient_nbr"], n["unit_name"], float(r["amount"]), code[r["derivation_id"]]))
     for f in DOC["foods"]:
         got = [(v["nutrient_number"], v["unit"], v["amount"], v["derivation_code"]) for v in f["values"]]
-        assert sorted(got, key=str) == sorted(want[f["fdc_id"]], key=str) and len(got) > 80
+        assert sorted(got, key=str) == sorted(want[f["fdc_id"]], key=str) and len(got) > 60
 
 
 def test_a_wrong_hash_is_refused(tmp_path):
@@ -152,7 +165,7 @@ def test_the_builder_refuses_any_other_zip_and_writes_nothing(tmp_path):
 
 
 def test_a_wrong_release_or_label_is_refused_even_with_a_matching_hash(tmp_path):
-    assert len(load_changed(tmp_path, lambda d: None)) == 11                         # the helper itself is sound
+    assert len(load_changed(tmp_path, lambda d: None)) == 13                         # the helper itself is sound
     for change in (lambda d: d.update(release="2019-04"), lambda d: d.update(source_id="usda_fdc_foundation")):
         with pytest.raises(UsdaSourceError, match="not the pinned USDA SR Legacy release"):
             load_changed(tmp_path, change)
@@ -215,35 +228,56 @@ def test_every_record_says_that_sr_legacy_is_not_updated_and_why_it_was_chosen(s
 
 
 # =========================================================================================== the candidate foods
-def test_the_new_foods_are_unreviewed_drafts_with_unknown_allergens_and_no_arabic_name(sr):
-    assert [r.food_ref for r in DRAFTS] == sorted(sr)
-    for r in DRAFTS:
-        assert r == cr.imported_review(sr[r.food_ref], "production")                 # nothing at all is decided
-    for f in SR.foods:
+def test_the_new_foods_are_unreviewed_drafts_with_unknown_allergens(sr, foundation):
+    source = {**sr, **{ref: foundation[ref] for ref in (FETA, ORANGE)}}
+    assert [r.food_ref for r in DRAFTS] == sorted(sr) and {r.food_ref for r in ADDITION_DRAFTS} == {FETA, ORANGE}
+    for r in DRAFTS + ADDITION_DRAFTS:
+        assert r == cr.imported_review(source[r.food_ref], "production")             # nothing at all is decided
+    for f in ADDED:
         assert (f.approval_status, f.review_status, f.production_usable) == ("not_approved", "imported", False)
         assert {a.status for a in f.allergens.values()} == {"unknown"} and f.name_ar is None
     form = json.loads((ROOT / "data/release/gmp_release_settings_v1.json").read_text(encoding="utf-8"))
-    for stated in ("arabic_names", "dietary_attributes"):
-        assert not set(form[stated]) & set(sr)                                       # names wait for the project lead
+    assert form["dietary_attributes"] == {} and set(NEW) <= set(form["arabic_names"])     # a name only; no diet is stated
+
+
+def test_feta_and_orange_are_the_foundation_records_and_the_fibre_of_feta_stays_missing(foundation):
+    feta, orange = (next(f for f in ADDITIONS.foods if f.canonical_id == ref) for ref in (FETA, ORANGE))
+    shown = lambda f: {k: (n.value, n.source_nutrient, n.derivation_code) for k, n in f.nutrients.items()}        # noqa: E731
+    assert (feta.name_en, feta.source_release) == ("Cheese, feta, whole milk, crumbled", None)
+    assert shown(feta) == {"energy_kcal": (273.472498, "958", "NC"), "carbohydrate_g": (5.58318, "205", "NC"),
+                           "protein_g": (19.70782, "203", "NC"), "fat_g": (19.08, "204", "A"), "fiber_g": (None, None, None)}
+    assert feta.nutrients["fiber_g"].state == "not_reported" and feta.completeness["missing_nutrients"] == ["fiber_g"]
+    assert feta.nutrients["energy_kcal"].needs_acceptance                            # USDA publishes no nutrient 208 here
+    assert (orange.name_en, orange.source_release) == ("Oranges, raw, navels", None)
+    assert shown(orange) == {"energy_kcal": (47, "208", "NC"), "carbohydrate_g": (11.8, "205", "NC"), "protein_g": (0.91, "203", "NC"),
+                             "fat_g": (0.15, "204", "A"), "fiber_g": (2, "291", "A")}
+    assert all(f.source_record_sha256 == foundation[f.canonical_id].record_sha256 for f in ADDITIONS.foods)
+
+
+def test_the_few_samples_behind_the_dates_are_recorded(sr):
+    dates = sr["usda_fdc:168191"]
+    assert {v.data_points for v in dates.values if v.nutrient_number in ("203", "204", "291")} == {2}
+    assert "2 data points" in dates.source_decision["reviewer_note"]
 
 
 def test_the_candidate_file_is_current_and_valid_together_with_the_foundation_foods(sr, foundation):
     built = build_candidate_catalogue(sr, DRAFTS, EVID, catalogue_id=SR.catalogue_id, version=SR.version)
     assert built == SR
-    reviews = [cr.FoodReview.model_validate(r) for r in json.loads(
-        (ROOT / "data/phase3_drafts/food_reviews_draft.json").read_text(encoding="utf-8"))]
+    assert ADDITIONS == build_candidate_catalogue(foundation, ADDITION_DRAFTS, EVID, catalogue_id=ADDITIONS.catalogue_id, version="1.0.0")
+    assert (len(ALL.foods), len(CAND.foods), len(SR.foods), len(ADDITIONS.foods)) == (54, 39, 13, 2)
+    reviews = reviews_of("food_reviews_draft") + ADDITION_DRAFTS
     source = combine_sources(foundation, sr)
     assert validate_candidate_catalogue(ALL, source, reviews + DRAFTS, EVID) == []
     relabelled = ALL.model_copy(update={"foods": tuple(f.model_copy(update={"source_release": None}) for f in ALL.foods)})
     assert len([p for p in validate_candidate_catalogue(relabelled, source, reviews + DRAFTS, EVID)
-                if "names another release" in p]) == 11
+                if "names another release" in p]) == 13
 
 
 def test_the_earlier_foods_meals_and_evidence_keep_their_hashes():
     assert CAND.sha256 == "443e981f58a5541f2d83065ae3cc8087a05340a082dced0ff5d527b35e83c9e3"
     assert EVID.sha256 == "a13c1ce9c0e65b7d801887a10039644352282e1f70df80972f91adb9da7ba2af"
     assert (len(CAND.foods), len(DEFS)) == (39, 19) and not any("source_release" in f.model_dump() for f in CAND.foods)
-    assert not {c.food_ref for d in DEFS for c in d.components} & {f.canonical_id for f in SR.foods}      # no new meal
+    assert not {c.food_ref for d in DEFS for c in d.components} & set(NEW)                            # no new meal
 
 
 def test_the_review_worksheet_names_the_right_release_for_every_food():
@@ -252,7 +286,7 @@ def test_the_review_worksheet_names_the_right_release_for_every_food():
     at = foods.columns.index("Food source")
     shown = {r[0]: r[at] for r in foods.rows}
     assert set(shown) == {f.canonical_id for f in ALL.foods}
-    for f in CAND.foods:
+    for f in (*CAND.foods, *ADDITIONS.foods):
         assert "Foundation 2026-10-29" in shown[f.canonical_id] and "SR Legacy" not in shown[f.canonical_id]
     for f in SR.foods:
         assert "SR Legacy 2018-04 (last released in April 2018, not updated)" in shown[f.canonical_id]
@@ -260,21 +294,44 @@ def test_the_review_worksheet_names_the_right_release_for_every_food():
 
 
 # ==================================================================================================== the release
-def test_an_unreviewed_sr_legacy_food_is_never_released():
+def test_only_the_first_39_foods_follow_the_release_settings_without_a_review():
+    assert FIRST_FOODS == {f.canonical_id for f in CAND.foods} and not FIRST_FOODS & set(NEW)
+
+
+@pytest.mark.parametrize("ref", NEW)
+def test_no_added_food_is_released_without_its_own_approved_review(ref):
+    """Feta and orange come from Foundation like the first 39; they must not pass because of that."""
+    rest = with_synthetic_approval(*(x for x in NEW if x != ref))                    # every OTHER added food is approved
+    rel = build_release(settings(), rest, EVID, DEFS, PROP)
+    assert ref not in rel.catalogue.foods and len(rel.catalogue.foods) == 53
+    assert rel.manifest["excluded_foods"] == [(ref, "food_review_not_approved")]
+    assert ref in build_release(settings(), with_synthetic_approval(ref), EVID, DEFS, PROP).catalogue.foods
+
+
+def test_a_foundation_food_that_somebody_adds_later_needs_a_review_too(foundation):
+    roma = foundation["usda_fdc:1999634"]                                            # not a GMP food today
+    extra = build_candidate_catalogue(foundation, [cr.imported_review(roma, "production")], EVID, catalogue_id="test-later", version="1.0.0")
+    rel = build_release(settings(), combine_catalogues(CAND, extra), EVID, DEFS, PROP)
+    assert roma.food_ref not in rel.catalogue.foods and len(rel.catalogue.foods) == 39
+
+
+@pytest.mark.parametrize("ref", [PITA, FETA, ORANGE])
+def test_an_unreviewed_added_food_changes_no_release_and_serves_in_no_meal_or_rule(ref):
     before, after = (build_release(settings(), c, EVID, DEFS, PROP) for c in (CAND, ALL))
     assert after.catalogue.sha256 == before.catalogue.sha256 and after.registry.sha256 == before.registry.sha256
-    assert after.manifest["excluded_foods"] == [(f.canonical_id, "food_review_not_approved") for f in SR.foods]
+    assert after.manifest["excluded_foods"] == [(f.canonical_id, "food_review_not_approved") for f in ADDED]
     assert list(after.manifest["food_releases"]) == ["Foundation 2026-10-29"]
-    meal = DEFS[0].model_copy(update={"components": (DEFS[0].components[0].model_copy(update={"food_ref": PITA}),)})
+    meal = DEFS[0].model_copy(update={"components": (DEFS[0].components[0].model_copy(update={"food_ref": ref}),)})
     rel = build_release(settings(), ALL, EVID, [meal, *DEFS[1:]], PROP)
-    assert (meal.template_id, f"food_not_in_release:{PITA}") in rel.excluded
-    with pytest.raises(ReleaseRefused, match=f"{PITA} is not a catalogue food"):
-        build_release(settings(substitutions=({**RULE, "to_food_ref": PITA},)), ALL, EVID, DEFS, PROP, reviewers=REVIEWERS)
+    assert (meal.template_id, f"food_not_in_release:{ref}") in rel.excluded
+    with pytest.raises(ReleaseRefused, match=f"{ref} is not a catalogue food"):
+        build_release(settings(substitutions=({**RULE, "to_food_ref": ref},)), ALL, EVID, DEFS, PROP, reviewers=REVIEWERS)
 
 
-def test_an_unreviewed_sr_legacy_food_is_never_published(sr):
-    result = publish(sr, DRAFTS, [], catalogue_id="test-sr", registry_id="test-sr-registry", version="1.0.0", data_use="production")
-    assert result.catalogue is None and {x.item for x in result.exclusions} == set(sr)
+def test_an_unreviewed_added_food_is_never_published(sr, foundation):
+    source = {**sr, **{ref: foundation[ref] for ref in (FETA, ORANGE)}}
+    result = publish(source, DRAFTS + ADDITION_DRAFTS, [], catalogue_id="test-sr", registry_id="test-sr-registry", version="1.0.0", data_use="production")
+    assert result.catalogue is None and {x.item for x in result.exclusions} == set(NEW)
 
 
 def with_synthetic_approval(*refs):
@@ -312,12 +369,18 @@ def test_a_published_catalogue_names_both_releases_and_the_checker_finds_a_wrong
 
 
 # ============================================================================================= patients with an allergy
-def plan_for(monkeypatch, allergen, evidence=EVID):
-    """Seven days for a synthetic patient when the ONLY breakfast is pita (synthetic approval, unknown allergens)."""
+OATS = "usda_fdc:2346396"
+
+
+def plan_for(monkeypatch, allergen, evidence=EVID, ref=PITA):
+    """Seven days for a synthetic patient when the ONLY breakfast is oats with 30 g of the added food (synthetic approval,
+    unknown allergens)."""
     first = next(d for d in DEFS if d.meal_types == ("breakfast",))
-    part = first.components[0].model_copy(update={"food_ref": PITA, "quantity": 120.0})
-    meals = [first.model_copy(update={"components": (part,)}), *(d for d in DEFS if "breakfast" not in d.meal_types)]
-    rel = build_release(settings(policy={**SYNTHETIC_POLICY, "variety.max_uses_in_window": 7}), with_synthetic_approval(PITA), evidence,
+    part = first.components[0]
+    parts = tuple(part.model_copy(update={"component_id": f"x{n}", "food_ref": food, "quantity": q, "scalable": True})
+                  for n, (food, q) in enumerate(((OATS, 70.0), (ref, 30.0)), 1))
+    meals = [first.model_copy(update={"components": parts}), *(d for d in DEFS if "breakfast" not in d.meal_types)]
+    rel = build_release(settings(policy={**SYNTHETIC_POLICY, "variety.max_uses_in_window": 7}), with_synthetic_approval(ref), evidence,
                         meals, PROP)
     for made, pins in ((rel.catalogue, catmod.PRODUCTION_CATALOGUES), (rel.registry, tplmod.PRODUCTION_TEMPLATE_REGISTRIES),
                        (rel.policy, polmod.PRODUCTION_POLICIES)):
@@ -335,24 +398,37 @@ def foods_of(plan):
     return {i.food_ref for d in plan.days for s in d.slots for i in s.meal.items}
 
 
-def test_a_patient_without_an_allergy_can_receive_the_food(monkeypatch):
-    plan = plan_for(monkeypatch, None)                     # without this the next test would prove nothing
-    assert isinstance(plan, MealPlan) and PITA in foods_of(plan)
+@pytest.mark.parametrize("ref", NEW)
+def test_a_patient_without_an_allergy_can_receive_the_food(monkeypatch, ref):
+    plan = plan_for(monkeypatch, None, ref=ref)            # without this the next tests would prove nothing
+    assert isinstance(plan, MealPlan) and ref in foods_of(plan)
 
 
-@pytest.mark.parametrize("allergen", ALLERGEN_CODES)
-def test_a_patient_with_any_allergy_never_receives_a_food_with_unknown_allergens(monkeypatch, allergen):
-    plan = plan_for(monkeypatch, allergen)
-    assert not isinstance(plan, MealPlan) and plan.reasons                           # the only breakfast is excluded
+@pytest.mark.parametrize("ref", NEW)
+def test_a_patient_with_any_allergy_never_receives_a_food_with_unknown_allergens(monkeypatch, ref):
+    for allergen in ALLERGEN_CODES:
+        plan = plan_for(monkeypatch, allergen, ref=ref)
+        assert not isinstance(plan, MealPlan) and plan.reasons, allergen             # the only breakfast is excluded
 
 
-def test_it_is_the_unknown_status_that_keeps_the_food_away(monkeypatch):
+@pytest.mark.parametrize("ref", NEW)
+def test_the_food_filter_names_the_unknown_allergen_as_the_reason(ref):
+    """The filter that the generator and the meal replacement share."""
+    rel = build_release(settings(), with_synthetic_approval(*NEW), EVID, DEFS, PROP)
+    for allergen in (None, *ALLERGEN_CODES):
+        given = {"allergies": AllergyField(status="provided", allergens=(allergen,))} if allergen else {}
+        reason = FoodFilter(rel.catalogue, fx.bundle(**given), rel.policy, ("energy_kcal", "carbohydrate_g"), "production").reason(ref)
+        assert (reason is None) == (allergen is None) and (allergen is None or "allergen" in reason), (allergen, reason)
+
+
+@pytest.mark.parametrize("ref", [PITA, FETA, ORANGE])
+def test_it_is_the_unknown_status_that_keeps_the_food_away(monkeypatch, ref):
     """The same patient and meals, and one made-up statement that the food has no peanut: now there is a plan."""
     absent = next(e for e in EVID.evidence if e.allergen == "peanuts" and e.status == "absent")
-    made_up = absent.model_copy(update={"evidence_id": "AE-SYNTHETIC-1", "food_ref": PITA, "reference": "SYNTHETIC test statement"})
-    plan = plan_for(monkeypatch, "peanuts", EVID.model_copy(update={"evidence": (*EVID.evidence, made_up)}))
-    assert isinstance(plan, MealPlan) and PITA in foods_of(plan)
+    made_up = absent.model_copy(update={"evidence_id": "AE-SYNTHETIC-1", "food_ref": ref, "reference": "SYNTHETIC test statement"})
+    plan = plan_for(monkeypatch, "peanuts", EVID.model_copy(update={"evidence": (*EVID.evidence, made_up)}), ref)
+    assert isinstance(plan, MealPlan) and ref in foods_of(plan)
 
 
-def test_all_engine_values_of_the_candidate_foods_are_reported():
+def test_all_engine_values_of_the_sr_legacy_foods_are_reported():
     assert all(f.nutrients[k].state == "reported" for f in SR.foods for k in NUTRIENT_KEYS)

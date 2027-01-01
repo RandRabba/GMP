@@ -45,7 +45,7 @@ USDA_FOUNDATION_SHA256 = "159a58ee9456f6d12fea81e7b735f2aa38cc64f77c7b0875d50b6f
 USDA_FOUNDATION_PATH = (Path(__file__).resolve().parents[2] / "data" / "usda_foundation"
                         / f"usda_fdc_foundation_{USDA_FOUNDATION_RELEASE}.source.json")
 USDA_SR_LEGACY_RELEASE = "2018-04"
-USDA_SR_LEGACY_SHA256 = "0aeb37b628aae127123844a2723f7e2e351d7da0935593db5d0568f37f697ca8"
+USDA_SR_LEGACY_SHA256 = "aaa2e32a64bb690d02269b6b7b6b6002fa810a05dd70cc1b16772acc6eb0e93c"
 USDA_SR_LEGACY_PATH = (Path(__file__).resolve().parents[2] / "data" / "usda_sr_legacy"
                        / f"usda_fdc_sr_legacy_{USDA_SR_LEGACY_RELEASE}.source.json")
 NOT_UPDATED_FLAG = "info:USDA_SR_LEGACY_LAST_RELEASED_2018_NOT_UPDATED:record"

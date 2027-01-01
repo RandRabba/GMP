@@ -26,8 +26,8 @@ Allergens per food and group (never weakened): "present" from presence evidence;
 admitted by `allergen_absence_basis`; everything else "unknown" (which excludes the food for a patient with that
 allergy). A single-food identity is never treated as proof that cross-contact is impossible unless the release says
 "ingredient_and_cross_contact" AND the evidence itself states cross-contact "excluded".
-SR Legacy foods (a second USDA release, last updated in 2018) are released only when their food review is approved; until
-then they are listed in the manifest as excluded. Every released food names its own USDA release.
+Every food added after the first 39 (FIRST_FOODS) is released only when its food review is approved, whatever its source;
+until then it is listed in the manifest as excluded. Every released food names its own USDA release.
 Dietary attributes: "unknown" unless the release file states them per food. A statement that the evidence of the same
 release contradicts (e.g. "vegan" for a food in which milk is present) refuses the release.
 """
@@ -60,6 +60,13 @@ ABSENCE_BASES = ("none", "ingredient_level", "ingredient_and_cross_contact")
 #: Milk says nothing about lactose_free: lactose-free milk is milk.
 CONTRADICTS = {"vegan": ("milk", "eggs", "fish", "crustaceans", "molluscs"),
                "vegetarian": ("fish", "crustaceans", "molluscs"), "gluten_free": ("cereals_containing_gluten",)}
+#: The closed list of the 39 foods of the first candidate catalogue: they follow the release settings, without an approved
+#: food review. NEVER add a food here. Every other food needs an approved review, so a new one cannot slip through.
+FIRST_FOODS = frozenset(f"usda_fdc:{n}" for n in (
+    321360, 321611, 323294, 325430, 328637, 328841, 329370, 330137, 331960, 332282, 333374, 334194,
+    746769, 746770, 746772, 746773, 746785, 747447, 748967, 790646, 1105314, 1750341, 1999632, 2258587,
+    2262072, 2346394, 2346396, 2346403, 2346404, 2346406, 2346409, 2512380, 2512381, 2644283, 2644288, 2684440,
+    2685568, 2758994, 2759000))
 _ARABIC = re.compile("[\u0621-\u064a]")
 
 
@@ -267,7 +274,7 @@ def build_release(settings: ReleaseSettings, candidate: CandidateCatalogue, evid
                   reviewers: dict | None = None) -> ReleaseResult:
     """reviewers: who may review a substitution rule (default: the project's registry, empty today)."""
     problems = _settings_problems(settings, proposal, candidate, {d.template_id for d in definitions})
-    released = [f for f in candidate.foods if f.source_release is None or f.approval_status == "approved"]
+    released = [f for f in candidate.foods if f.canonical_id in FIRST_FOODS or f.approval_status == "approved"]
     rules, rule_problems = _substitution_rules(settings, candidate.model_copy(update={"foods": tuple(released)}), reviewers)
     problems += rule_problems + _source_problems(settings) + _contradictions(settings, evidence)
     if candidate.data_use != "production" or evidence.data_use != "production":
