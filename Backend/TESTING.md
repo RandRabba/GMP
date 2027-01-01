@@ -175,12 +175,14 @@ failures, targets calculated from the patient's data, plans of 14 to 90 days, a 
 - **App files that DMS does not contain yet** are listed in `../Patient_App/not_in_dms_yet.json`. The list is empty now, so
   every GMP app file must be identical in DMS. The run reports listed files as
   `NOT IN DMS yet` and tests them in the temporary copy. Any other difference between GMP and DMS still fails.
-- **The whole app on an Android virtual device:** start one (Android Studio, Device Manager), then use
+- **The whole app on an Android phone or virtual device:** for a phone, switch on USB debugging, connect it as the only device and
+  keep its screen unlocked. For a virtual device, start one (Android Studio, Device Manager), then use
   `--skip-scenarios --patient-app <DMS-Backend>\patient_interface --device emulator-5554` (the name `adb devices` shows).
   This runs `integration/gmp_device_test.dart` instead of the tests above: sign-in, menu, plan, replacement, patient
-  information, Arabic, a failure and a hold, in the installed app. It needs the Android SDK and about 4 GB of free memory and
+  information, Arabic, a failure, a hold and the allergy notice, in the installed app. It needs the Android SDK and about 4 GB of free memory and
   takes 4 to 6 minutes. The sign-in is a test sign-in, Firebase has made-up settings and no network, and a virtual device is
-  not a physical phone.
+  not a physical phone. The app is removed afterwards. At each line `SCREENSHOT <name>` the test waits 5 seconds, so that
+  `adb exec-out screencap -p` can take a picture; the tools do not take it themselves. Do not start it shortly before midnight.
 - **Only these two, without the scenarios:** add `--skip-scenarios`.
 - **Time of day:** the tests plan for the time zone Asia/Bahrain, so the app's tests run with Bahrain's clock
   (`TZ=AST-3`) at any hour. Do not write the zone's name there: Windows reads `Asia/Bahrain` as UTC.

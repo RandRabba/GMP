@@ -2,6 +2,8 @@
 
 30 December 2026, after the local score improvement task. All evidence uses synthetic data.
 
+**Note on the first tests on a real phone, 2 January 2027: no score changed.** The whole app ran on one Android phone against local test servers, with a test sign-in and synthetic data. R38 stays at 30%. The evidence and its limits are in section 10.
+
 **Note on the allergy notice, 1 January 2027: no score changed.** When the patient's allergies change after a plan was made, the app now hides the meals. This is merged in GMP (`db785b1`) and in DMS (`fd4c18e`). The tests and their limits are in section 9.
 
 **Update after the first hosted run, 31 December 2026: R33 changes from 0% to 60% declared (+1.2 points) and to 30% conservative (+0.6 points).** GMP and a DMS test copy ran for a short time on Render Free with synthetic accounts: 15 PASS, 0 FAIL, and only `isolation` NOT RUN, because nothing is clinically released. No other score, no weight and no rule changed. Both services were deleted afterwards. The evidence and its limits are in section 8.
@@ -388,6 +390,31 @@ After the merge, on the same computer, with a new temporary clone of DMS `fd4c18
 
 **Limits:**
 
-- **CI against `fd4c18e` has not run yet.**
+- **CI against `fd4c18e` is green:** pull request 2, commit `e80137c`: 9 checks green, merged as `6f976d0` (reported by the project owner).
 - **No doctor's review:** the texts, and hiding the meals, are drafts (`GMP_OWNER_DECISION_FORM.md`, section 8).
-- **No real phone was used**, and no virtual device. Coming back to the app was simulated in the widget tests. All data is synthetic.
+- **No real phone was used** in these tests, and no virtual device. The tests on a phone came later (section 10). Coming back to the app was simulated in the widget tests. All data is synthetic.
+
+## 10. Tests on a real phone
+
+2 January 2027. **No score, weight or rule changed.** R38 stays at 30%.
+
+Phone: OPPO A74 (CPH2219), Android 13, ColorOS 13, connected by USB. `Backend/integration/gmp_device_test.dart` ran against DMS `fd4c18e` from a temporary clone.
+
+| Run | Started (time of the phone) | GMP | Result |
+|---|---|---|---|
+| 1 | 00:01 | commit `6f976d0` | 4 passed, 0 failed, 0 skipped: sign-in page and plan with a replaced lunch, patient information, Arabic, a failure and a hold |
+| 2 | 00:11 | `6f976d0` with the new test for the allergy notice, which was not committed yet | 5 passed, 0 failed, 0 skipped: the same four and the allergy notice |
+
+**The new test** uses a synthetic patient of its own. The notice stands above the plan. When GMP gets no answer from the System Backend, the plan stays with a warning. After the patient enters an allergy in the app, the meals and the replace buttons are gone, in English and in Arabic (right to left). Nothing overflowed at the phone's text size (90%). With one planted error, where the meals stay visible after the change, this test failed on the same phone and the other four passed.
+
+| Part | Real or not |
+|---|---|
+| Phone, Android, installation, the whole app | Real, as a debug build |
+| GMP and System Backend | Their real code, as local test servers on one computer |
+| Network | Real HTTP, but over the USB cable; no Wi-Fi, no internet and no HTTPS |
+| Sign-in | **Not real:** a test session. Firebase had made-up settings and no network |
+| Data | **Not real:** synthetic patients, foods and settings |
+| Typing | **Not real:** the test entered the text; the phone's keyboard was not tested |
+| "No answer from the System Backend" | Caused by the test server's own switch, which sends GMP to an address where nothing answers |
+
+**Limits:** one phone and one debug build. Real sign-in, hosted servers, a mobile network and a release build are not tested. Sending the app to the background and back was not tested on the phone. No doctor has reviewed the texts.
