@@ -1,16 +1,6 @@
 {
   "_readme": "GMP app files that the DMS app does not contain yet. check_integration.py reports them as NOT IN DMS and tests them in its temporary copy. 'changed' holds the SHA-256 (LF line endings) of the DMS version that the change was made for: any other difference still fails. After the merge in DMS the check fails until the entry is removed here.",
-  "compared_with_dms_commit": "b7ad1d5b7ea1d4a84821c6e10c793e42a5572df4",
-  "new": [
-    "lib/gmp_allergy.dart",
-    "test/gmp_allergy_test.dart"
-  ],
-  "changed": {
-    "lib/gmp_meal_plan.dart": "f1b10f600cb4e572ab63e81385360e518d86d1cd16d8949b237ebc2800182649",
-    "lib/gmp_meal_plan_screen.dart": "acd35d856f6e663523ef650e85015e631987a8de6b154bfe0e16df19a6ba1692",
-    "lib/gmp_meal_replacement_screen.dart": "cf9eafe41e84bfc817faba268e16aaab74055a532f7099aca980fa6b1d0c5a66",
-    "test/gmp_demo_e2e_test.dart": "f4c6c2c7656e4c72a9d09b33f175cd182b99949b125f0a35ccb633263c0ac58a",
-    "test/gmp_demo_test.dart": "cfd4725d79ac6ff7cfa60d737860c925d1480076bd418caa382dfc00363bd701",
-    "test/gmp_meal_plan_test.dart": "2ea3cd0747f4d79729744303fcbe8c37e969e9e17911ef8b73faf221055fa62c"
-  }
+  "compared_with_dms_commit": "fd4c18e964916cceb3f164c378b57bb6ab9f765f",
+  "new": [],
+  "changed": {}
 }

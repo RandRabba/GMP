@@ -20,7 +20,7 @@ env:
   PYTHONDONTWRITEBYTECODE: "1"
   # The System Backend and patient app the integration jobs test against: a fixed public commit, only ever read.
   DMS_REPOSITORY: RandRabba/DMS-Backend
-  DMS_COMMIT: b7ad1d5b7ea1d4a84821c6e10c793e42a5572df4
+  DMS_COMMIT: fd4c18e964916cceb3f164c378b57bb6ab9f765f
 
 defaults:
   run:

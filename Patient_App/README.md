@@ -19,12 +19,12 @@ These are the GMP files of the canonical DMS patient app.
 | `test/gmp_*_test.dart` | Widget and end-to-end tests (fake HTTP clients, synthetic data). |
 | `patches/gmp_app_integration_hooks.patch` | The small changes to existing app files: navigation entries in `auth_screen.dart`, `profile_screen.dart`, `next_plan.dart`, and the GMP texts (English / Arabic) in `l10n.dart`. The DMS repository already contains these changes; the patch applies them to the DMS code at its base `b1d2ee2` (from the DMS root: `git apply <path to GMP>/Patient_App/patches/gmp_app_integration_hooks.patch`). |
 | `check_integration.py` | Compares these files with the app, and analyzes and tests them in a temporary copy of it (see below). |
-| `not_in_dms_yet.json` | The GMP files that the DMS app does not contain yet. **Now:** the files of the allergy notice (see below). `check_integration.py` reports listed files as such; every other difference fails. |
+| `not_in_dms_yet.json` | The GMP files that the DMS app does not contain yet. **Empty now:** every GMP file must be identical in DMS. `check_integration.py` reports listed files as such; every other difference fails. |
 | `patches/optional_rate_limit_429.patch` | **Applied, kept as history:** the clear message for "too many requests" (HTTP 429). It was made for DMS commit `8dfa309` and is in DMS since `9d6d28e`, merged as `9140bfb`. Do not apply it again to a current DMS. |
 
-## Not in DMS yet: the allergy notice
+## Merged in DMS: the allergy notice
 
-Made for DMS commit `b7ad1d5`. Copy these files into `patient_interface/`:
+Made for DMS commit `b7ad1d5` and merged by pull request 3 as `fd4c18e`. It changed only these eight files of `patient_interface/`:
 
 | File | Change |
 |---|---|
@@ -35,7 +35,7 @@ Made for DMS commit `b7ad1d5`. Copy these files into `patient_interface/`:
 | `test/gmp_allergy_test.dart` | new |
 | `test/gmp_meal_plan_test.dart`, `test/gmp_demo_test.dart`, `test/gmp_demo_e2e_test.dart` | changed: the new allergy text; a higher test screen, because the notice stands above the plan |
 
-No shared DMS file changes and no package is added. After the merge, empty `not_in_dms_yet.json` and update its test in `../Backend/tests/test_gmp_patient_app_check.py`, and set `DMS_COMMIT` in `.github/workflows/ci.yml`.
+No shared DMS file changed and no package was added. `DMS_COMMIT` in `.github/workflows/ci.yml` is this commit.
 
 What the patient sees with a plan:
 
@@ -58,11 +58,11 @@ Made for DMS commit `9140bfb` and merged by pull request 2 as `b7ad1d5`. It chan
 | `lib/gmp_meal_plan_screen.dart` | changed: the entry to the new screen, shown only while the backend has the function on |
 | `test/gmp_food_preferences_test.dart` | new |
 
-No shared DMS file changed and no package was added. `DMS_COMMIT` in `.github/workflows/ci.yml` is this commit. The function is off by default. When to switch the function on: `../Backend/DEPLOYMENT.md`, section 2.
+No shared DMS file changed and no package was added. The function is off by default. When to switch the function on: `../Backend/DEPLOYMENT.md`, section 2.
 
 ## Installing
 
-To use the files, copy `lib/` and `test/` into `patient_interface/` and apply the hooks patch. The two texts for "too many requests" in `l10n.dart` are newer than that patch. Add them with `git apply --ignore-whitespace --include=patient_interface/lib/l10n.dart <path of optional_rate_limit_429.patch>`. A DMS at `b7ad1d5` or later already contains all of this.
+To use the files, copy `lib/` and `test/` into `patient_interface/` and apply the hooks patch. The two texts for "too many requests" in `l10n.dart` are newer than that patch. Add them with `git apply --ignore-whitespace --include=patient_interface/lib/l10n.dart <path of optional_rate_limit_429.patch>`. A DMS at `fd4c18e` or later already contains all of this.
 
 The app's Firebase configuration is not included here; it stays in `patient_interface/`.
 

@@ -2,6 +2,8 @@
 
 30 December 2026, after the local score improvement task. All evidence uses synthetic data.
 
+**Note on the allergy notice, 1 January 2027: no score changed.** When the patient's allergies change after a plan was made, the app now hides the meals. This is merged in GMP (`db785b1`) and in DMS (`fd4c18e`). The tests and their limits are in section 9.
+
 **Update after the first hosted run, 31 December 2026: R33 changes from 0% to 60% declared (+1.2 points) and to 30% conservative (+0.6 points).** GMP and a DMS test copy ran for a short time on Render Free with synthetic accounts: 15 PASS, 0 FAIL, and only `isolation` NOT RUN, because nothing is clinically released. No other score, no weight and no rule changed. Both services were deleted afterwards. The evidence and its limits are in section 8.
 
 **Rating rule for R33, recorded on 30 December 2026 BEFORE any hosted run:** section 7. At that time R33 was 0% and nothing was hosted.
@@ -350,3 +352,42 @@ Reported by the project owner; not visible in the report:
 - **Not a phone:** the patient app was not used, so R38 stays at 30%.
 - **Not a clinical release:** a plan request was refused, as intended. No plan was made on the hosted service.
 - **`isolation` was not run:** there was no plan of another patient to try. The report says that the hold is protected. That one patient cannot read another patient's plan is tested only locally.
+
+## 9. Allergy notice: a fix without a score change
+
+1 January 2027. **No score, weight or rule changed:** 73.00 declared and 70.10 conservative, of 94.5 points.
+
+**The problem:** a plan stayed on the screen without a warning when an allergy was recorded after the plan was made.
+
+**The fix:** GMP compares the patient's allergy information now with the information that the plan was made from, and answers `unchanged`, `changed` or `not_checked`. After a change the app hides the meals and says that the plan must not be followed. When the comparison is not possible, it shows the plan with a warning. A notice stands above every plan. The app asks again when the patient comes back to the plan or to the app.
+
+| Item | Result |
+|---|---|
+| Merge in GMP | Pull request 1, merge commit `db785b1`. Its 9 checks were green (reported by the project owner); they used DMS `b7ad1d5` |
+| Merge in DMS | Pull request 3, merge commit `fd4c18e`. It differs from `b7ad1d5` only in 8 GMP files of `patient_interface` |
+| Full DMS app suite before the merge, reported by the project owner | Analyzer without issues; 676 passed, 4 skipped (they need local servers) |
+
+Before the merge, on one computer, with a temporary copy of DMS `b7ad1d5` and GMP's files on top:
+
+| Item | Result |
+|---|---|
+| Backend | 2361 passed, 310 skipped (they need an emulator, a real test project or the DMS servers) |
+| ML | 702 passed, 7 skipped |
+| Firestore tests with a local emulator | 388 passed, 8 skipped (they need a real project) |
+| Two planted errors: a change treated as "unchanged", and the notice removed | Both found by the tests |
+
+After the merge, on the same computer, with a new temporary clone of DMS `fd4c18e`:
+
+| Item | Result |
+|---|---|
+| Comparison (`check_integration.py`) | All 21 GMP app files are identical in DMS. The list of exceptions is empty |
+| Dart analyzer | No issues |
+| Patient app: widget tests | 156 passed, 0 failed; 4 end-to-end files are skipped here and run in the next line |
+| Patient app: with live local servers | 30 passed, 0 failed, 0 skipped |
+| Cross-backend, SQLite | 77 passed, 0 failed, 0 skipped |
+
+**Limits:**
+
+- **CI against `fd4c18e` has not run yet.**
+- **No doctor's review:** the texts, and hiding the meals, are drafts (`GMP_OWNER_DECISION_FORM.md`, section 8).
+- **No real phone was used**, and no virtual device. Coming back to the app was simulated in the widget tests. All data is synthetic.
