@@ -1,5 +1,5 @@
 {
-  "_readme": "The Arabic names as the project lead supplied them on 2026-12-30 (decision D5-2); foods_added_2027_01_02 was confirmed on 2027-01-02. test_arabic_names.py compares the release settings with this list, so a missing, changed or swapped name is noticed.",
+  "_readme": "The Arabic names as the project lead supplied them on 2026-12-30 (decision D5-2); foods_added_2027_01_02 and meals_added_2027_01_02 were confirmed on 2027-01-02. test_arabic_names.py compares the release settings with this list, so a missing, changed or swapped name is noticed.",
   "foods": [
     {"id": "usda_fdc:1105314", "name_en": "Bananas, ripe and slightly ripe, raw", "name_ar": "موز ناضج، نيء"},
     {"id": "usda_fdc:1750341", "name_en": "Apples, gala, with skin, raw", "name_ar": "تفاح جالا بقشره، نيء"},
@@ -78,5 +78,14 @@
     {"recipe_id": "SNK-0105", "name_en": "Glass of 1% low-fat milk", "name_ar": "كوب حليب قليل الدسم 1%"},
     {"recipe_id": "SNK-0106", "name_en": "Low-fat cottage cheese with cantaloupe", "name_ar": "جبنة قريش قليلة الدسم مع شمام"},
     {"recipe_id": "SNK-0107", "name_en": "Whole-wheat bread with creamy peanut butter", "name_ar": "خبز قمح كامل مع زبدة فول سوداني ناعمة"}
+  ],
+  "meals_added_2027_01_02": [
+    {"recipe_id": "RCP-0105", "name_en": "Boiled fava beans with olive oil, tomato and white pita bread", "name_ar": "فول مسلوق بزيت الزيتون مع بندورة وخبز عربي"},
+    {"recipe_id": "RCP-0106", "name_en": "Feta cheese with whole-wheat pita bread, tomato and cucumber", "name_ar": "جبنة فيتا مع خبز عربي من القمح الكامل وبندورة وخيار"},
+    {"recipe_id": "RCP-0205", "name_en": "Roasted chicken breast with white rice, plain low-fat yogurt and cucumber", "name_ar": "صدر دجاج مشوي مع أرز أبيض ولبن وخيار"},
+    {"recipe_id": "RCP-0206", "name_en": "Lentils and bulgur with olive oil, plain low-fat yogurt and tomato", "name_ar": "عدس مع برغل ولبن وبندورة"},
+    {"recipe_id": "RCP-0305", "name_en": "Whole chickpeas with tahini, olive oil and white pita bread", "name_ar": "حمص حب بالطحينة وزيت الزيتون مع خبز عربي"},
+    {"recipe_id": "SNK-0108", "name_en": "Medjool date with plain low-fat yogurt", "name_ar": "تمر مجهول مع لبن"},
+    {"recipe_id": "SNK-0109", "name_en": "Navel orange with walnuts", "name_ar": "برتقال مع جوز"}
   ]
 }

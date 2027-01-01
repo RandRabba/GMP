@@ -93,7 +93,14 @@
     "MT-SNK-0104": "إجاص بارتليت مع جوز",
     "MT-SNK-0105": "كوب حليب قليل الدسم 1%",
     "MT-SNK-0106": "جبنة قريش قليلة الدسم مع شمام",
-    "MT-SNK-0107": "خبز قمح كامل مع زبدة فول سوداني ناعمة"
+    "MT-SNK-0107": "خبز قمح كامل مع زبدة فول سوداني ناعمة",
+    "MT-RCP-0105": "فول مسلوق بزيت الزيتون مع بندورة وخبز عربي",
+    "MT-RCP-0106": "جبنة فيتا مع خبز عربي من القمح الكامل وبندورة وخيار",
+    "MT-RCP-0205": "صدر دجاج مشوي مع أرز أبيض ولبن وخيار",
+    "MT-RCP-0206": "عدس مع برغل ولبن وبندورة",
+    "MT-RCP-0305": "حمص حب بالطحينة وزيت الزيتون مع خبز عربي",
+    "MT-SNK-0108": "تمر مجهول مع لبن",
+    "MT-SNK-0109": "برتقال مع جوز"
   },
   "sources": {
     "project-lead-arabic-names": {
@@ -103,7 +110,7 @@
       "supplied_by": "Project lead: reviewed as a native speaker, drafted with an AI assistant (decision D5-2)"
     },
     "project-lead-arabic-names-2027-01-02": {
-      "name": "Arabic names of the 15 foods added to GMP",
+      "name": "Arabic names of the 15 foods and 7 meals added to GMP",
       "version": "2027-01-02",
       "licence": "Supplied by the project lead for use in this project; no other licence is stated",
       "supplied_by": "Project lead: confirmed on 2027-01-02, drafted with an AI assistant (decision D5-2)"
@@ -183,7 +190,14 @@
     "MT-SNK-0104": "project-lead-arabic-names",
     "MT-SNK-0105": "project-lead-arabic-names",
     "MT-SNK-0106": "project-lead-arabic-names",
-    "MT-SNK-0107": "project-lead-arabic-names"
+    "MT-SNK-0107": "project-lead-arabic-names",
+    "MT-RCP-0105": "project-lead-arabic-names-2027-01-02",
+    "MT-RCP-0106": "project-lead-arabic-names-2027-01-02",
+    "MT-RCP-0205": "project-lead-arabic-names-2027-01-02",
+    "MT-RCP-0206": "project-lead-arabic-names-2027-01-02",
+    "MT-RCP-0305": "project-lead-arabic-names-2027-01-02",
+    "MT-SNK-0108": "project-lead-arabic-names-2027-01-02",
+    "MT-SNK-0109": "project-lead-arabic-names-2027-01-02"
   },
   "substitutions": [],
   "policy": {

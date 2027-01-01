@@ -31,7 +31,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 
 from pydantic import ValidationError  # noqa: E402
 
-from build_release import CANDIDATE_FILES, load_inputs  # noqa: E402
+from build_release import CANDIDATE_FILES, MEAL_FILES, load_inputs  # noqa: E402
 from dms_ml.meal_plan import contracts as c  # noqa: E402
 from dms_ml.meal_plan.assessment import slot_configuration_for  # noqa: E402
 from dms_ml.meal_plan.catalogue import FoodCatalogue, strict_json  # noqa: E402
@@ -177,7 +177,7 @@ def evaluate(x, processes: int = 1) -> dict:
                      "unsuccessful": sum(not m["plan"] for m in mine),
                      "reasons": dict(Counter(r for m in mine for r in m["reasons"]).most_common()), "cases": mine})
     inputs = {}
-    for name in (*(f"candidate_catalogue/{n}.json" for n in CANDIDATE_FILES), "phase3_drafts/template_definitions_draft.json",
+    for name in (*(f"candidate_catalogue/{n}.json" for n in CANDIDATE_FILES), *(f"phase3_drafts/{n}.json" for n in MEAL_FILES),
                  "allergen_evidence/gmp_allergen_evidence_candidate_v1.json"):       # line ends differ between checkouts
         inputs[name] = hashlib.sha256((ROOT / "data" / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
     return {"notice": NOTICE, "experiment": x, "inputs_sha256": inputs, "cases_per_row": len(all_cases), "rows": rows}

@@ -277,7 +277,7 @@ def test_the_earlier_foods_meals_and_evidence_keep_their_hashes():
     assert CAND.sha256 == "443e981f58a5541f2d83065ae3cc8087a05340a082dced0ff5d527b35e83c9e3"
     assert EVID.sha256 == "a13c1ce9c0e65b7d801887a10039644352282e1f70df80972f91adb9da7ba2af"
     assert (len(CAND.foods), len(DEFS)) == (39, 19) and not any("source_release" in f.model_dump() for f in CAND.foods)
-    assert not {c.food_ref for d in DEFS for c in d.components} & set(NEW)                            # no new meal
+    assert not {c.food_ref for d in DEFS for c in d.components} & set(NEW)                            # the local meals have a file of their own
 
 
 def test_the_review_worksheet_names_the_right_release_for_every_food():

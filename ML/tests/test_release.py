@@ -29,6 +29,9 @@ EVID = AllergenEvidenceSet.model_validate_json((ROOT / "data/allergen_evidence/g
                                                .read_text(encoding="utf-8"))
 DEFS = [RecipeDefinition.model_validate(d) for d in json.loads(
     (ROOT / "data/phase3_drafts/template_definitions_draft.json").read_text(encoding="utf-8"))]
+# every draft meal, as the release tool reads them: DEFS (the first 19) and the local meals added later
+ALL_DEFS = DEFS + [RecipeDefinition.model_validate(d) for d in json.loads(
+    (ROOT / "data/phase3_drafts/template_definitions_draft_local_meals.json").read_text(encoding="utf-8"))]
 PROP = PolicyProposal.model_validate_json((ROOT / "data/candidate_policy/gmp_policy_proposal_v1.json")
                                           .read_text(encoding="utf-8"))
 # every candidate food, as the release tool reads them: CAND (the first 39) and the foods added later

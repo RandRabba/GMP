@@ -1,6 +1,6 @@
-# USDA SR Legacy and the 15 added candidate foods
+# USDA SR Legacy, the 15 added candidate foods and the 7 local meals
 
-2 January 2027. **These foods are candidates: 13 from USDA SR Legacy, a second source, and 2 from USDA Foundation Foods. With the first 39, GMP has 54 candidate foods. Nobody has reviewed or approved them: not their nutrition, allergens or diets. No score changed.**
+2 January 2027. **These foods are candidates: 13 from USDA SR Legacy, a second source, and 2 from USDA Foundation Foods. With the first 39, GMP has 54 candidate foods. Nobody has reviewed or approved them: not their nutrition, allergens or diets. Seven local meals use them; these meals are drafts too. No score changed.**
 
 ## Why
 
@@ -62,6 +62,28 @@ They were already in GMP's Foundation source file (release 2026-10-29), but not 
 | Raw cucumber (168409) | Foundation has it: 2346406, already a GMP food, with the same USDA food number (NDB 11205) |
 | Dates, deglet noor (171726) | The project lead chose Medjool |
 
+## The 7 local meals
+
+**Drafts.** The project lead chose the foods, the amounts and the Arabic names on 2 January 2027. All amounts are engineering drafts for review, not portions for a patient. Nobody has reviewed the meals, and their meal categories are only proposed.
+
+Grams marked * are a PROPOSED DRAFT amount, because USDA publishes no household measure for that record. All other grams are the weight of a USDA household measure of the same record.
+
+| Meal | Type | Ingredients | Energy kcal | Carbohydrate g | Protein g | Fat g | Fibre g |
+|---|---|---|---|---|---|---|---|
+| RCP-0105 Boiled fava beans with olive oil, tomato and white pita bread | Breakfast | Fava beans 85 g (1/2 cup), olive oil 4.5 g (1 tsp), red tomato 123 g (1 medium), white pita 60 g (1 large) | 320.42 | 54.91 | 13.00 | 5.81 | 7.39 |
+| RCP-0106 Feta cheese with whole-wheat pita bread, tomato and cucumber | Breakfast | Feta 30 g*, whole-wheat pita 64 g (1 large), red tomato 123 g (1 medium), cucumber 50 g* | 278.83 | 43.71 | 13.58 | 7.15 | **incomplete** |
+| RCP-0205 Roasted chicken breast with white rice, plain low-fat yogurt and cucumber | Lunch | Chicken 86 g (1/2 breast), rice 158 g (1 cup), yogurt 113 g (4 oz container), cucumber 50 g* | 425.46 | 53.94 | 37.17 | 5.35 | **incomplete** |
+| RCP-0206 Lentils and bulgur with olive oil, plain low-fat yogurt and tomato | Lunch | Lentils 99 g (1/2 cup), bulgur 182 g (1 cup), olive oil 4.5 g (1 tsp), yogurt 113 g (4 oz container), red tomato 123 g (1 medium) | 399.01 | 66.48 | 21.55 | 7.31 | 17.49 |
+| RCP-0305 Whole chickpeas with tahini, olive oil and white pita bread | Dinner | Chickpeas 82 g (1/2 cup), tahini 15 g (1 tbsp), olive oil 4.5 g (1 tsp), white pita 60 g (1 large) | 428.51 | 59.08 | 15.28 | 15.41 | 8.95 |
+| SNK-0108 Medjool date with plain low-fat yogurt | Snack | Date 24 g (1 pitted), yogurt 113 g (4 oz container) | 137.67 | 25.95 | 6.37 | 1.79 | 1.61 |
+| SNK-0109 Navel orange with walnuts | Snack | Orange 140 g (1 fruit), walnuts 14 g* | 160.81 | 18.05 | 3.31 | 9.97 | 3.53 |
+
+- **Incomplete fibre:** USDA publishes no fibre for feta and for this cucumber record, so GMP shows no fibre total for these two meals.
+- **Yogurt:** USDA lists this measure as amount 0.5, "container (4 oz)", 113 g. GMP reads it as one 4 oz container, because 4 oz are about 113 g.
+- **Preparation:** the foods are already in their cooked state and oil is added uncooked, so no frying, absorption or yield factor is used. Lemon, garlic and added salt are not included.
+- **Not released:** every one of these meals has at least one food that needs an approved review first. Until then a release leaves the meal out.
+- **Files:** `ML/data/phase3_drafts/template_definitions_draft_local_meals.json`, and its validation `ML/data/candidate_templates/gmp_template_validation_local_meals_v1.json`.
+
 ## How GMP treats them
 
 - **Not released without a review.** Only the first 39 foods follow the release settings without an approved food review, as before; they are a closed list in the code (`FIRST_FOODS` in `ML/dms_ml/meal_plan/release.py`). **Every other food needs an approved review, whatever its source.** Until then a release leaves it out and lists it under `excluded_foods` in the manifest. This also holds for a food that somebody adds later.
@@ -70,8 +92,8 @@ They were already in GMP's Foundation source file (release 2026-10-29), but not 
 - **One id, one source.** An id that is in both USDA releases is refused.
 - **Missing is never zero.** The zeros above are USDA's own published values, and the fibre of feta stays missing.
 - **Values without a stated derivation** need a reviewer's explicit acceptance, as with Foundation foods.
-- **The earlier data is unchanged:** the 39 foods, the 19 meals, the allergen evidence and their hashes. The new foods have files of their own (one for SR Legacy, one for the two Foundation foods), and no meal uses them yet.
-- **Arabic names:** the project lead confirmed the 15 names on 2 January 2027; they were drafted with an AI assistant. All 54 foods and 19 meals now have a name in `ML/data/release/gmp_release_settings_v1.json`. A name is not an approval.
+- **The earlier data is unchanged:** the 39 foods, the 19 meals, the allergen evidence and their hashes. The new foods have files of their own (one for SR Legacy, one for the two Foundation foods), and so have the local meals.
+- **Arabic names:** the project lead confirmed the names of the 15 foods and the 7 meals on 2 January 2027. All 54 foods and 26 meals now have a name in `ML/data/release/gmp_release_settings_v1.json`. A name is not an approval.
 
 ## Limits
 
@@ -88,4 +110,4 @@ python scripts/build_usda_sr_legacy_source.py --zip <the official zip>
 python scripts/build_readiness_packages.py --new-drafts
 ```
 
-Any other zip is refused. `--new-drafts` adds an empty review for a food that has none, and never changes an existing one. Tests: `ML/tests/test_usda_sr_legacy.py`. Two of them compare every value with the zip; they run only when `DMS_USDA_SR_LEGACY_ZIP` names the file.
+Any other zip is refused. `--new-drafts` adds an empty review for a food that has none, and never changes an existing one. Tests: `ML/tests/test_usda_sr_legacy.py` for the foods and `ML/tests/test_local_meals.py` for the meals. Two tests of the foods compare every value with the zip; they run only when `DMS_USDA_SR_LEGACY_ZIP` names the file.

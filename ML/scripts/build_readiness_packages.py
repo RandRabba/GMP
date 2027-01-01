@@ -9,6 +9,7 @@ candidate allergen evidence set) and writes (deterministic):
   data/candidate_catalogue/gmp_candidate_catalogue_sr_legacy_v1.json    the same for the SR Legacy foods, in their own file
   data/candidate_catalogue/gmp_candidate_catalogue_foundation_additions_v1.json    and for Foundation foods added later
   data/candidate_templates/gmp_template_validation_v1.json    template validation (template_candidate.py)
+  data/candidate_templates/gmp_template_validation_local_meals_v1.json    the same for the local meals, in their own file
   data/candidate_policy/gmp_policy_proposal_v1.json           P01-P22 with every clinical value EMPTY
   data/category_rules/gmp_category_matrix_candidate_v1.json   6 x 6 matrix, every cross pair undecided
 and, with --docs, four Markdown review documents. Every artefact is validated; the script stops on any problem.
@@ -41,6 +42,7 @@ OUT = {"catalogue": ROOT / "data" / "candidate_catalogue" / "gmp_candidate_catal
        "sr_legacy": ROOT / "data" / "candidate_catalogue" / "gmp_candidate_catalogue_sr_legacy_v1.json",
        "additions": ROOT / "data" / "candidate_catalogue" / "gmp_candidate_catalogue_foundation_additions_v1.json",
        "templates": ROOT / "data" / "candidate_templates" / "gmp_template_validation_v1.json",
+       "local_meals": ROOT / "data" / "candidate_templates" / "gmp_template_validation_local_meals_v1.json",
        "policy": ROOT / "data" / "candidate_policy" / "gmp_policy_proposal_v1.json",
        "matrix": ROOT / "data" / "category_rules" / "gmp_category_matrix_candidate_v1.json"}
 DRAFTS = {"sr_legacy": ROOT / "data" / "phase3_drafts" / "food_reviews_draft_sr_legacy.json",
@@ -116,6 +118,17 @@ def build_additions() -> dict:
     if problems:
         raise SystemExit("problems of the added foods:\n" + "\n".join(problems))
     return made
+
+
+def build_local_meals(defs, cat, added) -> tuple[dict, dict]:
+    """The local meals (project lead, 2027-01-02), in files of their own. -> (their validation, that of every meal)"""
+    local = [RecipeDefinition.model_validate(d) for d in
+             json.loads((ROOT / "data/phase3_drafts/template_definitions_draft_local_meals.json").read_text(encoding="utf-8"))]
+    foods = combine_catalogues(cat, *added.values())
+    every = validate_definitions([*defs, *local], foods)
+    if every["problems"] or every["duplicate_ids"]:
+        raise SystemExit("template problems: " + json.dumps([every["duplicate_ids"], *(t["problems"] for t in every["templates"])]))
+    return validate_definitions(local, foods), every
 
 
 # ---------------------------------------------------------------------------------------------------- documents
@@ -255,7 +268,7 @@ def doc_templates(tv, proposal):
                  f"{'not available' if rt['fiber_g'] is None else rt['fiber_g']} | "
                  f"{', '.join(t['allergen_present']) or '-'} | {len(t['allergen_unknown'])} | {len(t['review_items'])} |")
     L += ["", "Every template's full item list (draft amounts, values needing acceptance, categories) is in "
-          "`data/candidate_templates/gmp_template_validation_v1.json`.", "",
+          "`data/candidate_templates/gmp_template_validation_v1.json` and `gmp_template_validation_local_meals_v1.json`.", "",
           "## 2. Generation policy (P01-P22)", "",
           "No value below is decided. Clinical / product / text settings are EMPTY; only the two technical search "
           "settings carry an engineering proposal. The engine refuses to build a policy until every setting is "
@@ -310,20 +323,22 @@ def main():
         add_new_drafts()
     src, reviews, defs, es, cat, tv, proposal, matrix = build()
     added = build_additions()
+    local, every = build_local_meals(defs, cat, added)
     dump(cat, OUT["catalogue"])
     for key, made in added.items():
         dump(made, OUT[key])
     dump(tv, OUT["templates"])
+    dump(local, OUT["local_meals"])
     dump(proposal, OUT["policy"])
     dump(matrix, OUT["matrix"])
     if a.docs:
         a.docs.mkdir(parents=True, exist_ok=True)
         for name, text in (("GMP_ALLERGEN_DATA_APPROVAL_PACKAGE.md", doc_allergen(es, cat)),
                            ("GMP_CANDIDATE_CATALOGUE_REPORT.md", doc_catalogue(cat)),
-                           ("GMP_TEMPLATES_AND_POLICY_REVIEW.md", doc_templates(tv, proposal)),
+                           ("GMP_TEMPLATES_AND_POLICY_REVIEW.md", doc_templates(every, proposal)),
                            ("GMP_CATEGORY_RULE_MATRIX.md", doc_matrix(matrix))):
             (a.docs / name).write_text(text, encoding="utf-8", newline="\n")
-    print(json.dumps({"foods": len(cat.foods), "templates": len(tv["templates"]),
+    print(json.dumps({"foods": len(cat.foods), "templates": len(every["templates"]),
                       "policy_undecided": len(undecided(proposal)),
                       "matrix_undecided": sum(e.decision == "undecided" for e in matrix.entries),
                       "catalogue_sha256": cat.sha256,
