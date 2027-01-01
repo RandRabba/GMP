@@ -28,7 +28,8 @@ def seq_of(uid):
 #: patients with complete, reviewed information, seeded directly (breakfast, lunch and dinner targets; doc1's patients).
 #: The browser and Dart tests use them; "e2e..." are the names Patient_App/test/gmp_e2e_test.dart expects.
 UI_PATIENTS = ("ui-hold", "ui-nohold", "ui-past", "ui-down", "ui-plan", "ui-snack", "ui-session",
-               "e2eEmpty", "e2eA", "e2eB", "ui-likes", "ui-other", "ui-fish", "ui-all")
+               "e2eEmpty", "e2eA", "e2eB", "ui-likes", "ui-other", "ui-fish", "ui-all",
+               "ui-allergy")
 UI_FIRST_SEQ = 201
 
 

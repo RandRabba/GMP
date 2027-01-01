@@ -114,6 +114,38 @@ extension on WidgetTester {
     await pump(const Duration(seconds: 1));
   }
 
+  /// The phone's back button, until the menu is there again.
+  Future<void> backToMenu() async {
+    for (var i = 0; i < 5 && k('nav-1').hitTestable().evaluate().isEmpty; i++) {
+      await binding.handlePopRoute();
+      await pump(const Duration(seconds: 1));
+    }
+    expect(k('nav-1').hitTestable(), findsOneWidget);
+  }
+
+  /// Every "gmp_..." key on the whole page: a phone builds only the visible part, so the page is scrolled through.
+  Future<Set<String>> gmpKeys() async {
+    final found = <String>{};
+    await scrollToTop();
+    while (true) {
+      found.addAll([for (final e in prefix('gmp_').evaluate()) (e.widget.key! as ValueKey<String>).value]);
+      final p = page;
+      if (p.pixels >= p.maxScrollExtent) return found;
+      p.jumpTo((p.pixels + p.viewportDimension / 2).clamp(0, p.maxScrollExtent));
+      await pump(const Duration(milliseconds: 200));
+    }
+  }
+
+  /// Puts [f] at the top of the page, and waits so that the computer can take a picture ("adb exec-out screencap").
+  Future<void> picture(String name, Finder f) async {
+    await see(f);
+    await Scrollable.ensureVisible(element(f));
+    await pump(const Duration(milliseconds: 500));
+    expect(takeException(), isNull); // for example a text that does not fit
+    debugPrint('SCREENSHOT $name');
+    await pump(const Duration(seconds: 5));
+  }
+
   Future<void> generate(int days) async {
     await tapOn(k('gmp_duration_$days'));
     await see(k('gmp_assessment_ok'));
@@ -227,6 +259,77 @@ void main() {
     await t.see(k('gmp_plan'));
     await t.scrollToTop();
     expect(k('gmp_hold'), findsNothing);
+  });
+
+  testWidgets('the allergy notice stands above the plan; an allergy entered later hides the meals, also in Arabic', (t) async {
+    const uid = 'ui-allergy';
+    const plan = {'gmp_plan', 'gmp_meal_breakfast', 'gmp_meal_lunch', 'gmp_meal_dinner', 'gmp_replace_lunch'};
+    final notice = k('gmp_allergy_notice'), changed = k('gmp_allergy_changed'), notChecked = k('gmp_allergy_not_checked');
+    Finder says(Finder card, String text) => find.descendant(of: card, matching: find.textContaining(text));
+    void noMeals(Set<String> keys) => expect(
+        keys.where((x) => x == 'gmp_plan' || x == 'gmp_day_total' || x.startsWith('gmp_meal_') || x.startsWith('gmp_replace_')),
+        isEmpty);
+
+    await t.start(uid);
+    await t.openPlans();
+    await t.generate(7);
+    await t.picture('1_notice_and_plan_en', notice);
+    debugPrint('TEXT SIZE of the phone: ${MediaQuery.textScalerOf(t.element(notice)).scale(100).round()}%');
+    expect(says(notice, 'do not follow this plan. Update your information'), findsOneWidget);
+    expect(t.getBottomLeft(notice).dy, lessThanOrEqualTo(t.getTopLeft(k('gmp_plan')).dy));
+    var keys = await t.gmpKeys();
+    expect(keys, containsAll(plan));
+    expect(keys.where((x) => x.startsWith('gmp_allergy_')), ['gmp_allergy_notice']);
+    final made = (await plans(uid).activePlan())!;
+
+    // GMP gets no answer from the System Backend: the plan stays, with a warning
+    await t.backToMenu();
+    await post('$kGmpBackendUrl/__e2e__/control?source_unavailable=true');
+    addTearDown(() => post('$kGmpBackendUrl/__e2e__/control'));
+    await t.openPlans();
+    await t.picture('2_not_checked_en', notChecked);
+    expect(says(notChecked, 'We could not check whether your allergy information has changed'), findsOneWidget);
+    keys = await t.gmpKeys();
+    expect(keys, containsAll({...plan, 'gmp_allergy_notice'}));
+    expect(keys, isNot(contains('gmp_allergy_changed')));
+    await post('$kGmpBackendUrl/__e2e__/control');
+
+    // the patient enters an allergy in the app, which the System Backend stores, and comes back to the plan
+    await t.backToMenu();
+    await t.tapOn(k('nav-3'));
+    await t.tapOn(find.text('Information for meal plans'));
+    await t.tapOn(k('pi_edit_allergies'));
+    await t.tapOn(k('pi_allergies_some'));
+    await t.tapOn(k('pi_code_milk'));
+    await t.tapOn(k('pi_save'));
+    await t.see(find.text('Waiting for doctor review'));
+    await t.backToMenu();
+    await t.openPlans();
+    await t.picture('3_changed_en', changed);
+    expect(says(changed, 'Do not follow this plan.'), findsOneWidget);
+    keys = await t.gmpKeys();
+    expect(keys, containsAll({'gmp_allergy_changed', 'gmp_allergy_notice'}));
+    expect(keys, isNot(contains('gmp_allergy_not_checked')));
+    noMeals(keys);
+
+    await t.backToMenu();
+    await t.tapOn(k('nav-3'));
+    await t.tapOn(find.text('Language'));
+    await t.tapOn(find.text('العربية'));
+    await t.see(find.text('حسابي'));
+    await t.openPlans(button: 'إنشاء الخطة التالية');
+    await t.picture('4_changed_ar', changed);
+    expect(says(changed, 'لا تتبع هذه الخطة.'), findsOneWidget);
+    await t.see(says(notice, 'راجع مكونات كل وجبة دائمًا.'));
+    for (final card in [changed, notice]) {
+      expect(Directionality.of(t.element(card)), TextDirection.rtl);
+    }
+    noMeals(await t.gmpKeys());
+    expect(t.takeException(), isNull);
+
+    final now = (await plans(uid).activePlan())!; // the plan itself was not changed
+    expect((now.planId, now.allergyCheck), (made.planId, GmpAllergyCheck.changed));
+    expect(await plans(uid).history(), hasLength(1));
   });
 }
 
