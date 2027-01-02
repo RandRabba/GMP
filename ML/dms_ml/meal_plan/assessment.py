@@ -161,7 +161,8 @@ def assess_patient(bundle: PatientDataBundle, request: GenerationRequest, policy
         presence(name, policy_says(name in required_fields), getattr(bundle, name))
     presence("conditions", policy_says(policy and policy.require_known_conditions), bundle.conditions)
     presence("medications", policy_says(policy and policy.require_known_medications), bundle.medications)
-    presence("dietary_restrictions", policy_says(policy and policy.require_known_restrictions),
+    presence("dietary_restrictions", policy_says(
+        policy and (policy.require_known_restrictions or bundle.dietary_restrictions.status == "unknown")),
              bundle.dietary_restrictions)
     presence("glucose_readings", False, bundle.glucose_readings)
 

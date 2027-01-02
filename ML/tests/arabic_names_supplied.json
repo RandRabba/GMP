@@ -86,6 +86,10 @@
     {"recipe_id": "RCP-0206", "name_en": "Lentils and bulgur with olive oil, plain low-fat yogurt and tomato", "name_ar": "عدس مع برغل ولبن وبندورة"},
     {"recipe_id": "RCP-0305", "name_en": "Whole chickpeas with tahini, olive oil and white pita bread", "name_ar": "حمص حب بالطحينة وزيت الزيتون مع خبز عربي"},
     {"recipe_id": "SNK-0108", "name_en": "Medjool date with plain low-fat yogurt", "name_ar": "تمر مجهول مع لبن"},
-    {"recipe_id": "SNK-0109", "name_en": "Navel orange with walnuts", "name_ar": "برتقال مع جوز"}
+    {"recipe_id": "SNK-0109", "name_en": "Navel orange with walnuts", "name_ar": "برتقال مع جوز"},
+    {"recipe_id": "RCP-0107", "name_en": "Whole chickpeas with olive oil, tomato and cucumber", "name_ar": "حمص حب بزيت الزيتون مع بندورة وخيار"},
+    {"recipe_id": "RCP-0108", "name_en": "Boiled eggs with potato and tomato", "name_ar": "بيض مسلوق مع بطاطا وبندورة"},
+    {"recipe_id": "RCP-0109", "name_en": "Rolled oats cooked in water with banana and walnuts", "name_ar": "شوفان مطبوخ بالماء مع موز وجوز"},
+    {"recipe_id": "SNK-0110", "name_en": "Navel orange with a Medjool date", "name_ar": "برتقال مع تمر مجهول"}
   ]
 }

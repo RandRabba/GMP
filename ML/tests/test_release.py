@@ -13,7 +13,7 @@ import meal_plan_fixtures as fx
 from dms_ml.meal_plan import catalogue as catmod
 from dms_ml.meal_plan import policy as polmod
 from dms_ml.meal_plan import templates as tplmod
-from dms_ml.meal_plan.allergen_evidence import AllergenEvidenceSet
+from dms_ml.meal_plan.allergen_evidence import AllergenEvidenceSet, combine_evidence
 from dms_ml.meal_plan.catalogue_candidate import CandidateCatalogue, combine_catalogues
 from dms_ml.meal_plan.catalogue_recipes import RecipeDefinition
 from dms_ml.meal_plan.contracts import (AllergyField, MealPlan, TargetProvenance, TargetSet, make_snapshot)
@@ -27,6 +27,10 @@ CAND = CandidateCatalogue.model_validate_json((ROOT / "data/candidate_catalogue/
                                               .read_text(encoding="utf-8"))
 EVID = AllergenEvidenceSet.model_validate_json((ROOT / "data/allergen_evidence/gmp_allergen_evidence_candidate_v1.json")
                                                .read_text(encoding="utf-8"))
+# the evidence of the foods added later has a file of its own; ALL_EVID is both, as the release tool reads them
+ADDED_EVID = AllergenEvidenceSet.model_validate_json(
+    (ROOT / "data/allergen_evidence/gmp_allergen_evidence_additions_v1.json").read_text(encoding="utf-8"))
+ALL_EVID = combine_evidence(EVID, ADDED_EVID)
 DEFS = [RecipeDefinition.model_validate(d) for d in json.loads(
     (ROOT / "data/phase3_drafts/template_definitions_draft.json").read_text(encoding="utf-8"))]
 # every draft meal, as the release tool reads them: DEFS (the first 19) and the local meals added later

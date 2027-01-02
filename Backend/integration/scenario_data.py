@@ -9,7 +9,7 @@ the foods listed here, so the real DMS upload, matching, confirmation and storag
 #: pools of identical patients; a test takes a fresh one each time, so tests do not depend on each other.
 #: Every patient is registered and starts with NO patient information, NO meals and NO nutrition targets.
 POOLS = {
-    "x-std": 62,        # linked to doc1; consultation (Type 2, no conditions); one ENDED prescription (= no medication)
+    "x-std": 63,        # linked to doc1; consultation (Type 2, no conditions); one ENDED prescription (= no medication)
     "x-norx": 3,        # the same, without any prescription record (medication information not collected)
     "x-nolink": 2,      # no doctor at all
 }
@@ -39,7 +39,7 @@ def ui_seq_of(uid):
 
 #: only with dms_test_server.py --manual-patients (the phone used by hand): uid -> (allergies, what it is for)
 MANUAL_PATIENTS = {"phone-plain": ((), "no allergies"),
-                   "phone-milk": (("milk",), "a milk allergy: GMP refuses a plan, because too few foods are known to be free of milk"),
+                   "phone-milk": (("milk",), "a milk allergy: GMP makes a plan, mostly with the same few meals"),
                    "phone-entry": ((), "no allergies yet: make a plan, then enter an allergy yourself")}
 MANUAL_FIRST_SEQ = 301
 TEST_PASSWORD = "synthetic-password"          # gmp_test_session.dart checks it; it protects nothing

@@ -2,6 +2,8 @@
 
 30 December 2026, after the local score improvement task. All evidence uses synthetic data.
 
+**Note on plans for patients with an allergy, 2 January 2027: no score changed.** GMP has allergen evidence for the 15 added foods, four more draft meals, a new plan after a changed allergy, and no fava beans. Nothing is approved, and the app and DMS do not use the new plan yet. The evidence and its limits are in section 12.
+
 **Note on the first tests on a real phone, 2 January 2027: no score changed.** The whole app ran on one Android phone against local test servers, with a test sign-in and synthetic data. R38 stays at 30%. The evidence and its limits are in section 10.
 
 **Note on the allergy notice, 1 January 2027: no score changed.** When the patient's allergies change after a plan was made, the app now hides the meals. This is merged in GMP (`db785b1`) and in DMS (`fd4c18e`). The tests and their limits are in section 9.
@@ -424,3 +426,21 @@ Phone: OPPO A74 (CPH2219), Android 13, ColorOS 13, connected by USB. `Backend/in
 2 January 2027. **No score, weight or rule changed.** Fifteen foods were added as candidates, 13 from USDA SR Legacy (April 2018) and 2 from USDA Foundation Foods: [source, foods and limits](GMP_SR_LEGACY_CANDIDATE_SOURCE.md). GMP now has 54 candidate foods. The new ones are not reviewed or approved, and their allergens are unknown. A release leaves out every one of them, whatever its source, until its food review is approved. The project lead confirmed their Arabic names, so all 54 foods and all meals have one; R17 stays at 60%, because no catalogue is released. The 39 earlier foods, the 19 earlier meals and their hashes are unchanged.
 
 Seven local meals made from these foods were added the same day, so GMP now has 26 draft meals. They are drafts: the amounts are engineering drafts for review, nobody has reviewed them, and none is released while one of its foods has no approved review.
+
+## 12. Plans for patients with an allergy, without a score change
+
+2 January 2027. **No score, weight or rule changed:** 73.00 declared and 70.10 conservative, of 94.5 points. Nothing was approved.
+
+**Decisions of the project lead, 2 January 2027. They are project decisions; no professional has reviewed them.** An allergy that the patient enters is used at once. After a change GMP makes a new plan. Dietary restrictions are not supported in this version, but a recorded one is respected. GMP offers no fava beans, because of the risk in G6PD deficiency.
+
+| Item | State |
+|---|---|
+| Allergen evidence for the 15 added foods | 130 candidate statements in a file of their own; what is not stated stays unknown |
+| Fava beans (food 173753, meal RCP-0105) | Withdrawn, records kept. The numbers in section 11 are from before: now 54 candidate foods with 1 withdrawn, and 30 draft meals with 1 withdrawn |
+| Four new draft meals | RCP-0107, RCP-0108, RCP-0109, SNK-0110; all need a review |
+| New plan after a changed allergy | Built in GMP (`POST /gmp/meal-plans/renew`). The app does not call it yet |
+| The 39 first foods, the 19 first meals, their evidence and hashes | Unchanged |
+
+**Plans with synthetic approvals, 7 days:** when the variety rule allows a meal 7 times in 7 days, 13 of the 14 allergen groups, milk with gluten, and milk with tree nuts get a valid plan. Fish does not: one meal is left for lunch and dinner together. When the rule allows 4 times, no allergy gets a plan, because only one lunch is left.
+
+**Limits:** all of this is synthetic and was tested on one computer. DMS and the app need changes first (`Backend/integration/DMS_INTERFACES.md`, part 4). Decision REL-2 must be "ingredient_level", or patients with an allergy get no plan. More lunches are needed.

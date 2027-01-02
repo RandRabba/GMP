@@ -9,6 +9,8 @@ definitions -> the existing engine inputs (FoodCatalogue of FoodSnapshots, Templ
 Only approved, complete, valid items are published; nothing is silently skipped, nothing is approved here, and the
 meal-generation engine is unchanged (it receives ordinary FoodSnapshots and MealTemplates).
 
+A withdrawn food or meal (withdrawn.py) is never published, also when it is approved.
+
 Food    published iff its review is "approved", food_review_problems() is empty (basis decided, servings defined,
         allergens / dietary / nutrition reviewed, required nutrients reported, reviewers permitted, source unchanged).
         The FoodSnapshot keeps the SOURCE values (5 engine nutrients, catalogue_source.engine_nutrients); allergens
@@ -30,6 +32,7 @@ from .catalogue_recipes import RecipeDefinition
 from .catalogue_review import REQUIRED_NUTRIENTS, FoodReview, food_review_problems, reviewer_problem
 from .catalogue_source import BFCT_PINNED_SHA256, SourceFoodRecord
 from .contracts import DIETARY_RESTRICTIONS, FoodSnapshot, NutrientSource
+from .withdrawn import WITHDRAWN_FOODS, withdrawn_meal
 from .templates import MealTemplate, ReviewRecord, SubstitutionRule, TemplateComponent, TemplateRegistry
 
 KIND = {"traditional_dish": "prepared_dish", "market_product": "packaged_product"}
@@ -169,6 +172,8 @@ def publish(source: dict[str, SourceFoodRecord], reviews: list[FoodReview], defi
             continue
         review = rs[0]
         reasons = [] if review.status == "approved" else [f"review_not_approved:{review.status}"]
+        if ref in WITHDRAWN_FOODS:
+            reasons.append(WITHDRAWN_FOODS[ref])
         if review.data_use != data_use:
             reasons.append("data_use_mismatch")
         reasons += food_review_problems(review, rec, reviewers=reviewers)
@@ -182,6 +187,8 @@ def publish(source: dict[str, SourceFoodRecord], reviews: list[FoodReview], defi
     templates = []
     for d in sorted(definitions, key=lambda x: x.recipe_id):
         reasons = _definition_problems(d, foods, source, data_use, reviewers)
+        if why := withdrawn_meal(d.template_id, (c.food_ref for c in d.components)):
+            reasons.append(why)
         if not reasons:
             amounts = per_serving_amounts(d)
             if any(not (0 < a <= MAX_COMPONENT_AMOUNT) for a in amounts.values()):

@@ -1,5 +1,5 @@
 {
- "allergen_evidence": "gmp-allergen-evidence@1.0.0 a13c1ce9c0e65b7d801887a10039644352282e1f70df80972f91adb9da7ba2af",
+ "allergen_evidence": "gmp-allergen-evidence-additions@1.0.0 8adc0da577a07c029245e955074dd40e50cd3a61d4841d9b59b374bac34e1cfb",
  "catalogue_id": "gmp-candidate-catalogue-additions",
  "data_use": "production",
  "foods": [
@@ -37,9 +37,11 @@
      "status": "unknown"
     },
     "milk": {
-     "evidence_ids": [],
+     "evidence_ids": [
+      "AE-2259796-MILK-P"
+     ],
      "pending_evidence_ids": [],
-     "status": "unknown"
+     "status": "present"
     },
     "molluscs": {
      "evidence_ids": [],
@@ -83,8 +85,8 @@
    "canonical_id": "usda_fdc:2259796",
    "completeness": {
     "allergen_conflicts": 0,
-    "allergen_groups_resolved": 0,
-    "allergen_groups_unknown": 14,
+    "allergen_groups_resolved": 1,
+    "allergen_groups_unknown": 13,
     "engine_nutrients_reported": 4,
     "household_measures": 0,
     "missing_nutrients": [
@@ -163,72 +165,100 @@
    "allergens": {
     "celery": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-746771-CELERY-A"
+     ],
      "status": "unknown"
     },
     "cereals_containing_gluten": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-746771-CEREALS-CONTAINING-GLUTEN-A"
+     ],
      "status": "unknown"
     },
     "crustaceans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-746771-CRUSTACEANS-A"
+     ],
      "status": "unknown"
     },
     "eggs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-746771-EGGS-A"
+     ],
      "status": "unknown"
     },
     "fish": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-746771-FISH-A"
+     ],
      "status": "unknown"
     },
     "lupin": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-746771-LUPIN-A"
+     ],
      "status": "unknown"
     },
     "milk": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-746771-MILK-A"
+     ],
      "status": "unknown"
     },
     "molluscs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-746771-MOLLUSCS-A"
+     ],
      "status": "unknown"
     },
     "mustard": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-746771-MUSTARD-A"
+     ],
      "status": "unknown"
     },
     "peanuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-746771-PEANUTS-A"
+     ],
      "status": "unknown"
     },
     "sesame": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-746771-SESAME-A"
+     ],
      "status": "unknown"
     },
     "soybeans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-746771-SOYBEANS-A"
+     ],
      "status": "unknown"
     },
     "sulphites": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-746771-SULPHITES-A"
+     ],
      "status": "unknown"
     },
     "tree_nuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-746771-TREE-NUTS-A"
+     ],
      "status": "unknown"
     }
    },
@@ -245,9 +275,11 @@
     "missing_nutrients": [],
     "values_needing_acceptance": 0
    },
-   "composition": "processed_or_multi_ingredient",
-   "ingredients": [],
-   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "composition": "single_commodity_fresh",
+   "ingredients": [
+    "usda_fdc:746771"
+   ],
+   "ingredients_note": "single unprocessed commodity: the record is its own ingredient",
    "name_ar": null,
    "name_en": "Oranges, raw, navels",
    "nutrients": {

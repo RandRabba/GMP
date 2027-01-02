@@ -7,7 +7,8 @@ A food is allowed for a patient only if
   4. allergens: the patient's allergy information is confirmed; when the patient has allergies the food's allergen
      data must be reviewed and must not contain any of them (unreviewed -> excluded: unknown is not 'none');
   5. every confirmed dietary restriction is 'compatible' for the food (unknown -> excluded);
-  6. production plans never use synthetic foods; food names pass the medication screen.
+  6. production plans never use synthetic foods; food names pass the medication screen;
+  7. it is not withdrawn (withdrawn.py).
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ from .catalogue import FoodCatalogue
 from .contracts import UNSUITABLE_FOOD_REASONS, PatientDataBundle, allergen_verdict
 from .policy import GenerationPolicy
 from .text_screen import medication_problem
+from .withdrawn import WITHDRAWN_FOODS
 
 
 @dataclass
@@ -36,6 +38,8 @@ class FoodFilter:
         return r
 
     def _reason(self, ref: str) -> str | None:
+        if ref in WITHDRAWN_FOODS:
+            return "food_withdrawn"
         food = self.catalogue.foods.get(ref)
         if food is None:
             return "food_not_in_catalogue"

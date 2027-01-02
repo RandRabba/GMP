@@ -21,6 +21,7 @@ from .allergen_evidence import ALLERGEN_GROUPS
 from .catalogue_candidate import CandidateCatalogue
 from .catalogue_recipes import RecipeDefinition
 from .contracts import NUTRIENT_KEYS
+from .withdrawn import withdrawn_meal
 
 ORDER = ("conflict", "present", "may_contain", "unknown", "absent")
 
@@ -80,6 +81,8 @@ def validate_definition(d: RecipeDefinition, cat: CandidateCatalogue) -> dict:
     for g in ALLERGEN_GROUPS:
         sts = [foods[c.food_ref].allergens[g].status for c in d.components if c.food_ref in foods]
         allergen[g] = derived_allergens(sts) if len(sts) == len(d.components) else "unknown"
+    if why := withdrawn_meal(d.template_id, (c.food_ref for c in d.components)):
+        review_items.append(why)
     for cat_ in d.categories:
         if cat_.status != "reviewed":
             review_items.append(f"category '{cat_.category}' is {cat_.status} (reason: {cat_.reason[:80]})")

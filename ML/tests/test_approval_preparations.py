@@ -90,8 +90,8 @@ def test_the_result_file_is_new_and_never_among_the_librarys_data(tmp_path, caps
 def test_the_worksheet_has_every_food_and_meal_and_no_missing_value_became_zero():
     foods, evidence, meals, _ = ws.load_inputs()
     by = {s.name: s for s in ws.sheets()}
-    assert {k: len(s.rows) for k, s in by.items()} == {"Foods": 54, "Meals": 26, "Meal quantities": 76, "Arabic names": 80,
-                                                      "Restrictions": 54, "Allergens": 54 * len(ALLERGEN_CODES)}    # 39 + 15 and 19 + 7 added later
+    assert {k: len(s.rows) for k, s in by.items()} == {"Foods": 54, "Meals": 30, "Meal quantities": 88, "Arabic names": 84,
+                                                      "Restrictions": 54, "Allergens": 54 * len(ALLERGEN_CODES)}    # 39 + 15 and 19 + 11 added later
     first = by["Foods"].columns.index("Energy (kcal)")
     for food, row in zip(foods.foods, by["Foods"].rows):
         for k, shown in zip(NUTRIENT_KEYS, row[first:]):
@@ -100,7 +100,9 @@ def test_the_worksheet_has_every_food_and_meal_and_no_missing_value_became_zero(
     present = {(e.food_ref, e.allergen.replace("_", " ")) for e in evidence.evidence if e.status == "present"}
     assert {(r[0], r[2]) for r in by["Allergens"].rows if r[3] == "present"} == present
     assert {r[3] for r in by["Allergens"].rows} == {"present", "unknown"}                # an unapproved "absent" stays unknown
-    assert sum(r[6].startswith("draft") for r in by["Meal quantities"].rows) == 29 + 4
+    assert sum(r[6].startswith("draft") for r in by["Meal quantities"].rows) == 29 + 4 + 4
+    shown_withdrawn = {r[0] for n in ("Foods", "Meals") for r in by[n].rows if r[by[n].columns.index("Withdrawn")] != "no"}
+    assert shown_withdrawn == {"usda_fdc:173753", "MT-RCP-0105"}
     assert all(r[7].startswith("usda") for r in by["Meal quantities"].rows if not r[6].startswith("draft"))
 
 
@@ -109,7 +111,7 @@ def test_the_meal_totals_are_those_of_the_template_validation():
              for t in json.loads((ROOT / f"data/candidate_templates/{name}.json").read_text(encoding="utf-8"))["templates"]}
     meals = next(s for s in ws.sheets() if s.name == "Meals")
     first = meals.columns.index("Energy (kcal)")
-    assert len(known) == len(meals.rows) == 26
+    assert len(known) == len(meals.rows) == 30
     for row in meals.rows:
         t = known[row[1]]
         for k, shown in zip(NUTRIENT_KEYS, row[first:]):
@@ -213,7 +215,9 @@ def table_rows():
             if re.match(r"\| (D\d|P\d\d|T\d\d|REL-\d|U-\d)", line)]
 
 
-RECORDED = {"D5-2": ("Local dishes: still open", "Project lead", "2026-12-30"), "D8": ("(a) yes", "Project lead", "2026-12-30")}
+RECORDED = {"D5-2": ("Local dishes: still open", "Project lead", "2026-12-30"), "D8": ("(a) yes", "Project lead", "2026-12-30"),
+            "D3-A": ("(a) yes", "Project lead", "2027-01-02"), "D3-R": ("Not supported in this version", "Project lead", "2027-01-02"),
+            "P18": ("no", "Project lead", "2027-01-02")}
 
 
 def test_the_decision_form_asks_for_every_blank_value_and_answers_only_the_recorded_decisions():

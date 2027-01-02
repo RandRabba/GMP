@@ -1,5 +1,5 @@
 {
- "allergen_evidence": "gmp-allergen-evidence@1.0.0 a13c1ce9c0e65b7d801887a10039644352282e1f70df80972f91adb9da7ba2af",
+ "allergen_evidence": "gmp-allergen-evidence-additions@1.0.0 8adc0da577a07c029245e955074dd40e50cd3a61d4841d9b59b374bac34e1cfb",
  "catalogue_id": "gmp-candidate-catalogue-sr-legacy",
  "data_use": "production",
  "foods": [
@@ -8,62 +8,86 @@
    "allergens": {
     "celery": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-168191-CELERY-A"
+     ],
      "status": "unknown"
     },
     "cereals_containing_gluten": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-168191-CEREALS-CONTAINING-GLUTEN-A"
+     ],
      "status": "unknown"
     },
     "crustaceans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-168191-CRUSTACEANS-A"
+     ],
      "status": "unknown"
     },
     "eggs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-168191-EGGS-A"
+     ],
      "status": "unknown"
     },
     "fish": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-168191-FISH-A"
+     ],
      "status": "unknown"
     },
     "lupin": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-168191-LUPIN-A"
+     ],
      "status": "unknown"
     },
     "milk": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-168191-MILK-A"
+     ],
      "status": "unknown"
     },
     "molluscs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-168191-MOLLUSCS-A"
+     ],
      "status": "unknown"
     },
     "mustard": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-168191-MUSTARD-A"
+     ],
      "status": "unknown"
     },
     "peanuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-168191-PEANUTS-A"
+     ],
      "status": "unknown"
     },
     "sesame": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-168191-SESAME-A"
+     ],
      "status": "unknown"
     },
     "soybeans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-168191-SOYBEANS-A"
+     ],
      "status": "unknown"
     },
     "sulphites": {
@@ -73,7 +97,9 @@
     },
     "tree_nuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-168191-TREE-NUTS-A"
+     ],
      "status": "unknown"
     }
    },
@@ -90,9 +116,11 @@
     "missing_nutrients": [],
     "values_needing_acceptance": 0
    },
-   "composition": "processed_or_multi_ingredient",
-   "ingredients": [],
-   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "composition": "single_commodity_other",
+   "ingredients": [
+    "usda_fdc:168191"
+   ],
+   "ingredients_note": "single unprocessed commodity: the record is its own ingredient",
    "name_ar": null,
    "name_en": "Dates, medjool",
    "nutrients": {
@@ -167,72 +195,100 @@
    "allergens": {
     "celery": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-169757-CELERY-A"
+     ],
      "status": "unknown"
     },
     "cereals_containing_gluten": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-169757-CEREALS-CONTAINING-GLUTEN-A"
+     ],
      "status": "unknown"
     },
     "crustaceans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-169757-CRUSTACEANS-A"
+     ],
      "status": "unknown"
     },
     "eggs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-169757-EGGS-A"
+     ],
      "status": "unknown"
     },
     "fish": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-169757-FISH-A"
+     ],
      "status": "unknown"
     },
     "lupin": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-169757-LUPIN-A"
+     ],
      "status": "unknown"
     },
     "milk": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-169757-MILK-A"
+     ],
      "status": "unknown"
     },
     "molluscs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-169757-MOLLUSCS-A"
+     ],
      "status": "unknown"
     },
     "mustard": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-169757-MUSTARD-A"
+     ],
      "status": "unknown"
     },
     "peanuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-169757-PEANUTS-A"
+     ],
      "status": "unknown"
     },
     "sesame": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-169757-SESAME-A"
+     ],
      "status": "unknown"
     },
     "soybeans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-169757-SOYBEANS-A"
+     ],
      "status": "unknown"
     },
     "sulphites": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-169757-SULPHITES-A"
+     ],
      "status": "unknown"
     },
     "tree_nuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-169757-TREE-NUTS-A"
+     ],
      "status": "unknown"
     }
    },
@@ -249,9 +305,11 @@
     "missing_nutrients": [],
     "values_needing_acceptance": 3
    },
-   "composition": "processed_or_multi_ingredient",
-   "ingredients": [],
-   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "composition": "single_commodity_other",
+   "ingredients": [
+    "usda_fdc:169757"
+   ],
+   "ingredients_note": "single unprocessed commodity: the record is its own ingredient",
    "name_ar": null,
    "name_en": "Rice, white, long-grain, regular, unenriched, cooked without salt",
    "nutrients": {
@@ -378,9 +436,11 @@
      "status": "unknown"
     },
     "sesame": {
-     "evidence_ids": [],
+     "evidence_ids": [
+      "AE-170189-SESAME-P"
+     ],
      "pending_evidence_ids": [],
-     "status": "unknown"
+     "status": "present"
     },
     "soybeans": {
      "evidence_ids": [],
@@ -404,8 +464,8 @@
    "canonical_id": "usda_fdc:170189",
    "completeness": {
     "allergen_conflicts": 0,
-    "allergen_groups_resolved": 0,
-    "allergen_groups_unknown": 14,
+    "allergen_groups_resolved": 1,
+    "allergen_groups_unknown": 13,
     "engine_nutrients_reported": 5,
     "household_measures": 2,
     "missing_nutrients": [],
@@ -496,72 +556,100 @@
    "allergens": {
     "celery": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170287-CELERY-A"
+     ],
      "status": "unknown"
     },
     "cereals_containing_gluten": {
-     "evidence_ids": [],
+     "evidence_ids": [
+      "AE-170287-CEREALS-CONTAINING-GLUTEN-P"
+     ],
      "pending_evidence_ids": [],
-     "status": "unknown"
+     "status": "present"
     },
     "crustaceans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170287-CRUSTACEANS-A"
+     ],
      "status": "unknown"
     },
     "eggs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170287-EGGS-A"
+     ],
      "status": "unknown"
     },
     "fish": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170287-FISH-A"
+     ],
      "status": "unknown"
     },
     "lupin": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170287-LUPIN-A"
+     ],
      "status": "unknown"
     },
     "milk": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170287-MILK-A"
+     ],
      "status": "unknown"
     },
     "molluscs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170287-MOLLUSCS-A"
+     ],
      "status": "unknown"
     },
     "mustard": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170287-MUSTARD-A"
+     ],
      "status": "unknown"
     },
     "peanuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170287-PEANUTS-A"
+     ],
      "status": "unknown"
     },
     "sesame": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170287-SESAME-A"
+     ],
      "status": "unknown"
     },
     "soybeans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170287-SOYBEANS-A"
+     ],
      "status": "unknown"
     },
     "sulphites": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170287-SULPHITES-A"
+     ],
      "status": "unknown"
     },
     "tree_nuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170287-TREE-NUTS-A"
+     ],
      "status": "unknown"
     }
    },
@@ -571,16 +659,18 @@
    "canonical_id": "usda_fdc:170287",
    "completeness": {
     "allergen_conflicts": 0,
-    "allergen_groups_resolved": 0,
-    "allergen_groups_unknown": 14,
+    "allergen_groups_resolved": 1,
+    "allergen_groups_unknown": 13,
     "engine_nutrients_reported": 5,
     "household_measures": 2,
     "missing_nutrients": [],
     "values_needing_acceptance": 3
    },
-   "composition": "processed_or_multi_ingredient",
-   "ingredients": [],
-   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "composition": "single_commodity_other",
+   "ingredients": [
+    "usda_fdc:170287"
+   ],
+   "ingredients_note": "single unprocessed commodity: the record is its own ingredient",
    "name_ar": null,
    "name_en": "Bulgur, cooked",
    "nutrients": {
@@ -663,72 +753,100 @@
    "allergens": {
     "celery": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170457-CELERY-A"
+     ],
      "status": "unknown"
     },
     "cereals_containing_gluten": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170457-CEREALS-CONTAINING-GLUTEN-A"
+     ],
      "status": "unknown"
     },
     "crustaceans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170457-CRUSTACEANS-A"
+     ],
      "status": "unknown"
     },
     "eggs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170457-EGGS-A"
+     ],
      "status": "unknown"
     },
     "fish": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170457-FISH-A"
+     ],
      "status": "unknown"
     },
     "lupin": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170457-LUPIN-A"
+     ],
      "status": "unknown"
     },
     "milk": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170457-MILK-A"
+     ],
      "status": "unknown"
     },
     "molluscs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170457-MOLLUSCS-A"
+     ],
      "status": "unknown"
     },
     "mustard": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170457-MUSTARD-A"
+     ],
      "status": "unknown"
     },
     "peanuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170457-PEANUTS-A"
+     ],
      "status": "unknown"
     },
     "sesame": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170457-SESAME-A"
+     ],
      "status": "unknown"
     },
     "soybeans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170457-SOYBEANS-A"
+     ],
      "status": "unknown"
     },
     "sulphites": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170457-SULPHITES-A"
+     ],
      "status": "unknown"
     },
     "tree_nuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-170457-TREE-NUTS-A"
+     ],
      "status": "unknown"
     }
    },
@@ -745,9 +863,11 @@
     "missing_nutrients": [],
     "values_needing_acceptance": 2
    },
-   "composition": "processed_or_multi_ingredient",
-   "ingredients": [],
-   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "composition": "single_commodity_other",
+   "ingredients": [
+    "usda_fdc:170457"
+   ],
+   "ingredients_note": "single unprocessed commodity: the record is its own ingredient",
    "name_ar": null,
    "name_en": "Tomatoes, red, ripe, raw, year round average",
    "nutrients": {
@@ -913,9 +1033,11 @@
      "status": "unknown"
     },
     "milk": {
-     "evidence_ids": [],
+     "evidence_ids": [
+      "AE-170886-MILK-P"
+     ],
      "pending_evidence_ids": [],
-     "status": "unknown"
+     "status": "present"
     },
     "molluscs": {
      "evidence_ids": [],
@@ -959,8 +1081,8 @@
    "canonical_id": "usda_fdc:170886",
    "completeness": {
     "allergen_conflicts": 0,
-    "allergen_groups_resolved": 0,
-    "allergen_groups_unknown": 14,
+    "allergen_groups_resolved": 1,
+    "allergen_groups_unknown": 13,
     "engine_nutrients_reported": 5,
     "household_measures": 4,
     "missing_nutrients": [],
@@ -1061,72 +1183,100 @@
    "allergens": {
     "celery": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-171413-CELERY-A"
+     ],
      "status": "unknown"
     },
     "cereals_containing_gluten": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-171413-CEREALS-CONTAINING-GLUTEN-A"
+     ],
      "status": "unknown"
     },
     "crustaceans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-171413-CRUSTACEANS-A"
+     ],
      "status": "unknown"
     },
     "eggs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-171413-EGGS-A"
+     ],
      "status": "unknown"
     },
     "fish": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-171413-FISH-A"
+     ],
      "status": "unknown"
     },
     "lupin": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-171413-LUPIN-A"
+     ],
      "status": "unknown"
     },
     "milk": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-171413-MILK-A"
+     ],
      "status": "unknown"
     },
     "molluscs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-171413-MOLLUSCS-A"
+     ],
      "status": "unknown"
     },
     "mustard": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-171413-MUSTARD-A"
+     ],
      "status": "unknown"
     },
     "peanuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-171413-PEANUTS-A"
+     ],
      "status": "unknown"
     },
     "sesame": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-171413-SESAME-A"
+     ],
      "status": "unknown"
     },
     "soybeans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-171413-SOYBEANS-A"
+     ],
      "status": "unknown"
     },
     "sulphites": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-171413-SULPHITES-A"
+     ],
      "status": "unknown"
     },
     "tree_nuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-171413-TREE-NUTS-A"
+     ],
      "status": "unknown"
     }
    },
@@ -1143,9 +1293,11 @@
     "missing_nutrients": [],
     "values_needing_acceptance": 2
    },
-   "composition": "processed_or_multi_ingredient",
-   "ingredients": [],
-   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "composition": "single_commodity_other",
+   "ingredients": [
+    "usda_fdc:171413"
+   ],
+   "ingredients_note": "single unprocessed commodity: the record is its own ingredient",
    "name_ar": null,
    "name_en": "Oil, olive, salad or cooking",
    "nutrients": {
@@ -1404,72 +1556,100 @@
    "allergens": {
     "celery": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-172421-CELERY-A"
+     ],
      "status": "unknown"
     },
     "cereals_containing_gluten": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-172421-CEREALS-CONTAINING-GLUTEN-A"
+     ],
      "status": "unknown"
     },
     "crustaceans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-172421-CRUSTACEANS-A"
+     ],
      "status": "unknown"
     },
     "eggs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-172421-EGGS-A"
+     ],
      "status": "unknown"
     },
     "fish": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-172421-FISH-A"
+     ],
      "status": "unknown"
     },
     "lupin": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-172421-LUPIN-A"
+     ],
      "status": "unknown"
     },
     "milk": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-172421-MILK-A"
+     ],
      "status": "unknown"
     },
     "molluscs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-172421-MOLLUSCS-A"
+     ],
      "status": "unknown"
     },
     "mustard": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-172421-MUSTARD-A"
+     ],
      "status": "unknown"
     },
     "peanuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-172421-PEANUTS-A"
+     ],
      "status": "unknown"
     },
     "sesame": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-172421-SESAME-A"
+     ],
      "status": "unknown"
     },
     "soybeans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-172421-SOYBEANS-A"
+     ],
      "status": "unknown"
     },
     "sulphites": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-172421-SULPHITES-A"
+     ],
      "status": "unknown"
     },
     "tree_nuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-172421-TREE-NUTS-A"
+     ],
      "status": "unknown"
     }
    },
@@ -1486,9 +1666,11 @@
     "missing_nutrients": [],
     "values_needing_acceptance": 3
    },
-   "composition": "processed_or_multi_ingredient",
-   "ingredients": [],
-   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "composition": "single_commodity_other",
+   "ingredients": [
+    "usda_fdc:172421"
+   ],
+   "ingredients_note": "single unprocessed commodity: the record is its own ingredient",
    "name_ar": null,
    "name_en": "Lentils, mature seeds, cooked, boiled, without salt",
    "nutrients": {
@@ -1571,72 +1753,100 @@
    "allergens": {
     "celery": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173753-CELERY-A"
+     ],
      "status": "unknown"
     },
     "cereals_containing_gluten": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173753-CEREALS-CONTAINING-GLUTEN-A"
+     ],
      "status": "unknown"
     },
     "crustaceans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173753-CRUSTACEANS-A"
+     ],
      "status": "unknown"
     },
     "eggs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173753-EGGS-A"
+     ],
      "status": "unknown"
     },
     "fish": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173753-FISH-A"
+     ],
      "status": "unknown"
     },
     "lupin": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173753-LUPIN-A"
+     ],
      "status": "unknown"
     },
     "milk": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173753-MILK-A"
+     ],
      "status": "unknown"
     },
     "molluscs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173753-MOLLUSCS-A"
+     ],
      "status": "unknown"
     },
     "mustard": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173753-MUSTARD-A"
+     ],
      "status": "unknown"
     },
     "peanuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173753-PEANUTS-A"
+     ],
      "status": "unknown"
     },
     "sesame": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173753-SESAME-A"
+     ],
      "status": "unknown"
     },
     "soybeans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173753-SOYBEANS-A"
+     ],
      "status": "unknown"
     },
     "sulphites": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173753-SULPHITES-A"
+     ],
      "status": "unknown"
     },
     "tree_nuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173753-TREE-NUTS-A"
+     ],
      "status": "unknown"
     }
    },
@@ -1653,9 +1863,11 @@
     "missing_nutrients": [],
     "values_needing_acceptance": 3
    },
-   "composition": "processed_or_multi_ingredient",
-   "ingredients": [],
-   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "composition": "single_commodity_other",
+   "ingredients": [
+    "usda_fdc:173753"
+   ],
+   "ingredients_note": "single unprocessed commodity: the record is its own ingredient",
    "name_ar": null,
    "name_en": "Broadbeans (fava beans), mature seeds, cooked, boiled, without salt",
    "nutrients": {
@@ -1733,72 +1945,100 @@
    "allergens": {
     "celery": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173757-CELERY-A"
+     ],
      "status": "unknown"
     },
     "cereals_containing_gluten": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173757-CEREALS-CONTAINING-GLUTEN-A"
+     ],
      "status": "unknown"
     },
     "crustaceans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173757-CRUSTACEANS-A"
+     ],
      "status": "unknown"
     },
     "eggs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173757-EGGS-A"
+     ],
      "status": "unknown"
     },
     "fish": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173757-FISH-A"
+     ],
      "status": "unknown"
     },
     "lupin": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173757-LUPIN-A"
+     ],
      "status": "unknown"
     },
     "milk": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173757-MILK-A"
+     ],
      "status": "unknown"
     },
     "molluscs": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173757-MOLLUSCS-A"
+     ],
      "status": "unknown"
     },
     "mustard": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173757-MUSTARD-A"
+     ],
      "status": "unknown"
     },
     "peanuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173757-PEANUTS-A"
+     ],
      "status": "unknown"
     },
     "sesame": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173757-SESAME-A"
+     ],
      "status": "unknown"
     },
     "soybeans": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173757-SOYBEANS-A"
+     ],
      "status": "unknown"
     },
     "sulphites": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173757-SULPHITES-A"
+     ],
      "status": "unknown"
     },
     "tree_nuts": {
      "evidence_ids": [],
-     "pending_evidence_ids": [],
+     "pending_evidence_ids": [
+      "AE-173757-TREE-NUTS-A"
+     ],
      "status": "unknown"
     }
    },
@@ -1815,9 +2055,11 @@
     "missing_nutrients": [],
     "values_needing_acceptance": 3
    },
-   "composition": "processed_or_multi_ingredient",
-   "ingredients": [],
-   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "composition": "single_commodity_other",
+   "ingredients": [
+    "usda_fdc:173757"
+   ],
+   "ingredients_note": "single unprocessed commodity: the record is its own ingredient",
    "name_ar": null,
    "name_en": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
    "nutrients": {
@@ -1899,9 +2141,11 @@
      "status": "unknown"
     },
     "cereals_containing_gluten": {
-     "evidence_ids": [],
+     "evidence_ids": [
+      "AE-174915-CEREALS-CONTAINING-GLUTEN-P"
+     ],
      "pending_evidence_ids": [],
-     "status": "unknown"
+     "status": "present"
     },
     "crustaceans": {
      "evidence_ids": [],
@@ -1970,8 +2214,8 @@
    "canonical_id": "usda_fdc:174915",
    "completeness": {
     "allergen_conflicts": 0,
-    "allergen_groups_resolved": 0,
-    "allergen_groups_unknown": 14,
+    "allergen_groups_resolved": 1,
+    "allergen_groups_unknown": 13,
     "engine_nutrients_reported": 5,
     "household_measures": 2,
     "missing_nutrients": [],
@@ -2066,9 +2310,11 @@
      "status": "unknown"
     },
     "cereals_containing_gluten": {
-     "evidence_ids": [],
+     "evidence_ids": [
+      "AE-174916-CEREALS-CONTAINING-GLUTEN-P"
+     ],
      "pending_evidence_ids": [],
-     "status": "unknown"
+     "status": "present"
     },
     "crustaceans": {
      "evidence_ids": [],
@@ -2137,8 +2383,8 @@
    "canonical_id": "usda_fdc:174916",
    "completeness": {
     "allergen_conflicts": 0,
-    "allergen_groups_resolved": 0,
-    "allergen_groups_unknown": 14,
+    "allergen_groups_resolved": 1,
+    "allergen_groups_unknown": 13,
     "engine_nutrients_reported": 5,
     "household_measures": 2,
     "missing_nutrients": [],

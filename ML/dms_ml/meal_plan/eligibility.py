@@ -66,7 +66,8 @@ def check_eligibility(bundle: PatientDataBundle, request: GenerationRequest,
 
     restr = bundle.dietary_restrictions
     if restr.status != "provided":
-        if policy.require_known_restrictions:
+        # "unknown" means that the source holds an answer GMP cannot read or that nobody reviewed: it is never ignored
+        if policy.require_known_restrictions or restr.status == "unknown":
             refuse("dietary_restrictions_unknown", "dietary_restrictions",
                    f"dietary restrictions are {restr.status}")
         else:

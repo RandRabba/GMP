@@ -31,6 +31,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 from build_release import load_inputs  # noqa: E402
 from dms_ml.meal_plan.catalogue_source_usda import usda_release  # noqa: E402
 from dms_ml.meal_plan.contracts import ALLERGEN_CODES, DIETARY_RESTRICTIONS, NUTRIENT_KEYS  # noqa: E402
+from dms_ml.meal_plan.withdrawn import WITHDRAWN_FOODS, withdrawn_meal  # noqa: E402
 
 NOT_REVIEWED = "not reviewed"
 STATUSES = (NOT_REVIEWED, "approved", "rejected", "change needed")
@@ -85,7 +86,8 @@ def sheets() -> list[Sheet]:
     food_rows = [[f.canonical_id, f.name_en, source(f),
                   f.basis_amount, f.basis_unit, *(value(f.nutrients[k]) for k in NUTRIENT_KEYS), nutrients_note(f),
                   "; ".join(f"{p.description} = {p.gram_weight:g} g" for p in f.portions) or "none published",
-                  ", ".join(a.replace("_", " ") for a in ALLERGEN_CODES if allergen(f.canonical_id, a) == "present") or "none recorded; not proof of absence"]
+                  ", ".join(a.replace("_", " ") for a in ALLERGEN_CODES if allergen(f.canonical_id, a) == "present") or "none recorded; not proof of absence",
+                  WITHDRAWN_FOODS.get(f.canonical_id, "no")]
                  for f in foods.foods]
     allergen_rows = []
     for f in foods.foods:
@@ -109,14 +111,15 @@ def sheets() -> list[Sheet]:
         present = sorted({a.replace("_", " ") for x in d.components for a in ALLERGEN_CODES if allergen(x.food_ref, a) == "present"})
         meal_rows.append([d.template_id, d.name_en, ", ".join(d.meal_types), ", ".join(c.category.replace("_", " ") for c in d.categories),
                           "; ".join(parts), d.method_text or "none", *totals,
-                          ", ".join(present) or "none recorded; not proof of absence", "; ".join(d.sources)])
+                          ", ".join(present) or "none recorded; not proof of absence", "; ".join(d.sources),
+                          withdrawn_meal(d.template_id, (x.food_ref for x in d.components)) or "no"])
     if any(f.basis_amount != 100 or f.basis_unit != "g" for f in foods.foods) or any(x.unit != "g" for d in meals for x in d.components):
         raise SystemExit("a food is not stated per 100 g; the totals of this sheet would be wrong")
     return [
         Sheet("Foods", ("Food ID", "English name", "Food source", "Quantity", "Unit", *NUTRIENT_NAMES.values(), "How the values were obtained",
-                        "Household measures", "Allergens present"), {}, food_rows),
+                        "Household measures", "Allergens present", "Withdrawn"), {}, food_rows),
         Sheet("Meals", ("Meal ID", "English name", "Meal type", "Proposed category", "Ingredients and quantities", "Preparation",
-                        *NUTRIENT_NAMES.values(), "Allergens present", "Source"), {}, meal_rows),
+                        *NUTRIENT_NAMES.values(), "Allergens present", "Source", "Withdrawn"), {}, meal_rows),
         Sheet("Meal quantities", ("Meal ID", "Meal", "Food ID", "Food", "Quantity", "Unit", "Quantity status", "Quantity source"),
               {"Confirmed quantity (g)": None}, amount_rows, ("Confirmed quantity (g)",)),
         Sheet("Arabic names", ("ID", "Type", "English name"), {"Arabic name": None, "Source ID": None},
@@ -140,8 +143,8 @@ GUIDE = [
     ("4. Arabic names and restrictions need a Source ID. Describe each source once in the sheet Sources.", ""),
     ("5. Different people may fill in different sheets.", ""),
     ("", ""), ("Sheets", "bold"),
-    ("Foods: source, quantity, nutrition and known allergens of the 54 foods, for approval. 41 come from USDA Foundation, 13 from USDA SR Legacy, which was last released in 2018 and is not updated. The last 15 foods were added later.", ""),
-    ("Meals: ingredients, nutrition and known allergens of the 26 draft meals, for approval. The last 7 are local meals, added later.", ""),
+    ("Foods: source, quantity, nutrition and known allergens of the 54 foods, for approval. 41 come from USDA Foundation, 13 from USDA SR Legacy, which was last released in 2018 and is not updated. The last 15 foods were added later. Fava beans are withdrawn: GMP does not offer them, even if they are approved here.", ""),
+    ("Meals: ingredients, nutrition and known allergens of the 30 draft meals, for approval. The last 11 are local meals, added later. The meal with fava beans is withdrawn.", ""),
     ("Meal quantities: every ingredient of every meal. The amounts marked \"draft\" have no source yet.", ""),
     ("Arabic names: one name for each food and each meal.", ""),
     ("Restrictions: is the food compatible with a vegetarian, vegan, gluten-free or lactose-free diet?", ""),
@@ -166,7 +169,7 @@ def create(path: Path) -> None:
     look = dict(border=Border(side, side, side, side), alignment=Alignment(wrap_text=True, vertical="top"))
     fill = PatternFill("solid", fgColor="FFFFCC")
     wide = {"English name": 34, "Meal": 34, "Food": 30, "Ingredients and quantities": 46, "Food source": 34, "How the values were obtained": 40,
-            "Household measures": 30, "Preparation": 30, "Source": 40, "Quantity source": 36, "Statements today": 50, "Allergens present": 26,
+            "Household measures": 30, "Preparation": 30, "Withdrawn": 30, "Source": 40, "Quantity source": 36, "Statements today": 50, "Allergens present": 26,
             "Evidence or reference": 30, "Comment": 30, "Arabic name": 30, "Food ID": 18, "ID": 18, "Meal ID": 16, "Name": 34, "Licence": 34}
 
     def fill_sheet(ws, columns, rows, answers):

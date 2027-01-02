@@ -27,7 +27,8 @@ admitted by `allergen_absence_basis`; everything else "unknown" (which excludes 
 allergy). A single-food identity is never treated as proof that cross-contact is impossible unless the release says
 "ingredient_and_cross_contact" AND the evidence itself states cross-contact "excluded".
 Every food added after the first 39 (FIRST_FOODS) is released only when its food review is approved, whatever its source;
-until then it is listed in the manifest as excluded. Every released food names its own USDA release.
+until then it is listed in the manifest as excluded. A
+withdrawn food or meal (withdrawn.py) is never released, also when it is approved; the manifest gives the reason. Every released food names its own USDA release.
 Dietary attributes: "unknown" unless the release file states them per food. A statement that the evidence of the same
 release contradicts (e.g. "vegan" for a food in which milk is present) refuses the release.
 """
@@ -54,6 +55,7 @@ from .policy_proposal import PolicyProposal
 from .templates import (DEFAULT_RULE_USES, MealTemplate, ReviewRecord, SubstitutionRule, TemplateComponent,
                         TemplateRegistry)
 from .text_screen import engine_text_problem
+from .withdrawn import WITHDRAWN_FOODS, withdrawn_meal
 
 ABSENCE_BASES = ("none", "ingredient_level", "ingredient_and_cross_contact")
 #: "compatible" with the restriction is impossible when one of these is PRESENT (what the words mean, not a clinical rule).
@@ -274,7 +276,8 @@ def build_release(settings: ReleaseSettings, candidate: CandidateCatalogue, evid
                   reviewers: dict | None = None) -> ReleaseResult:
     """reviewers: who may review a substitution rule (default: the project's registry, empty today)."""
     problems = _settings_problems(settings, proposal, candidate, {d.template_id for d in definitions})
-    released = [f for f in candidate.foods if f.canonical_id in FIRST_FOODS or f.approval_status == "approved"]
+    released = [f for f in candidate.foods if f.canonical_id not in WITHDRAWN_FOODS
+                and (f.canonical_id in FIRST_FOODS or f.approval_status == "approved")]
     rules, rule_problems = _substitution_rules(settings, candidate.model_copy(update={"foods": tuple(released)}), reviewers)
     problems += rule_problems + _source_problems(settings) + _contradictions(settings, evidence)
     if candidate.data_use != "production" or evidence.data_use != "production":
@@ -301,6 +304,9 @@ def build_release(settings: ReleaseSettings, candidate: CandidateCatalogue, evid
     excluded, templates = [], []
     when = settings.released_at.isoformat()
     for d in sorted(definitions, key=lambda x: x.recipe_id):
+        if why := withdrawn_meal(d.template_id, (c.food_ref for c in d.components)):
+            excluded.append((d.template_id, why))
+            continue
         draft = any("PROPOSED DRAFT" in (c.quantity_source or "") for c in d.components)
         if draft and not settings.include_draft_template_amounts:
             excluded.append((d.template_id, "draft_reference_amounts_not_released"))
@@ -348,7 +354,8 @@ def build_release(settings: ReleaseSettings, candidate: CandidateCatalogue, evid
                                            "foods": len(foods)},
         "food_releases": {u.label: {"foods": n, "source_sha256": u.sha256, **({"note": u.note} if u.note else {})}
                           for u, n in ((usda_release(r), n) for r, n in releases.items())},
-        "excluded_foods": [(f.canonical_id, "food_review_not_approved") for f in candidate.foods if f not in released],
+        "excluded_foods": [(f.canonical_id, WITHDRAWN_FOODS.get(f.canonical_id, "food_review_not_approved"))
+                           for f in candidate.foods if f not in released],
         "registry": {"id": registry.registry_id, "sha256": registry.sha256, "templates": len(templates),
                      "substitutions": [r.rule_id for r in rules]},
         "without_arabic_name": {"foods": sum(not f.name_ar for f in foods.values()),

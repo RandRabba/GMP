@@ -13,7 +13,8 @@ def release_files(folder: Path, substitutions=(), arabic_names=False, dietary_at
     rules (keyword dicts) with a made-up reviewer; ``arabic_names``: True gives every food and meal a made-up Arabic name, a dict (id -> name) is used as it is;
     ``dietary_attributes`` (food -> restriction -> compatible / incompatible) is made up by the caller as well.
     ``treat_all_foods_as_approved``: SYNTHETIC, only for the phone used by hand. Nobody approved a food: the copy in memory says so,
-    and the candidate files do not change. Without it, the foods added after the first 39 are left out, as in a real release."""
+    and the candidate files do not change. Without it, the foods added after the first 39 are left out, as in a real release.
+    Withdrawn foods and meals (fava beans) are left out in every case."""
     import dms_ml
     from dms_ml.meal_plan.release import build_release
     tests = Path(dms_ml.__file__).resolve().parents[1] / "tests"
@@ -32,7 +33,7 @@ def release_files(folder: Path, substitutions=(), arabic_names=False, dietary_at
         foods = foods.model_copy(update={"foods": tuple(f.model_copy(update={"approval_status": "approved"}) for f in foods.foods)})
     res = build_release(rel.settings(policy={**rel.SYNTHETIC_POLICY, **policy}, substitutions=rules,
                                      **rel.stated(arabic_names=names, dietary_attributes=dietary_attributes or {})),
-                        foods, rel.EVID, rel.ALL_DEFS, rel.PROP, reviewers={who: "SYNTHETIC: exists only in this test"})
+                        foods, rel.ALL_EVID, rel.ALL_DEFS, rel.PROP, reviewers={who: "SYNTHETIC: exists only in this test"})
     out = {}
     for name, obj in (("CATALOGUE", res.catalogue), ("TEMPLATE_REGISTRY", res.registry), ("POLICY", res.policy)):
         path = folder / f"{name}.json"

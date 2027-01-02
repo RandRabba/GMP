@@ -156,7 +156,7 @@ computer with a random test secret:
 
 It runs two files: `test_gmp_dms_integration.py` (production configuration, every plan refused) and
 `test_gmp_cross_backend_scenarios.py` (confirmed meals, snacks, allergies, patient information, doctor boundaries,
-failures, targets calculated from the patient's data, plans of 14 to 90 days, a dietary restriction, and two operating drills: an alert when the System Backend stops, and a restore after a total loss; plans come from a synthetic release that exists only in the test process). Together they take a few minutes.
+a new plan after a changed allergy, failures, targets calculated from the patient's data, plans of 14 to 90 days, a dietary restriction, and two operating drills: an alert when the System Backend stops, and a restore after a total loss; plans come from a synthetic release that exists only in the test process). Together they take a few minutes.
 
 - **Plans in the Firestore emulator instead of SQLite:** set `FIRESTORE_EMULATOR_HOST` as in section 4.
 - **The doctor hold page in a real browser:** add `--dashboard <DMS-Backend>\doctor_dashboard`. Needs Node 22 or newer
@@ -185,8 +185,8 @@ failures, targets calculated from the patient's data, plans of 14 to 90 days, a 
   `adb exec-out screencap -p` can take a picture; the tools do not take it themselves. Do not start it shortly before midnight.
 - **The app on your own phone, used by hand:** `--patient-app <DMS-Backend>\patient_interface --device <name from adb devices> --manual`.
   This runs no test. It starts the two test servers, installs the whole app and opens it, and prints the sign-in names and the
-  test password. The app always shows `TEST - synthetic data, not medical advice`. **Only here** the release treats all 54
-  candidate foods as approved, so that the 7 local meals appear. That is SYNTHETIC: nobody approved a food, and no file changes.
+  test password. The app always shows `TEST - synthetic data, not medical advice`. **Only here** the release treats all 53
+  offered candidate foods as approved, so that 10 local meals appear (never fava beans: they are withdrawn). That is SYNTHETIC: nobody approved a food, and no file changes.
   To stop, press Enter or Ctrl+C; do not close the window instead. The servers then stop, and the app and its `adb reverse` rules
   are removed. It stops before installing if an app with the same package name is already on the phone. After a pulled cable
   the servers stop too, but you remove the app by hand. New data is lost at the end; the servers keep nothing. An allergy that you

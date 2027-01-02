@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 
 from pydantic import ValidationError  # noqa: E402
 
-from dms_ml.meal_plan.allergen_evidence import AllergenEvidenceSet  # noqa: E402
+from dms_ml.meal_plan.allergen_evidence import AllergenEvidenceSet, combine_evidence  # noqa: E402
 from dms_ml.meal_plan.catalogue import strict_json  # noqa: E402
 from dms_ml.meal_plan.catalogue_candidate import CandidateCatalogue, combine_catalogues  # noqa: E402
 from dms_ml.meal_plan.catalogue_recipes import RecipeDefinition  # noqa: E402
@@ -28,6 +28,7 @@ from dms_ml.meal_plan.release import ReleaseRefused, ReleaseSettings, build_rele
 
 CANDIDATE_FILES = ("gmp_candidate_catalogue_v1", "gmp_candidate_catalogue_sr_legacy_v1",
                    "gmp_candidate_catalogue_foundation_additions_v1")
+EVIDENCE_FILES = ("gmp_allergen_evidence_candidate_v1", "gmp_allergen_evidence_additions_v1")
 MEAL_FILES = ("template_definitions_draft", "template_definitions_draft_local_meals")
 
 
@@ -35,7 +36,8 @@ def load_inputs():
     read = lambda rel: (ROOT / rel).read_text(encoding="utf-8")       # noqa: E731
     return (combine_catalogues(*(CandidateCatalogue.model_validate_json(read(f"data/candidate_catalogue/{name}.json"))
                                  for name in CANDIDATE_FILES)),
-            AllergenEvidenceSet.model_validate_json(read("data/allergen_evidence/gmp_allergen_evidence_candidate_v1.json")),
+            combine_evidence(*(AllergenEvidenceSet.model_validate_json(read(f"data/allergen_evidence/{name}.json"))
+                               for name in EVIDENCE_FILES)),
             [RecipeDefinition.model_validate(d) for name in MEAL_FILES for d in json.loads(read(f"data/phase3_drafts/{name}.json"))],
             PolicyProposal.model_validate_json(read("data/candidate_policy/gmp_policy_proposal_v1.json")))
 
