@@ -1,6 +1,6 @@
-# USDA SR Legacy, the 15 added candidate foods and the 11 local meals
+# USDA SR Legacy, the 15 added candidate foods and the 15 local meals
 
-2 January 2027. **These foods are candidates: 13 from USDA SR Legacy, a second source, and 2 from USDA Foundation Foods. With the first 39, GMP has 54 candidate foods. Nobody has reviewed or approved them: not their nutrition, allergens or diets. Ten of the eleven local meals use them; these meals are drafts too. One food and one meal with fava beans are withdrawn. No score changed.**
+2 January 2027. **These foods are candidates: 13 from USDA SR Legacy, a second source, and 2 from USDA Foundation Foods. With the first 39, GMP has 54 candidate foods. Nobody has reviewed or approved them: not their nutrition, allergens or diets. Thirteen of the fifteen local meals use them; these meals are drafts too. One food and one meal with fava beans are withdrawn. No score changed.**
 
 ## Decisions of the project lead, 2 January 2027
 
@@ -95,7 +95,7 @@ The list also names the fava bean dish of the Bahrain tables (FOOD_0045), which 
 - **The existing method speaks of raw or dry commodities.** Here it is also used for pulses, rice and bulgur cooked in water, and for olive oil. A reviewer must confirm that.
 - **Absence counts only after decision REL-2** (`allergen_absence_basis` in the decision form). It is still open. Without the answer "ingredient_level", a release treats every absence as unknown, and patients with an allergy get no plan.
 
-## The 11 local meals
+## The 15 local meals
 
 **Drafts.** The project lead chose the foods, the amounts and the Arabic names on 2 January 2027. All amounts are engineering drafts for review, not portions for a patient. Nobody has reviewed the meals, and their meal categories are only proposed.
 
@@ -114,11 +114,15 @@ Grams marked * are a PROPOSED DRAFT amount, because USDA publishes no household 
 | RCP-0108 Boiled eggs with potato and tomato | Breakfast | Eggs 100.6 g (2 eggs), potato 150 g raw weight*, red tomato 123 g (1 medium) | 278.39 | 29.69 | 16.28 | 10.66 | **incomplete** |
 | RCP-0109 Rolled oats cooked in water with banana and walnuts | Breakfast | Oats 40 g dry*, banana 115 g (1 banana), walnuts 14 g* | 358.11 | 55.44 | 8.29 | 12.45 | **incomplete** |
 | SNK-0110 Navel orange with a Medjool date | Snack | Orange 140 g (1 fruit), date 24 g (1 pitted) | 132.28 | 34.51 | 1.71 | 0.25 | 4.41 |
+| RCP-0207 Whole chickpeas with white rice and tomato | Lunch, dinner | Chickpeas 164 g (1 cup), rice 79 g (1/2 cup), red tomato 123 g (1 medium), olive oil 4.5 g (1 tsp) | 433.58 | 72.01 | 17.74 | 9.21 | 14.26 |
+| RCP-0208 Lentils with potato and carrots | Lunch, dinner | Lentils 198 g (1 cup), potato 100 g raw weight*, carrots 50 g*, olive oil 4.5 g (1 tsp) | 360.16 | 60.36 | 20.07 | 5.58 | **incomplete** |
+| RCP-0209 Whole chickpeas with potato and spinach | Lunch, dinner | Chickpeas 164 g (1 cup), potato 100 g raw weight*, spinach 50 g*, olive oil 4.5 g (1 tsp) | 390.68 | 62.13 | 17.77 | 9.32 | **incomplete** |
+| SNK-0111 Cantaloupe with strawberries | Snack | Cantaloupe 160 g (1 cup, cubes), strawberries 100 g* | 87.07 | 21.02 | 1.95 | 0.51 | **incomplete** |
 
-- **Incomplete fibre:** USDA publishes no fibre for feta and for the records of cucumber, potato and oats used here, so GMP shows no fibre total for these five meals.
+- **Incomplete fibre:** USDA publishes no fibre for feta and for the records of cucumber, potato, oats and strawberries used here, so GMP shows no fibre total for these eight meals.
 - **Yogurt:** USDA lists this measure as amount 0.5, "container (4 oz)", 113 g. GMP reads it as one 4 oz container, because 4 oz are about 113 g.
-- **Preparation:** the foods are already in their cooked state and oil is added uncooked, so no frying, absorption or yield factor is used. Lemon, garlic and added salt are not included.
-- **Not released:** ten of these meals have at least one food that needs an approved review first. Until then a release leaves the meal out. **RCP-0109 is different:** it uses only foods of the first 39, so it follows the release settings, like the first 19 meals. It also still needs its review.
+- **Preparation:** most foods are already in their cooked state. Potato, carrots, spinach and eggs are weighed raw, and oats dry; their USDA values are for that state. Oil is added uncooked. No frying, absorption or yield factor is used. Lemon, garlic and added salt are not included.
+- **Not released:** thirteen of these meals have at least one food that needs an approved review first. Until then a release leaves the meal out. **RCP-0109 and SNK-0111 are different:** they use only foods of the first 39, so they follow the release settings, like the first 19 meals. They also still need their review.
 - **Files:** `ML/data/phase3_drafts/template_definitions_draft_local_meals.json`, and its validation `ML/data/candidate_templates/gmp_template_validation_local_meals_v1.json`.
 
 ## How GMP treats them
@@ -130,7 +134,7 @@ Grams marked * are a PROPOSED DRAFT amount, because USDA publishes no household 
 - **Missing is never zero.** The zeros above are USDA's own published values, and the fibre of feta stays missing.
 - **Values without a stated derivation** need a reviewer's explicit acceptance, as with Foundation foods.
 - **The earlier data is unchanged:** the 39 foods, the 19 meals, the allergen evidence and their hashes. The new foods have files of their own (one for SR Legacy, one for the two Foundation foods), and so have the local meals.
-- **Arabic names:** the project lead confirmed the names of the 15 foods and the 11 meals on 2 January 2027. All 54 foods and 30 meals now have a name in `ML/data/release/gmp_release_settings_v1.json`. A name is not an approval.
+- **Arabic names:** the project lead confirmed the names of the 15 foods and the 15 meals on 2 January 2027. All 54 foods and 34 meals now have a name in `ML/data/release/gmp_release_settings_v1.json`. A name is not an approval.
 
 ## Limits
 
@@ -138,7 +142,7 @@ Grams marked * are a PROPOSED DRAFT amount, because USDA publishes no household 
 - USDA states no derivation for most protein, fat and fibre values of SR Legacy here.
 - Feta is one more food whose energy was calculated by another method. The release decision about such values (REL-1 in the decision form) names the 18 among the first 39 foods.
 - USDA states no allergens, no ingredients and no suitability for a diet for these foods.
-- **There are too few lunches.** With synthetic approvals, only one lunch (RCP-0203: lentils, rice and onion) stays possible for any allergy, and one or two dinners. A 7-day plan then needs a variety rule that allows the same lunch 7 times a week. With a limit of 4, no allergy gets a plan. With a fish allergy there is no plan in either case, because that same meal is the only one for lunch and dinner. The variety rule (P07, P08) is not decided.
+- **Few meals are left with an allergy.** With synthetic approvals, every one of the 14 allergies, milk with gluten, and milk with tree nuts gets a valid 7-day plan when a meal may be used 7 or 4 times in 7 days. RCP-0207, RCP-0208, RCP-0209 and SNK-0111 were added for this. Still, only 2 or 3 breakfasts and 4 lunches are left, and the lunches are all chickpeas or lentils. With a limit of 3, five of these 16 cases lack breakfasts (gluten, eggs, tree nuts, and both pairs), and fish lacks lunches and dinners. The variety rule (P07, P08) is not decided.
 
 ## Build it again
 
@@ -149,4 +153,4 @@ python scripts/build_allergen_evidence_additions.py
 python scripts/build_readiness_packages.py --new-drafts
 ```
 
-Any other zip is refused. `--new-drafts` adds an empty review for a food that has none, and never changes an existing one. Tests: `ML/tests/test_usda_sr_legacy.py` for the foods `ML/tests/test_local_meals.py` for the meals, and `ML/tests/test_allergy_plans.py` for the evidence, the plans with an allergy and the fava beans. Two tests of the foods compare every value with the zip; they run only when `DMS_USDA_SR_LEGACY_ZIP` names the file.
+Any other zip is refused. `--new-drafts` adds an empty review for a food that has none, and never changes an existing one. Tests: `ML/tests/test_usda_sr_legacy.py` for the foods, `ML/tests/test_local_meals.py` for the meals, and `ML/tests/test_allergy_plans.py` for the evidence, the plans with an allergy and the fava beans. Two tests of the foods compare every value with the zip; they run only when `DMS_USDA_SR_LEGACY_ZIP` names the file.

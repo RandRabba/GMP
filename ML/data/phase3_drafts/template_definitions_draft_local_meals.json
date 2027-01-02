@@ -503,6 +503,248 @@
   "approved": null,
   "categories": [
    {
+    "category": "lunch",
+    "reason": "Pulses + grain + vegetable is a complete main meal.",
+    "reviewed_at": null,
+    "reviewed_by": null,
+    "status": "proposed"
+   },
+   {
+    "category": "dinner",
+    "reason": "Equally suitable as the evening main meal.",
+    "reviewed_at": null,
+    "reviewed_by": null,
+    "status": "proposed"
+   }
+  ],
+  "components": [
+   {
+    "component_id": "c1",
+    "food_ref": "usda_fdc:173757",
+    "quantity": 164.0,
+    "quantity_source": "usda: 1 cup = 164 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c2",
+    "food_ref": "usda_fdc:169757",
+    "quantity": 79.0,
+    "quantity_source": "usda: 1/2 cup (1 cup = 158 g)",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c3",
+    "food_ref": "usda_fdc:170457",
+    "quantity": 123.0,
+    "quantity_source": "usda: 1 medium whole (2-3/5\" dia) = 123 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c4",
+    "food_ref": "usda_fdc:171413",
+    "quantity": 4.5,
+    "quantity_source": "usda: 1 tsp = 4.5 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   }
+  ],
+  "composition_method": "calculated_from_ingredients",
+  "data_use": "production",
+  "kind": "recipe",
+  "meal_types": [
+   "lunch",
+   "dinner"
+  ],
+  "method_text": "Chickpeas and rice weighed COOKED (USDA records: boiled / cooked without salt); olive oil added uncooked; tomato raw. Lemon, garlic and added salt are not included.",
+  "name_ar": null,
+  "name_en": "Whole chickpeas with white rice and tomato",
+  "recipe_id": "RCP-0207",
+  "regions": [],
+  "rejection": null,
+  "reviewed": null,
+  "serving": null,
+  "sources": [
+   "USDA FoodData Central SR Legacy 2018-04 (CC0 1.0): ingredient records as cited per component",
+   "Composition and amounts chosen by the project lead on 2027-01-02, categories by the GMP engineering team: PROPOSED DRAFT for the doctor's review - not clinically approved"
+  ],
+  "status": "needs_review",
+  "unlinked_ingredients": [],
+  "version": "0.1.0"
+ },
+ {
+  "aliases": [],
+  "approved": null,
+  "categories": [
+   {
+    "category": "lunch",
+    "reason": "Pulses + starchy vegetable + vegetable is a complete main meal.",
+    "reviewed_at": null,
+    "reviewed_by": null,
+    "status": "proposed"
+   },
+   {
+    "category": "dinner",
+    "reason": "Equally suitable as the evening main meal.",
+    "reviewed_at": null,
+    "reviewed_by": null,
+    "status": "proposed"
+   }
+  ],
+  "components": [
+   {
+    "component_id": "c1",
+    "food_ref": "usda_fdc:172421",
+    "quantity": 198.0,
+    "quantity_source": "usda: 1 cup = 198 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c2",
+    "food_ref": "usda_fdc:2346403",
+    "quantity": 100.0,
+    "quantity_source": "PROPOSED DRAFT amount (USDA publishes no household measure for this record) - requires review (RAW weight)",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c3",
+    "food_ref": "usda_fdc:2258587",
+    "quantity": 50.0,
+    "quantity_source": "PROPOSED DRAFT amount (USDA publishes no household measure for this record) - requires review",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c4",
+    "food_ref": "usda_fdc:171413",
+    "quantity": 4.5,
+    "quantity_source": "usda: 1 tsp = 4.5 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   }
+  ],
+  "composition_method": "calculated_from_ingredients",
+  "data_use": "production",
+  "kind": "recipe",
+  "meal_types": [
+   "lunch",
+   "dinner"
+  ],
+  "method_text": "Lentils weighed COOKED (USDA record: boiled, without salt); potato and carrots weighed RAW (USDA records are raw) and boiled in water; olive oil added uncooked. Lemon, garlic and added salt are not included.",
+  "name_ar": null,
+  "name_en": "Lentils with potato and carrots",
+  "recipe_id": "RCP-0208",
+  "regions": [],
+  "rejection": null,
+  "reviewed": null,
+  "serving": null,
+  "sources": [
+   "USDA FoodData Central SR Legacy 2018-04 (CC0 1.0): ingredient records as cited per component",
+   "USDA FoodData Central Foundation Foods 2026-10-29 (CC0 1.0): ingredient records as cited per component",
+   "Composition and amounts chosen by the project lead on 2027-01-02, categories by the GMP engineering team: PROPOSED DRAFT for the doctor's review - not clinically approved"
+  ],
+  "status": "needs_review",
+  "unlinked_ingredients": [],
+  "version": "0.1.0"
+ },
+ {
+  "aliases": [],
+  "approved": null,
+  "categories": [
+   {
+    "category": "lunch",
+    "reason": "Pulses + starchy vegetable + vegetable is a complete main meal.",
+    "reviewed_at": null,
+    "reviewed_by": null,
+    "status": "proposed"
+   },
+   {
+    "category": "dinner",
+    "reason": "Equally suitable as the evening main meal.",
+    "reviewed_at": null,
+    "reviewed_by": null,
+    "status": "proposed"
+   }
+  ],
+  "components": [
+   {
+    "component_id": "c1",
+    "food_ref": "usda_fdc:173757",
+    "quantity": 164.0,
+    "quantity_source": "usda: 1 cup = 164 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c2",
+    "food_ref": "usda_fdc:2346403",
+    "quantity": 100.0,
+    "quantity_source": "PROPOSED DRAFT amount (USDA publishes no household measure for this record) - requires review (RAW weight)",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c3",
+    "food_ref": "usda_fdc:1999632",
+    "quantity": 50.0,
+    "quantity_source": "PROPOSED DRAFT amount (USDA publishes no household measure for this record) - requires review",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c4",
+    "food_ref": "usda_fdc:171413",
+    "quantity": 4.5,
+    "quantity_source": "usda: 1 tsp = 4.5 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   }
+  ],
+  "composition_method": "calculated_from_ingredients",
+  "data_use": "production",
+  "kind": "recipe",
+  "meal_types": [
+   "lunch",
+   "dinner"
+  ],
+  "method_text": "Chickpeas weighed COOKED (USDA record: boiled, without salt); potato and spinach weighed RAW and cooked in water; olive oil added uncooked. Lemon, garlic and added salt are not included.",
+  "name_ar": null,
+  "name_en": "Whole chickpeas with potato and spinach",
+  "recipe_id": "RCP-0209",
+  "regions": [],
+  "rejection": null,
+  "reviewed": null,
+  "serving": null,
+  "sources": [
+   "USDA FoodData Central SR Legacy 2018-04 (CC0 1.0): ingredient records as cited per component",
+   "USDA FoodData Central Foundation Foods 2026-10-29 (CC0 1.0): ingredient records as cited per component",
+   "Composition and amounts chosen by the project lead on 2027-01-02, categories by the GMP engineering team: PROPOSED DRAFT for the doctor's review - not clinically approved"
+  ],
+  "status": "needs_review",
+  "unlinked_ingredients": [],
+  "version": "0.1.0"
+ },
+ {
+  "aliases": [],
+  "approved": null,
+  "categories": [
+   {
     "category": "dinner",
     "reason": "Pulses with bread are a common light evening meal.",
     "reviewed_at": null,
@@ -747,6 +989,67 @@
   "serving": null,
   "sources": [
    "USDA FoodData Central SR Legacy 2018-04 (CC0 1.0): ingredient records as cited per component",
+   "USDA FoodData Central Foundation Foods 2026-10-29 (CC0 1.0): ingredient records as cited per component",
+   "Composition and amounts chosen by the project lead on 2027-01-02, categories by the GMP engineering team: PROPOSED DRAFT for the doctor's review - not clinically approved"
+  ],
+  "status": "needs_review",
+  "unlinked_ingredients": [],
+  "version": "0.1.0"
+ },
+ {
+  "aliases": [],
+  "approved": null,
+  "categories": [
+   {
+    "category": "morning_snack",
+    "reason": "Fruit is a common mid-morning snack.",
+    "reviewed_at": null,
+    "reviewed_by": null,
+    "status": "proposed"
+   },
+   {
+    "category": "afternoon_snack",
+    "reason": "Also a common afternoon snack.",
+    "reviewed_at": null,
+    "reviewed_by": null,
+    "status": "proposed"
+   }
+  ],
+  "components": [
+   {
+    "component_id": "c1",
+    "food_ref": "usda_fdc:746770",
+    "quantity": 160.0,
+    "quantity_source": "usda: 1 cup, cubes = 160 g",
+    "role": "food",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c2",
+    "food_ref": "usda_fdc:2346409",
+    "quantity": 100.0,
+    "quantity_source": "PROPOSED DRAFT amount (USDA publishes no household measure for this record) - requires review",
+    "role": "food",
+    "scalable": true,
+    "unit": "g"
+   }
+  ],
+  "composition_method": "food_combination",
+  "data_use": "production",
+  "kind": "snack",
+  "meal_types": [
+   "snack"
+  ],
+  "method_text": "Cantaloupe and strawberries raw; nothing is cooked. Lemon, garlic and added salt are not included.",
+  "name_ar": null,
+  "name_en": "Cantaloupe with strawberries",
+  "recipe_id": "SNK-0111",
+  "regions": [],
+  "rejection": null,
+  "reviewed": null,
+  "serving": null,
+  "sources": [
    "USDA FoodData Central Foundation Foods 2026-10-29 (CC0 1.0): ingredient records as cited per component",
    "Composition and amounts chosen by the project lead on 2027-01-02, categories by the GMP engineering team: PROPOSED DRAFT for the doctor's review - not clinically approved"
   ],

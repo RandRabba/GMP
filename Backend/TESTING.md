@@ -186,7 +186,7 @@ a new plan after a changed allergy, failures, targets calculated from the patien
 - **The app on your own phone, used by hand:** `--patient-app <DMS-Backend>\patient_interface --device <name from adb devices> --manual`.
   This runs no test. It starts the two test servers, installs the whole app and opens it, and prints the sign-in names and the
   test password. The app always shows `TEST - synthetic data, not medical advice`. **Only here** the release treats all 53
-  offered candidate foods as approved, so that 10 local meals appear (never fava beans: they are withdrawn). That is SYNTHETIC: nobody approved a food, and no file changes.
+  offered candidate foods as approved, so that 14 local meals appear (never fava beans: they are withdrawn). That is SYNTHETIC: nobody approved a food, and no file changes.
   To stop, press Enter or Ctrl+C; do not close the window instead. The servers then stop, and the app and its `adb reverse` rules
   are removed. It stops before installing if an app with the same package name is already on the phone. After a pulled cable
   the servers stop too, but you remove the app by hand. New data is lost at the end; the servers keep nothing. An allergy that you

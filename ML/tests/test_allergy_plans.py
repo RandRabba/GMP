@@ -6,6 +6,7 @@ for is read from the two evidence files with nothing of the engine.
 from __future__ import annotations
 
 import json
+from collections import Counter
 from dataclasses import replace
 
 import pytest
@@ -38,9 +39,9 @@ def said(ref, allergen):
     return {e["status"] for e in STATEMENTS if (e["food_ref"], e["allergen"]) == (ref, allergen)}
 
 
-def register(monkeypatch, uses=7, evidence=ALL_EVID, over=None, **policy):
+def register(monkeypatch, uses=7, evidence=ALL_EVID, over=None, definitions=ALL_DEFS, **policy):
     rel = build_release(settings(policy={**SYNTHETIC_POLICY, "variety.max_uses_in_window": uses,
-                                         "require_known_restrictions": False, **policy}, **(over or {})), APPROVED, evidence, ALL_DEFS, PROP)
+                                         "require_known_restrictions": False, **policy}, **(over or {})), APPROVED, evidence, definitions, PROP)
     pin(monkeypatch, rel.catalogue, rel.registry, rel.policy)
     return rel
 
@@ -114,26 +115,26 @@ def test_evidence_files_that_do_not_fit_together_are_refused():
 
 
 # ============================================================================== 1. a plan, or the missing meal type
+@pytest.mark.parametrize("uses", [7, 4])
 @pytest.mark.parametrize("allergens", CASES, ids=name_of)
-def test_each_allergy_gives_a_seven_day_plan_or_names_the_missing_meal(monkeypatch, allergens):
+def test_each_allergy_gives_a_valid_seven_day_plan_without_a_present_or_unknown_food(monkeypatch, allergens, uses):
     """Once with meals that may repeat every day, once with at most 4 uses in 7 days. Both limits are made up."""
-    out, _ = generate(register(monkeypatch), allergens)
-    if allergens == ("fish",):
-        assert missing(out) == "slot.lunch+dinner"                   # one meal is left for both, 14 times a week
-    else:
-        assert isinstance(out, MealPlan) and len(out.days) == 7
-    strict, _ = generate(register(monkeypatch, uses=4), allergens)
-    assert missing(strict) == ("slot.snack_1" if "tree_nuts" in allergens else "slot.lunch")
-
-
-@pytest.mark.parametrize("allergens", CASES, ids=name_of)
-def test_no_plan_contains_a_food_that_is_present_or_unknown(monkeypatch, allergens):
-    out, used = generate(register(monkeypatch), allergens)
-    if allergens == ("fish",):                                       # no plan: see the test above
-        return
+    out, used = generate(register(monkeypatch, uses=uses), allergens)
+    assert isinstance(out, MealPlan) and len(out.days) == 7, getattr(out, "reasons", None)
+    times = Counter(s.meal.template.template_id for d in out.days for s in d.slots)
+    assert max(times.values()) <= uses
     for ref in foods_of(out):
         assert all(said(ref, a) == {"absent"} for a in allergens), ref
     assert verify_meal_plan(out, validated_at=fx.NOW, **used).passed
+
+
+@pytest.mark.parametrize("allergens, uses, slot", [(("fish",), 7, "slot.lunch+dinner"), (("milk",), 4, "slot.lunch"),
+                                                   (("tree_nuts",), 4, "slot.snack_1")], ids=str)
+def test_when_too_few_meals_are_left_the_missing_meal_type_is_named(monkeypatch, allergens, uses, slot):
+    """The same without the four meals that were added to close these gaps."""
+    fewer = [d for d in ALL_DEFS if d.recipe_id not in ("RCP-0207", "RCP-0208", "RCP-0209", "SNK-0111")]
+    out, _ = generate(register(monkeypatch, uses=uses, definitions=fewer), allergens)
+    assert missing(out) == slot
 
 
 def test_the_validator_alone_refuses_a_plan_with_an_unsafe_food(monkeypatch):
@@ -165,8 +166,6 @@ def test_no_replacement_contains_a_food_that_is_present_or_unknown(monkeypatch, 
     rel = register(monkeypatch)
     plan, used = generate(rel, allergens)
     bundle, offered = used["snapshot"].bundle, 0
-    if allergens == ("fish",):                                       # no plan to start from: take that of a patient without an allergy
-        plan, _ = generate(rel)
     for t, inp, got in replacements(rel, plan, bundle):
         safe = all(said(c.food_ref, a) == {"absent"} for c in t.components for a in allergens)
         assert safe or got.assessment.status == "unsuitable", t.template_id
@@ -175,13 +174,13 @@ def test_no_replacement_contains_a_food_that_is_present_or_unknown(monkeypatch, 
             assert all(said(ref, a) == {"absent"} for ref in foods_of(got.plan) for a in allergens)
             assert verify_meal_plan(got.plan, request=inp.request, snapshot=inp.snapshot, catalogue=rel.catalogue, registry=rel.registry,
                                     policy=rel.policy, validated_at=fx.NOW, previous_plan=plan).passed
-    assert bool(offered) == (allergens != ("fish",))                 # something was tested; the other meals hold unsafe foods
+    assert offered                                                   # something was tested
 
 
 # ================================================================================================= 3. fava beans
 def test_a_release_leaves_the_withdrawn_food_and_meal_out_and_says_why():
     rel = build_release(settings(), APPROVED, ALL_EVID, ALL_DEFS, PROP)
-    assert FAVA not in rel.catalogue.foods and len(rel.catalogue.foods) == 53 and len(rel.registry.templates) == 29
+    assert FAVA not in rel.catalogue.foods and len(rel.catalogue.foods) == 53 and len(rel.registry.templates) == 33
     assert rel.manifest["excluded_foods"] == [(FAVA, WITHDRAWN)] and rel.manifest["excluded_templates"] == [("MT-RCP-0105", WITHDRAWN)]
     assert WITHDRAWN == "withdrawn: risk in G6PD deficiency, which the app does not ask about"
     other = next(d for d in ALL_DEFS if d.recipe_id == "RCP-0107")                   # fava in any other meal is withdrawn as well

@@ -144,7 +144,7 @@ GUIDE = [
     ("5. Different people may fill in different sheets.", ""),
     ("", ""), ("Sheets", "bold"),
     ("Foods: source, quantity, nutrition and known allergens of the 54 foods, for approval. 41 come from USDA Foundation, 13 from USDA SR Legacy, which was last released in 2018 and is not updated. The last 15 foods were added later. Fava beans are withdrawn: GMP does not offer them, even if they are approved here.", ""),
-    ("Meals: ingredients, nutrition and known allergens of the 30 draft meals, for approval. The last 11 are local meals, added later. The meal with fava beans is withdrawn.", ""),
+    ("Meals: ingredients, nutrition and known allergens of the 34 draft meals, for approval. The last 15 are local meals, added later. The meal with fava beans is withdrawn.", ""),
     ("Meal quantities: every ingredient of every meal. The amounts marked \"draft\" have no source yet.", ""),
     ("Arabic names: one name for each food and each meal.", ""),
     ("Restrictions: is the food compatible with a vegetarian, vegan, gluten-free or lactose-free diet?", ""),
