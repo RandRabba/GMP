@@ -24,6 +24,10 @@
    --device <adb serial>, with --patient-app: instead of those tests, the WHOLE app is installed on that Android device or
         virtual device and used there against both servers (integration/gmp_device_test.dart). A virtual device is not a
         physical phone, and the sign-in is a test sign-in.
+   --manual, with --patient-app and --device: no test. The whole app is installed on that phone and stays open for you
+        (integration/gmp_manual_app.dart), with its own synthetic patients and a SYNTHETIC release that treats all candidate
+        foods as approved, until you press Enter or Ctrl+C, or the cable is pulled out. Then the servers stop, and the
+        app and its adb reverse rules are removed.
    --skip-scenarios leaves out step 4.
 6. Stops every server it started (always). Exit code = the first failing run's.
 Logs and the latency report go to --out (keep it outside the repositories).
@@ -33,6 +37,7 @@ from __future__ import annotations
 import argparse
 import os
 import secrets
+import signal
 import socket
 import subprocess
 import sys
@@ -42,6 +47,23 @@ import urllib.request
 from pathlib import Path
 
 GMP_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(GMP_DIR / "integration"))
+
+import scenario_data  # noqa: E402
+
+
+def sign_in_text() -> str:
+    people = "\n".join(f"  {uid}@example.test   {what}" for uid, (_, what) in scenario_data.MANUAL_PATIENTS.items())
+    return f"Sign in with (synthetic patients):\n{people}\n  password: {scenario_data.TEST_PASSWORD}"
+
+
+def wait_through_ctrl_c(proc) -> int:
+    """Ctrl+C reaches the other program as well, which then cleans up the phone. It must not be stopped before that."""
+    while True:
+        try:
+            return proc.wait()
+        except KeyboardInterrupt:
+            continue
 
 
 def free_port() -> int:
@@ -59,10 +81,13 @@ def main() -> int:
     ap.add_argument("--patient-app")
     ap.add_argument("--dashboard")
     ap.add_argument("--device")
+    ap.add_argument("--manual", action="store_true")
     ap.add_argument("--skip-scenarios", action="store_true")
     a = ap.parse_args()
     if a.device and not a.patient_app:
         ap.error("--device needs --patient-app")
+    if a.manual and (not a.device or a.dashboard):
+        ap.error("--manual needs --patient-app and --device, and no --dashboard")
     dms, ml, out = Path(a.dms_dir).resolve(), Path(a.ml_dir).resolve(), Path(a.out).resolve()
     python_dms = dms / ".venv" / "Scripts" / "python.exe"
     if not python_dms.is_file():
@@ -111,7 +136,8 @@ def main() -> int:
     try:
         banner = start("dms_test_instance",
                        [str(python_dms), "-B", str(GMP_DIR / "integration" / "dms_test_server.py"),
-                        "--dms-dir", str(dms), "--port", str(port)], dms_env, f"{url}/health", dms)
+                        "--dms-dir", str(dms), "--port", str(port),
+                        *(["--manual-patients"] if a.manual else [])], dms_env, f"{url}/health", dms)
         if banner is None:
             return 2
         if f"dms_dir={dms}" not in banner:
@@ -126,7 +152,7 @@ def main() -> int:
             gmp_env.pop(f"DMS_GMP_{name}_PATH", None)
             gmp_env.pop(f"DMS_GMP_{name}_SHA256", None)
         code = 0
-        if not a.skip_scenarios:
+        if not (a.skip_scenarios or a.manual):
             code = subprocess.run([sys.executable, "-B", "-m", "pytest", "-p", "no:cacheprovider", "-v",
                                    "tests/test_gmp_dms_integration.py", "tests/test_gmp_cross_backend_scenarios.py"],
                                   cwd=str(GMP_DIR), env=gmp_env).returncode
@@ -138,7 +164,7 @@ def main() -> int:
         server_env = {**gmp_env, "DMS_GMP_INTEGRATION_TEST": "1", "DMS_SYSTEM_BACKEND_URL": url,
                       "DMS_GMP_RATE_LIMITS": "off", "TEMP": str(out), "TMP": str(out), "TMPDIR": str(out)}
         if start("gmp_test_instance", [sys.executable, "-B", str(GMP_DIR / "integration" / "gmp_test_server.py"),
-                                       "--port", str(gmp_port)], server_env, f"{gmp_url}/health", GMP_DIR) is None:
+                                       "--port", str(gmp_port), *(["--manual"] if a.manual else [])], server_env, f"{gmp_url}/health", GMP_DIR) is None:
             return 2
         if a.dashboard:
             env = {**os.environ, "HOLD_DASHBOARD_DIR": str(Path(a.dashboard).resolve()), "HOLD_DMS_URL": url,
@@ -147,7 +173,12 @@ def main() -> int:
             code = subprocess.run(["node", "--test", "--test-reporter=spec", str(tests)], env=env).returncode or code
         check_app = [sys.executable, "-B", str(GMP_DIR.parent / "Patient_App" / "check_integration.py"),
                      "--app", a.patient_app]
-        if a.device:
+        if a.manual:
+            app = subprocess.Popen([*check_app, "--device", a.device, "--manual"],
+                                   env={**os.environ, "PI_E2E_URL": f"{url}/api/v1", "GMP_E2E_URL": gmp_url,
+                                        "DMS_GMP_INTEGRATION_TEST": "1", "GMP_MANUAL_SIGN_IN": sign_in_text()})
+            code = wait_through_ctrl_c(app)
+        elif a.device:
             code = subprocess.run([*check_app, "--device", a.device],
                                   env={**os.environ, "PI_E2E_URL": f"{url}/api/v1", "GMP_E2E_URL": gmp_url}
                                   ).returncode or code
@@ -181,7 +212,13 @@ def main() -> int:
                                        "GMP_PREFERENCES_E2E_URL": likes_url})
             code = code or dart.returncode
         return code
+    except KeyboardInterrupt:
+        if not a.manual:
+            raise
+        return 1
     finally:
+        if a.manual:
+            signal.signal(signal.SIGINT, signal.SIG_IGN)     # a second Ctrl+C must not interrupt the clean-up
         for proc in reversed(procs):
             proc.terminate()
             try:
@@ -190,6 +227,8 @@ def main() -> int:
                 proc.kill()
         for log in logs:
             log.close()
+        if a.manual:
+            print("The test servers are stopped.", flush=True)
 
 
 if __name__ == "__main__":

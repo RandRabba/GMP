@@ -183,6 +183,14 @@ failures, targets calculated from the patient's data, plans of 14 to 90 days, a 
   takes 4 to 6 minutes. The sign-in is a test sign-in, Firebase has made-up settings and no network, and a virtual device is
   not a physical phone. The app is removed afterwards. At each line `SCREENSHOT <name>` the test waits 5 seconds, so that
   `adb exec-out screencap -p` can take a picture; the tools do not take it themselves. Do not start it shortly before midnight.
+- **The app on your own phone, used by hand:** `--patient-app <DMS-Backend>\patient_interface --device <name from adb devices> --manual`.
+  This runs no test. It starts the two test servers, installs the whole app and opens it, and prints the sign-in names and the
+  test password. The app always shows `TEST - synthetic data, not medical advice`. **Only here** the release treats all 54
+  candidate foods as approved, so that the 7 local meals appear. That is SYNTHETIC: nobody approved a food, and no file changes.
+  To stop, press Enter or Ctrl+C; do not close the window instead. The servers then stop, and the app and its `adb reverse` rules
+  are removed. It stops before installing if an app with the same package name is already on the phone. After a pulled cable
+  the servers stop too, but you remove the app by hand. New data is lost at the end; the servers keep nothing. An allergy that you
+  enter waits for a doctor's review, which this mode does not offer, so that patient gets no new plan until you start again.
 - **Only these two, without the scenarios:** add `--skip-scenarios`.
 - **Time of day:** the tests plan for the time zone Asia/Bahrain, so the app's tests run with Bahrain's clock
   (`TZ=AST-3`) at any hour. Do not write the zone's name there: Windows reads `Asia/Bahrain` as UTC.
@@ -214,7 +222,7 @@ Linux:
 
 ## 7. Dart errors in VS Code
 
-`integration/gmp_live_screens_test.dart`, `gmp_rate_limit_live_test.dart`, `gmp_food_preferences_live_test.dart` and `gmp_device_test.dart` belong to the DMS app `patient_interface`; they are tested
+`integration/gmp_live_screens_test.dart`, `gmp_rate_limit_live_test.dart`, `gmp_food_preferences_live_test.dart`, `gmp_device_test.dart`, `gmp_manual_app.dart` and `gmp_test_session.dart` belong to the DMS app `patient_interface`; they are tested
 in a temporary copy of that app. This folder is not a Flutter package, so VS Code reports every import as missing until you run, once per computer:
 
 ```powershell

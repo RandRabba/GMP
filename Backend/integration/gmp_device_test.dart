@@ -8,43 +8,13 @@
 // that GMP does not use (the app's own demo repositories). Synthetic patients only (integration/scenario_data.py).
 import 'dart:convert';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:integration_test/integration_test.dart';
-import 'package:patient_interface/app_error.dart';
-import 'package:patient_interface/auth.dart';
-import 'package:patient_interface/demo_data.dart';
 import 'package:patient_interface/gmp_meal_plan.dart';
-import 'package:patient_interface/main.dart';
-import 'package:patient_interface/models.dart';
-import 'package:patient_interface/notifications.dart';
 
-/// Signs in the synthetic patient named before the "@"; remembers nothing between starts of the app.
-class TestSession extends AuthSession {
-  TestSession([this.uid]);
-  String? uid;
-
-  void _update() {
-    user = uid == null ? null : AppUser(id: uid!, role: 'patient', email: '$uid@example.test', fullName: 'Synthetic Patient');
-    status = uid == null ? AuthStatus.signedOut : AuthStatus.signedIn;
-    notifyListeners();
-  }
-
-  @override
-  Future<void> restore() async => _update();
-  @override
-  Future<void> signIn(String email, String password) async {
-    if (password != 'synthetic-password') throw const AppException('err_cred');
-    uid = email.split('@').first;
-    _update();
-  }
-
-  @override
-  Future<String?> idToken() async => uid == null ? null : 'it-$uid';
-}
+import 'gmp_test_session.dart';
 
 Finder k(String key) => find.byKey(Key(key));
 Finder prefix(String start) => find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith(start));
@@ -102,8 +72,7 @@ extension on WidgetTester {
   Future<void> start([String? uid]) async {
     await pumpWidget(const SizedBox());
     await pump(const Duration(milliseconds: 300));
-    await pumpWidget(CgmApp(
-        key: UniqueKey(), auth: TestSession(uid), repos: demoRepositories(), scheduler: NoopReminderScheduler()));
+    await pumpWidget(testApp(uid));
     await see(uid == null ? find.byType(TextFormField) : k('nav-1'));
   }
 
@@ -155,10 +124,7 @@ extension on WidgetTester {
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(() async {
-    await Firebase.initializeApp();                                              // the made-up settings of the copy
-    await FirebaseFirestore.instance.disableNetwork();
-  });
+  setUpAll(startMadeUpFirebase);
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
   testWidgets('sign in, open the plans from the menu, get a plan, replace one lunch; it is there after a restart', (t) async {

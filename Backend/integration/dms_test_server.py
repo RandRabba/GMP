@@ -48,6 +48,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dms-dir", required=True)
     ap.add_argument("--port", type=int, default=8011)
+    ap.add_argument("--manual-patients", action="store_true", help="also the synthetic patients for the phone used by hand")
     a = ap.parse_args()
     if os.environ.get("DMS_GMP_INTEGRATION_TEST") != "1":
         refuse("set DMS_GMP_INTEGRATION_TEST=1 (local integration test only)")
@@ -195,6 +196,11 @@ def main() -> None:
         slots = {k: v for k, v in scenario_data.TARGETS["per_slot"].items() if k != "snack_1" or uid == "ui-snack"}
         complete(uid, seq=scenario_data.ui_seq_of(uid), values={
             **scenario_data.TARGETS, "per_slot": slots, "effective_from": (NOW - timedelta(days=10)).date().isoformat()})
+        ended_prescription(uid)
+    for n, (uid, (allergens, _)) in enumerate(scenario_data.MANUAL_PATIENTS.items() if a.manual_patients else ()):
+        complete(uid, allergies=False, seq=scenario_data.MANUAL_FIRST_SEQ + n, values={
+            **scenario_data.TARGETS, "effective_from": (NOW - timedelta(days=10)).date().isoformat()})
+        section(uid, "allergies", AllergiesIn(confirmed_none=not allergens, allergens=[{"code": c} for c in allergens]), reviewed=True)
         ended_prescription(uid)
     slow_seconds = float(os.environ.get("DMS_IT_SLOW_SECONDS", "6"))
 
