@@ -154,15 +154,18 @@ def build_candidate_catalogue(source: dict, reviews: list[FoodReview], evidence:
 
 
 def combine_catalogues(first: CandidateCatalogue, *others: CandidateCatalogue) -> CandidateCatalogue:
-    """The candidate files as one catalogue (the files stay as they are). Refuses a food that is in two of them."""
-    foods = first.foods
+    """The candidate files as one catalogue (the files stay as they are). Refuses a food that is in two of them, and two
+    versions of one allergen evidence set. Files made from different evidence sets name them all."""
+    foods, evidence = first.foods, {first.allergen_evidence.split("@")[0]: first.allergen_evidence}
     for other in others:
         if twice := sorted({f.canonical_id for f in foods} & {f.canonical_id for f in other.foods}):
             raise ValueError(f"the same food is in two candidate catalogues: {', '.join(twice)}")
-        if (first.data_use, first.allergen_evidence) != (other.data_use, other.allergen_evidence):
-            raise ValueError("the candidate catalogues have another data use or allergen evidence set")
+        known = evidence.setdefault(other.allergen_evidence.split("@")[0], other.allergen_evidence)
+        if first.data_use != other.data_use or known != other.allergen_evidence:
+            raise ValueError("the candidate catalogues have another data use or another version of the allergen evidence")
         foods += other.foods
-    return first.model_copy(update={"catalogue_id": f"{first.catalogue_id}-combined", "foods": foods})
+    return first.model_copy(update={"catalogue_id": f"{first.catalogue_id}-combined", "foods": foods,
+                                    "allergen_evidence": "; ".join(evidence.values())})
 
 
 def _norm(name: str) -> str:

@@ -3,6 +3,8 @@ identity as the patient app); the System Backend authenticates with a service as
 
     POST /gmp/meal-plans                    patient: request a plan (idempotent request_id); a refusal caused by the
                                             patient assessment carries the structured assessment
+    POST /gmp/meal-plans/renew              patient: after a change of their allergies, a new plan of the same length from
+                                            today in place of the active one; a refusal names the missing meal types
     GET  /gmp/meal-plans/assessment         patient: the ML assessment of their CURRENT data for a plan request
                                             (duration_days, start_date, time_zone); read only
     GET  /gmp/meal-plans/active             patient: the active plan (only committed, validated plans)
@@ -181,6 +183,12 @@ class MealPlanRequestIn(BaseModel):
     time_zone: str = Field(min_length=1, max_length=64)
 
 
+class PlanRenewalIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    request_id: str = Field(pattern=r"^[A-Za-z0-9_-]{8,64}$")
+    plan_id: str = Field(min_length=1, max_length=128, description="the plan the app shows; it must be the active one")
+
+
 class HoldClearanceIn(BaseModel):
     # stripped like the stored hold contract, so a blank reference is refused here (422), never at save time
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -223,13 +231,13 @@ def _allergy_check(store, identity, plan, source, limiter=None) -> str:
     return orchestrator.allergy_check(store, identity=identity, plan=plan, source=source)
 
 
-def _respond(outcome, engine=None, allergy_check="not_checked"):
+def _respond(outcome, engine=None, allergy_check="not_checked", extra=None):
     if outcome.kind == "generated":
         return JSONResponse(status_code=201 if not outcome.extra.get("replayed") else 200,
                             content={"status": "generated", "plan": _dump(outcome.plan),
                                      "meal_names": _meal_names(engine, outcome.plan), "allergy_check": allergy_check})
     if outcome.kind == "refused":
-        content = {"status": "refused", "refusal": _dump(outcome.refusal)}
+        content = {"status": "refused", "refusal": _dump(outcome.refusal), **(extra or {})}
         if outcome.extra.get("assessment") is not None:
             content["assessment"] = _dump(outcome.extra["assessment"])
         return JSONResponse(status_code=outcome.status or 200, content=content)
@@ -259,6 +267,27 @@ def request_meal_plan(body: MealPlanRequestIn, identity=Depends(firebase_identit
     if outcome.kind != "generated":
         return _respond(outcome, engine)
     return _respond(outcome, engine, _allergy_check(store, identity, outcome.plan, source))
+
+
+@router.post("/meal-plans/renew")
+def renew_meal_plan(body: PlanRenewalIn, identity=Depends(firebase_identity), store: Store = Depends(get_gmp_store),
+                    source=Depends(get_data_source), engine=Depends(get_engine_config), now=Depends(get_clock),
+                    limiter=Depends(get_rate_limiter)):
+    """Answers like POST /gmp/meal-plans. 409 "conflict": the allergies did not change, or another plan is active (the app
+    reads the active plan again). A refusal also has "missing_meals": breakfast / lunch / dinner / snack, or empty when
+    something else is the reason. To try again after a refusal the app sends a NEW request_id."""
+    _limit(limiter, identity.uid, "generate")
+    orchestrator, _ = _svc()
+    outcome = orchestrator.renew_for_allergies(store, identity=identity, request_id=body.request_id, plan_id=body.plan_id,
+                                               source=source, engine=engine, now=now())
+    refused = outcome.kind == "refused" and outcome.refusal is not None and outcome.refusal.reasons
+    metrics.count("gmp_plan_requests_total", outcome=outcome.kind,
+                  reason=outcome.refusal.reasons[0].code if refused else "")
+    if outcome.kind == "generated":
+        return _respond(outcome, engine, _allergy_check(store, identity, outcome.plan, source))
+    if outcome.kind == "refused":
+        return _respond(outcome, engine, extra={"missing_meals": orchestrator.missing_meals(outcome.refusal)})
+    return _respond(outcome, engine)
 
 
 def _assessment_response(outcome):

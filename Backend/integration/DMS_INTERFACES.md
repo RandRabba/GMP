@@ -10,7 +10,7 @@ same at `fd4c18e`, the commit GMP is tested against now; only the patient app di
 | 2 | Classified glucose readings | `app/services/gmp_events.py` can send them, but nothing calls it | See below | D7: which readings are critical |
 | 3 | "Takes no medication" | Without a prescription record, GMP receives "not collected" | See below | D6: is this statement required, and who may make it |
 | 4 | Activity level | Not collected | A new field, a screen and a new contract version. Not needed if one factor is used for everyone | D4: targets |
-| 5 | Allergies and restrictions nobody has reviewed | Two settings exist, both off | Set `GMP_ACCEPT_UNREVIEWED_PATIENT_ALLERGIES` / `_RESTRICTIONS` | D3 |
+| 5 | Allergies that the patient entered, and dietary restrictions | Held back until a doctor reviews them; a patient can overwrite what a doctor entered | See part 4 | None: decided by the project lead on 2 January 2027 (D3-A, D3-R) |
 
 ## 1. Date of a measurement
 
@@ -50,3 +50,35 @@ GMP's contract needs no change: `medications` with status `provided` and no item
 
 **Accepted when** a patient without prescriptions gives `not_collected`, the same patient with the statement gives `provided` and
 no items, and adding a prescription lists it. `test_d5` covers the first case on GMP's side.
+
+## 4. Allergies that count at once, and a new plan after a change
+
+The project lead decided on 2 January 2027: an allergy that the patient enters is used at once; GMP then makes a new plan;
+dietary restrictions are not supported in this version. These are project decisions, no professional has reviewed them.
+Read from `fd4c18e`. Nothing of this is built in DMS or in the app.
+
+**System Backend**
+
+| What | Change |
+|---|---|
+| Use the allergy at once | `GMP_ACCEPT_UNREVIEWED_PATIENT_ALLERGIES=true` (default: off, `app/core/config.py`). No code change |
+| Restrictions that are already stored | `GMP_ACCEPT_UNREVIEWED_PATIENT_RESTRICTIONS=true` too. Otherwise a stored, unreviewed restriction, even "none", reaches GMP as unknown and blocks the plan. Keep the records: GMP still respects them |
+| A patient cannot remove a doctor's allergy | `PUT /me/patient-info/allergies` replaces the whole record today, also one that a doctor entered or reviewed, and marks it "patient reported". Needed: if the stored record is `clinician_entered` or `clinician_reviewed`, the patient may only **add**. Answer 409 when an allergy, or a free-text one, would disappear, or when "no allergies" is sent. Check it inside the same transaction that writes. Only a doctor removes one |
+| Who entered which allergy | The source belongs to the whole record today. After an addition by the patient, each allergy needs its own source, so that the doctor's part stays protected and the label is right |
+
+An allergy entered as free text, outside the 14 groups, still blocks the plan: GMP cannot check foods against it.
+
+**Patient app**
+
+| What | Change |
+|---|---|
+| Dietary restrictions | Hide the card and its form in `gmp_patient_info_screen.dart` (`_restrictionsCard`), and the words about restrictions in the introduction |
+| Label | For `patient_reported`: "Entered by the patient, not reviewed" in place of "waiting for review" (`pi_status_waiting_review`), in English and Arabic. Remove the note that GMP needs a review (`pi_gmp_needs_review`) for allergies |
+| A doctor's allergy | Show it without a way to remove it, and explain the 409 |
+| New plan | When `allergy_check` is `changed`: keep the meals hidden and call `POST /gmp/meal-plans/renew` with a new `request_id` and the `plan_id` shown. Repeat with the **same** id after a network failure |
+| Its answers | 200 / 201 with `plan`: show it. `refused` with `missing_meals`: say that no meal is available for these meal types. `refused` with an empty list: show the reason as for a normal request. 409 `conflict`: read the active plan again. 409 `on_hold`: the hold text. 503: try again later. Except after the first, the meals stay hidden |
+| Texts in `gmp_allergy.dart` | "changed" and "missing" tell the patient to speak to, or wait for, the doctor. They no longer fit |
+
+**Accepted when** a patient enters an allergy in the app and sees a new plan without that allergen, without a doctor; and a
+patient's request to remove a doctor's allergy is refused. `test_c1c` in `Backend/tests/test_gmp_cross_backend_scenarios.py` covers
+the two backends, with both settings on.

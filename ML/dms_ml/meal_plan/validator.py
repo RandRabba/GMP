@@ -38,6 +38,7 @@ from .policy import GenerationPolicy, is_production_policy
 from .category_rules import evaluate as evaluate_category, template_categories
 from .templates import TemplateRegistry, fits_slot, is_production_registry
 from .text_screen import engine_text_problem, medication_problem
+from .withdrawn import WITHDRAWN_FOODS
 
 VALIDATOR_VERSION = "1.0.0"
 HALF = Fraction(1, 2)
@@ -283,6 +284,8 @@ def _run(plan, request, snapshot, catalogue, registry, policy, c: _Checks, categ
             continue
         if prod and not REAL_FOOD_REF_RE.fullmatch(ref):
             c.fail("V04_food_refs", f"non-production food reference {ref}")
+        if ref in WITHDRAWN_FOODS:
+            c.fail("V05_food_provenance", f"{ref} is withdrawn")
         cat_food = catalogue.foods.get(ref)
         if cat_food is None:
             c.fail("V04_food_refs", f"{ref} is not in the catalogue")

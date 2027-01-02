@@ -26,6 +26,7 @@ from fractions import Fraction
 
 from .catalogue_review import ALLERGEN_CODES, FoodReview, reviewer_problem
 from .contracts import DIETARY_RESTRICTIONS, NUTRIENT_KEYS
+from .withdrawn import WITHDRAWN_FOODS
 
 
 def _raw_engine_value(raw: dict, key: str):
@@ -84,6 +85,8 @@ def check_published(catalogue, registry, source: dict, reviews: list, definition
         if len(rs) != 1 or rs[0].status != "approved" or rs[0].data_use != use:
             p.append(f"C1 {ref}: needs exactly one approved review of this data use")
             continue
+        if ref in WITHDRAWN_FOODS:
+            p.append(f"C1 {ref}: {WITHDRAWN_FOODS[ref]}")
         rv = rs[0]
         if rv.source_record_sha256 != rec.record_sha256:
             p.append(f"C1 {ref}: the source changed since the review")

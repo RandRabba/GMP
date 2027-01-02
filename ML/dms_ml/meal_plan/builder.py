@@ -60,6 +60,7 @@ from __future__ import annotations
 import hashlib
 from collections import Counter
 from dataclasses import dataclass, field, replace
+from itertools import combinations
 
 from .arithmetic import dec
 from .catalogue import FoodCatalogue
@@ -184,13 +185,16 @@ def build_days(request: GenerationRequest, targets: TargetSet, options: dict[str
     # Necessary condition (no search needed): within any `window` consecutive days a slot needs one meal per day and
     # each distinct meal may be used at most `cap` times, so distinct_meals x cap >= min(window, duration).
     # The same holds for any GROUP of slots sharing meals (a meal counts against one limit whichever slot uses it):
-    # |distinct meals of the group| x cap >= span x |group|. Checked per slot, per meal type and for the whole day.
+    # |distinct meals of the group| x cap >= span x |group|. Checked per slot, per meal type,
+    # then for every other group (small ones first) and the whole day, so that the refusal names the meals that are missing
+    # instead of ending at the search limit.
     span = min(window, request.duration_days)
     main_slots = [spec.slot_id for spec in request.slot_configuration.slots if spec.meal_type != "snack"]
     by_type: dict[str, list[str]] = {}
     for spec in request.slot_configuration.slots:
         by_type.setdefault(spec.meal_type, []).append(spec.slot_id)
-    groups = [[sid] for sid in slots] + [g for g in by_type.values() if len(g) > 1] + [list(slots)]
+    groups = [[sid] for sid in slots] + [g for g in by_type.values() if len(g) > 1]
+    groups += [g for n in range(2, len(slots) + 1) for g in map(list, combinations(slots, n)) if g not in groups]
     for group in groups:
         stats.prechecked_groups.append("+".join(group))
         distinct = len({o.variety_key for sid in group for o in options[sid]})

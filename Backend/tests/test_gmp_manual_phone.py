@@ -244,9 +244,10 @@ def test_only_the_manual_release_treats_the_added_foods_as_approved(tmp_path):
     by_hand = release_files(manual, treat_all_foods_as_approved=True)
     usual = release_files(plain)                              # afterwards: the manual one left nothing behind
     size = lambda r: (len(r["CATALOGUE"][1].foods), len(r["TEMPLATE_REGISTRY"][1].templates))           # noqa: E731
-    assert size(usual) == (39, 19) and size(by_hand) == (54, 26)
+    assert size(usual) == (39, 20) and size(by_hand) == (53, 29)         # without the withdrawn fava beans
     local = {t.template_id for t in by_hand["TEMPLATE_REGISTRY"][1].templates} - {t.template_id for t in usual["TEMPLATE_REGISTRY"][1].templates}
-    assert len(local) == 7 and "MT-RCP-0105" in local
+    assert len(local) == 9 and "MT-RCP-0107" in local and "MT-RCP-0105" not in local
+    assert not any("usda_fdc:173753" in r["CATALOGUE"][1].foods for r in (usual, by_hand))
     assert all(r["CATALOGUE"][1].catalogue_id == "gmp-released-synthetic-release" for r in (usual, by_hand))
     from dms_ml.meal_plan import catalogue, policy, templates
     assert not (catalogue.PRODUCTION_CATALOGUES or templates.PRODUCTION_TEMPLATE_REGISTRIES or policy.PRODUCTION_POLICIES)

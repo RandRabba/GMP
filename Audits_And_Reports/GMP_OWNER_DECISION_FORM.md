@@ -1,6 +1,6 @@
 # GMP: decision form
 
-For the project lead, the doctor and the nutrition specialist. **Only D8 and the Arabic names in D5-2 are decided (both on 30 December 2026). Everything else is open, and the form recommends nothing.** Version of 30 December 2026.
+For the project lead, the doctor and the nutrition specialist. **Decided by the project lead: D8 and the Arabic names in D5-2 (30 December 2026), and D3-A, D3-R and P18 (2 January 2027). None of this is a clinical approval. Everything else is open, and the form recommends nothing.** Version of 2 January 2027.
 
 **How to use it**
 
@@ -32,8 +32,8 @@ For the project lead, the doctor and the nutrition specialist. **Only D8 and the
 
 | Code | Question | Choices | Who | Decision | Decided by (name, role) | Date | Source or evidence |
 |---|---|---|---|---|---|---|---|
-| D3-A | May **allergies** that a patient entered be used before a doctor has reviewed them? | (a) yes (b) only "I have none" (c) no | DR, PL | | | | |
-| D3-R | The same for **dietary restrictions** | (a) yes (b) only "I have none" (c) no | DR, PL | | | | |
+| D3-A | May **allergies** that a patient entered be used before a doctor has reviewed them? | (a) yes (b) only "I have none" (c) no | DR, PL | (a) yes, at once | Project lead | 2027-01-02 | Written instruction of the project lead. Not a clinical approval: no professional has reviewed it |
+| D3-R | The same for **dietary restrictions** | (a) yes (b) only "I have none" (c) no | DR, PL | Not supported in this version. One that is recorded is still respected | Project lead | 2027-01-02 | Written instruction of the project lead. Not a clinical approval: no professional has reviewed it |
 | D4 | May GMP calculate nutrition targets with the values of section 4? | (a) yes, one activity factor for everyone (b) yes, with each patient's activity level; DMS must collect it first (c) no, a doctor enters them | DR or NS, PL | | | | |
 | D5-1 | Which food data may be used? | (a) Bahrain database, with a written licence (b) USDA only at first (c) another licensed source: name it | PL, NS, DO | | | | |
 | D5-2 | Who supplies Arabic names and local dishes? | Name | PL | **Arabic names:** the project lead supplies them. **Local dishes: still open** | Project lead | 2026-12-30 | The project lead reviewed the 58 names (39 foods, 19 meals) as a native speaker; they were drafted with an AI assistant. They are in `ML/data/release/gmp_release_settings_v1.json` |
@@ -84,7 +84,7 @@ They go into `ML/data/release/gmp_release_settings_v1.json`. While one is blank,
 |---|---|---|---|---|---|---|---|
 | P09 | `preservation.enabled`: keep the patient's own meals when they fit | yes | PL | | | | |
 | P10 | `preservation.accept_estimated_portions`: use portions that were only estimated | no | DR | | | | |
-| P18 | `require_known_restrictions`: dietary restrictions must be known | yes | DR | | | | |
+| P18 | `require_known_restrictions`: dietary restrictions must be known | no | DR | no | Project lead | 2027-01-02 | Written instruction of the project lead. Not a clinical approval: no professional has reviewed it |
 | P19 | `allow_ambiguous_basis`: use foods whose measurement basis is unclear | no | NS | | | | |
 | P20 | `max_candidates_per_slot`: portion sizes tried for each meal (technical) | 8 | PL | | | | |
 | P21 | `max_search_steps`: limit of the search (technical) | 200000 | PL | | | | |

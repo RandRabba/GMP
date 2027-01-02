@@ -208,6 +208,10 @@ class _AnsweredMeanwhile(Exception):
         self.record = record
 
 
+class _AnotherPlanIsActive(Exception):
+    """The plan to renew was replaced while the new one was being made."""
+
+
 def _hold_refusal(lib, request_id, uid, now):
     return _refusal(lib, request_id=request_id, patient_id=uid, now=now, stage="lifecycle", code="generation_on_hold",
                     field_name="hold", detail="plan generation is paused until a doctor evaluates and clears it")
@@ -248,11 +252,14 @@ def _answer_on_hold(lib, store, uid, request_id, fp, now, rec=None) -> Outcome:
 
 
 def request_plan(store, *, identity: VerifiedIdentity, request_id: str, duration_days: int, start_date: date,
-                 time_zone: str, source, engine: EngineConfig, now: datetime) -> Outcome:
+                 time_zone: str, source, engine: EngineConfig, now: datetime, renews: str | None = None) -> Outcome:
+    """``renews``: the plan that the new one takes the place of (renew_for_allergies); it must still be the active one."""
     lib = ml()
     uid = identity.uid
     body = {"request_id": request_id, "duration_days": duration_days, "start_date": start_date.isoformat(),
             "time_zone": time_zone}
+    if renews is not None:                                # not the date: a repeat on the next day is the same request
+        body = {"request_id": request_id, "renews": renews}
     fp = _fingerprint(body)
     # 1 idempotency -----------------------------------------------------------------------------------------------
     try:
@@ -323,6 +330,8 @@ def request_plan(store, *, identity: VerifiedIdentity, request_id: str, duration
             answered = plan_store.get_request_record(store, uid, request_id)     # after loading st: _answer_on_hold
             if answered is not None and answered["outcome"] == "on_hold":
                 raise _AnsweredMeanwhile(answered)
+            if renews is not None and st.active_plan_id != renews:
+                raise _AnotherPlanIsActive
             return lifecycle.activate_plan(st, lifecycle.next_version(
                 st, plan=result, trigger="patient_request", trigger_event_id=None, now=now), now)
         final = _commit(store, uid, now, activate)
@@ -334,6 +343,8 @@ def request_plan(store, *, identity: VerifiedIdentity, request_id: str, duration
         return _storage_failure(exc, "plan generation")
     except _AnsweredMeanwhile as exc:
         return _answer_on_hold(lib, store, uid, request_id, fp, now, exc.record)
+    except _AnotherPlanIsActive:
+        return Outcome("conflict", detail="another plan is active now", status=409)
     except lifecycle.LifecycleError:                   # a hold was set while generating
         return _answer_on_hold(lib, store, uid, request_id, fp, now)
     _record_outcome(store, uid, request_id, {"fingerprint": fp, "outcome": "generated", "plan_id": winner.plan_id})
@@ -509,6 +520,41 @@ def allergy_check(store, *, identity: VerifiedIdentity, plan, source) -> str:
     then, now = ((a.status, a.confirmed_none, frozenset(a.allergens))
                  for a in (snapshot.bundle.allergies, current.allergies))
     return "unchanged" if then == now else "changed"
+
+
+def renew_for_allergies(store, *, identity: VerifiedIdentity, request_id: str, plan_id: str, source, engine: EngineConfig,
+                        now: datetime) -> Outcome:
+    """A new plan of the same length from today, because the patient's allergies changed since ``plan_id`` was made.
+
+    The same steps as request_plan, with the patient's CURRENT data. Only the active plan can be renewed, and only after a
+    change. When no valid plan is found nothing is activated: the old plan stays stored and its allergy_check "changed"."""
+    try:
+        state = plan_store.load_state(store, identity.uid)
+        plan = plan_store.visible_plan(store, state, plan_id) if state is not None else None
+        if plan is None:
+            return Outcome("not_found", detail="No such meal plan", status=404)
+        answered = state.version_for_request(request_id) is not None \
+            or plan_store.get_request_record(store, identity.uid, request_id) is not None
+    except (StoreError, plan_store.PlanUnreadable) as exc:
+        return _storage_failure(exc, "plan renewal")
+    if not answered:                                      # a repeated request gets its stored answer from request_plan
+        if state.active_plan_id != plan_id:
+            return Outcome("conflict", detail="another plan is active now", status=409)
+        check = allergy_check(store, identity=identity, plan=plan, source=source)
+        if check == "unchanged":
+            return Outcome("conflict", detail="the allergies have not changed since this plan was made", status=409)
+        if check != "changed":
+            return Outcome("retryable_failure", detail="the allergies cannot be checked right now", status=503)
+    return request_plan(store, identity=identity, request_id=request_id, duration_days=plan.duration_days,
+                        start_date=now.astimezone(ZoneInfo(plan.time_zone)).date(), time_zone=plan.time_zone,
+                        source=source, engine=engine, now=now, renews=plan_id)
+
+
+def missing_meals(refusal) -> list[str]:
+    """The meal types for which a refused request found no, or not enough, allowed meals; empty for every other reason."""
+    slots = [s for r in refusal.reasons if r.code in ("no_candidate_for_slot", "no_valid_day")
+             and (r.field or "").startswith("slot.") for s in r.field.removeprefix("slot.").split("+")]
+    return list(dict.fromkeys(s.split("_")[0] for s in slots))
 
 
 # ------------------------------------------------------------------------------------------- assessment only

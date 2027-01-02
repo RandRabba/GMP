@@ -634,6 +634,26 @@ def test_c1b_with_the_setting_on_an_unreviewed_allergy_is_used_and_still_protect
     assert "allergy_information_missing" in reason_codes(gmp.refused(uid))
 
 
+def test_c1c_an_allergy_entered_after_the_plan_gives_a_new_plan_without_a_doctor(gmp, accepting_dms):
+    """Project lead, 2 January 2027: the allergy counts at once, and GMP makes a new plan. In DMS this needs the setting."""
+    gmp.source = SystemBackendClient(accepting_dms)
+    uid = ready_patient(snack=False, reviewed=False)
+    old = gmp.plan(uid)
+    put_info(uid, "allergies", allergic_to("tree_nuts"), reviewed=False)
+    def renew():
+        return gmp.post("/meal-plans/renew", uid, {"request_id": f"xb-{uuid.uuid4().hex}", "plan_id": old["plan_id"]})
+    res = renew()                                                        # too few meals: the meal types are named
+    assert res.status_code == 200 and "breakfast" in res.json()["missing_meals"], res.text
+    shown = gmp.get("/meal-plans/active", uid).json()
+    assert shown["plan"] == old and shown["allergy_check"] == "changed"  # the app hides the meals
+    add_safe_meals(uid)
+    res = renew()
+    assert res.status_code == 201, res.text
+    new = res.json()["plan"]
+    assert new["validation"]["passed"] and len(new["days"]) == 7 and gmp.active(uid) == new
+    assert_only_verified_foods(gmp, new, "tree_nuts")
+
+
 def test_c2_a_reviewed_allergy_reaches_the_engine_and_only_verified_foods_are_planned(gmp):
     uid = ready_patient("tree_nuts", snack=False)
     assert bundle(uid).allergies.allergens == ("tree_nuts",)

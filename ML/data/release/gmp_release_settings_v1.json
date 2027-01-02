@@ -3,7 +3,7 @@
   "_basis": {
     "preservation.enabled": "requirement: an existing confirmed meal that meets the patient's targets and restrictions is kept unchanged",
     "preservation.accept_estimated_portions": "requirement: estimated portions are not used without explicit acceptance (kept false)",
-    "require_known_restrictions": "requirement: missing information is never treated as compatible / allergen-free",
+    "require_known_restrictions": "project lead, 2027-01-02 (not a clinical approval): this version does not support dietary restrictions, so a patient without this information can get a plan. A restriction that is recorded is still respected, and one that GMP cannot read or that nobody reviewed still refuses the plan",
     "allow_ambiguous_basis": "engineering: only foods with a confirmed measurement basis (all released USDA foods have one)",
     "max_candidates_per_slot": "engineering: search breadth (proposal P20)",
     "max_search_steps": "engineering: search limit (proposal P21)",
@@ -100,7 +100,11 @@
     "MT-RCP-0206": "عدس مع برغل ولبن وبندورة",
     "MT-RCP-0305": "حمص حب بالطحينة وزيت الزيتون مع خبز عربي",
     "MT-SNK-0108": "تمر مجهول مع لبن",
-    "MT-SNK-0109": "برتقال مع جوز"
+    "MT-SNK-0109": "برتقال مع جوز",
+    "MT-RCP-0107": "حمص حب بزيت الزيتون مع بندورة وخيار",
+    "MT-RCP-0108": "بيض مسلوق مع بطاطا وبندورة",
+    "MT-RCP-0109": "شوفان مطبوخ بالماء مع موز وجوز",
+    "MT-SNK-0110": "برتقال مع تمر مجهول"
   },
   "sources": {
     "project-lead-arabic-names": {
@@ -110,7 +114,7 @@
       "supplied_by": "Project lead: reviewed as a native speaker, drafted with an AI assistant (decision D5-2)"
     },
     "project-lead-arabic-names-2027-01-02": {
-      "name": "Arabic names of the 15 foods and 7 meals added to GMP",
+      "name": "Arabic names of the 15 foods and 11 meals added to GMP",
       "version": "2027-01-02",
       "licence": "Supplied by the project lead for use in this project; no other licence is stated",
       "supplied_by": "Project lead: confirmed on 2027-01-02, drafted with an AI assistant (decision D5-2)"
@@ -197,7 +201,11 @@
     "MT-RCP-0206": "project-lead-arabic-names-2027-01-02",
     "MT-RCP-0305": "project-lead-arabic-names-2027-01-02",
     "MT-SNK-0108": "project-lead-arabic-names-2027-01-02",
-    "MT-SNK-0109": "project-lead-arabic-names-2027-01-02"
+    "MT-SNK-0109": "project-lead-arabic-names-2027-01-02",
+    "MT-RCP-0107": "project-lead-arabic-names-2027-01-02",
+    "MT-RCP-0108": "project-lead-arabic-names-2027-01-02",
+    "MT-RCP-0109": "project-lead-arabic-names-2027-01-02",
+    "MT-SNK-0110": "project-lead-arabic-names-2027-01-02"
   },
   "substitutions": [],
   "policy": {
@@ -218,7 +226,7 @@
     "condition_rules": null,
     "require_known_medications": null,
     "medication_rule": null,
-    "require_known_restrictions": true,
+    "require_known_restrictions": false,
     "allow_ambiguous_basis": false,
     "max_candidates_per_slot": 8,
     "max_search_steps": 200000,

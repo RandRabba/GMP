@@ -9,7 +9,8 @@ import pytest
 
 from dms_ml.meal_plan.release import _ARABIC, ReleaseRefused, build_release
 from dms_ml.meal_plan.text_screen import engine_text_problem
-from test_release import ALL, ALL_DEFS, CAND, EVID, PROP, settings
+from test_release import ALL, ALL_DEFS, ALL_EVID, CAND, EVID, PROP, settings
+from dms_ml.meal_plan.withdrawn import WITHDRAWN_FOODS, WITHDRAWN_MEALS
 
 ROOT = Path(__file__).resolve().parents[1]
 FORM = json.loads((ROOT / "data/release/gmp_release_settings_v1.json").read_text(encoding="utf-8"))
@@ -32,15 +33,15 @@ def differences(names):
 
 
 def test_every_food_and_every_meal_has_the_supplied_name_and_nothing_else_is_named():
-    assert (len(FOODS), len(MEALS), len(NAMES)) == (54, 26, 80)
+    assert (len(FOODS), len(MEALS), len(NAMES)) == (54, 30, 84)
     assert set(NAMES) == set(FOODS) | set(MEALS)
-    assert differences(NAMES) == {} and len(set(NAMES.values())) == 80
+    assert differences(NAMES) == {} and len(set(NAMES.values())) == 84
 
 
 def test_the_supplied_list_describes_the_foods_and_meals_gmp_has():
     """The id and the English name were supplied together: a name cannot belong to another food or meal."""
     assert {x["id"]: x["name_en"] for x in LISTED} == FOODS and len(LISTED) == 54
-    assert {x["recipe_id"]: x["name_en"] for x in LISTED_MEALS} == {d.recipe_id: d.name_en for d in ALL_DEFS} and len(LISTED_MEALS) == 26
+    assert {x["recipe_id"]: x["name_en"] for x in LISTED_MEALS} == {d.recipe_id: d.name_en for d in ALL_DEFS} and len(LISTED_MEALS) == 30
 
 
 @pytest.mark.parametrize("key", sorted(NAMES))
@@ -69,7 +70,7 @@ def test_every_name_passes_the_text_screen_of_the_release():
 def test_every_name_states_the_source_of_its_list_which_names_a_role_a_date_and_the_drafting():
     first, added = "project-lead-arabic-names", "project-lead-arabic-names-2027-01-02"
     later = {x["id"] for x in SUPPLIED["foods_added_2027_01_02"]} | {f"MT-{x['recipe_id']}" for x in SUPPLIED["meals_added_2027_01_02"]}
-    assert FORM["arabic_name_sources"] == {k: added if k in later else first for k in NAMES} and len(later) == 15 + 7
+    assert FORM["arabic_name_sources"] == {k: added if k in later else first for k in NAMES} and len(later) == 15 + 11
     assert {k: v["version"] for k, v in FORM["sources"].items()} == {first: "2026-12-30", added: "2027-01-02"}
     for source in FORM["sources"].values():
         assert "Project lead" in source["supplied_by"] and "AI assistant" in source["supplied_by"]
@@ -79,8 +80,8 @@ def test_a_synthetic_release_carries_all_names_and_keeps_every_english_name_and_
     approved = ALL.model_copy(update={"foods": tuple(f.model_copy(update={"approval_status": "approved"}) for f in ALL.foods)})
     plain = build_release(settings(), approved, EVID, ALL_DEFS, PROP)                    # SYNTHETIC: nobody approved a food
     named = build_release(settings(**{k: FORM[k] for k in PARTS}), approved, EVID, ALL_DEFS, PROP)
-    assert named.manifest["without_arabic_name"] == {"foods": 0, "templates": 0} and not named.excluded
-    assert set(named.catalogue.foods) == set(FOODS)
+    assert named.manifest["without_arabic_name"] == {"foods": 0, "templates": 0}
+    assert {t for t, _ in named.excluded} == set(WITHDRAWN_MEALS) and set(named.catalogue.foods) == set(FOODS) - set(WITHDRAWN_FOODS)
     for ref, food in named.catalogue.foods.items():
         assert (food.name_en, food.name_ar) == (FOODS[ref], NAMES[ref])
         assert food.model_copy(update={"name_ar": None}) == plain.catalogue.foods[ref]
@@ -92,7 +93,7 @@ def test_a_synthetic_release_carries_all_names_and_keeps_every_english_name_and_
 def test_a_name_is_not_an_approval():
     named = build_release(settings(**{k: FORM[k] for k in PARTS}), ALL, EVID, ALL_DEFS, PROP)
     assert set(named.catalogue.foods) == FIRST and len(named.manifest["excluded_foods"]) == 15
-    assert len(named.registry.templates) == 19 and len(named.excluded) == 7
+    assert len(named.registry.templates) == 20 and len(named.excluded) == 10        # the 19 first drafts and RCP-0109
 
 
 def test_the_names_release_nothing():

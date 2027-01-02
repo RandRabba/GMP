@@ -15,6 +15,7 @@ Modules (dependency order)
     targets.py        TargetSet checks for a request (path A) + approved-method registry (path B, EMPTY)
     eligibility.py    patient-level refusals (allergy status, targets, conditions, medications, ...)
     restrictions.py   food-level hard filters (usability, completeness, allergens, dietary restrictions)
+    withdrawn.py      foods and meals GMP does not offer, whatever their reviews say
     portions.py       portion scaling and adjustment within policy limits
     preservation.py   keep / minimally modify the patient's confirmed meals
     builder.py        slot options, ranking, single-day backtracking search, multi-day generation

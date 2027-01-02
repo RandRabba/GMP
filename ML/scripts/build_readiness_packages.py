@@ -4,7 +4,7 @@
     python scripts/build_readiness_packages.py [--docs <dir>] [--new-drafts]
 
 Reads the single sources of truth (pinned USDA Foundation source, Phase 3 food reviews and template definitions, the
-candidate allergen evidence set) and writes (deterministic):
+candidate allergen evidence: one file for the first 39 foods, one for the added ones) and writes (deterministic):
   data/candidate_catalogue/gmp_candidate_catalogue_v1.json    review view of every food (catalogue_candidate.py)
   data/candidate_catalogue/gmp_candidate_catalogue_sr_legacy_v1.json    the same for the SR Legacy foods, in their own file
   data/candidate_catalogue/gmp_candidate_catalogue_foundation_additions_v1.json    and for Foundation foods added later
@@ -24,8 +24,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from dms_ml.meal_plan.allergen_evidence import (ALLERGEN_GROUPS, AllergenEvidenceSet, conflicts,  # noqa: E402
-                                                evidence_problems, resolve)
+from dms_ml.meal_plan.allergen_evidence import (ALLERGEN_GROUPS, AllergenEvidenceSet, combine_evidence,  # noqa: E402
+                                                conflicts, evidence_problems, resolve)
 from dms_ml.meal_plan.catalogue_candidate import (build_candidate_catalogue, combine_catalogues,  # noqa: E402
                                                   validate_candidate_catalogue)
 from dms_ml.meal_plan.catalogue_recipes import RecipeDefinition  # noqa: E402
@@ -38,6 +38,7 @@ from dms_ml.meal_plan.policy_proposal import candidate_policy_proposal, undecide
 from dms_ml.meal_plan.template_candidate import validate_definitions  # noqa: E402
 
 EVIDENCE = ROOT / "data" / "allergen_evidence" / "gmp_allergen_evidence_candidate_v1.json"
+ADDED_EVIDENCE = ROOT / "data" / "allergen_evidence" / "gmp_allergen_evidence_additions_v1.json"
 OUT = {"catalogue": ROOT / "data" / "candidate_catalogue" / "gmp_candidate_catalogue_v1.json",
        "sr_legacy": ROOT / "data" / "candidate_catalogue" / "gmp_candidate_catalogue_sr_legacy_v1.json",
        "additions": ROOT / "data" / "candidate_catalogue" / "gmp_candidate_catalogue_foundation_additions_v1.json",
@@ -107,14 +108,16 @@ def build_additions() -> dict:
     """The foods added after the first 39, in files of their own, so that the first catalogue and its hash stay as they are.
     Validated together with it: an id, a source record or a name may be in one file only."""
     src, reviews, _, es, cat = build()[:5]
+    mine = AllergenEvidenceSet.model_validate_json(ADDED_EVIDENCE.read_text(encoding="utf-8"))
     made = {}
     for key, source in added_sources(src).items():
         drafts = [FoodReview.model_validate(r) for r in json.loads(DRAFTS[key].read_text(encoding="utf-8"))]
-        made[key] = build_candidate_catalogue(source, drafts, es, version="1.0.0",
+        made[key] = build_candidate_catalogue(source, drafts, mine, version="1.0.0",
                                               catalogue_id=f"gmp-candidate-catalogue-{key.replace('_', '-')}")
         reviews = reviews + drafts
     problems = validate_candidate_catalogue(combine_catalogues(cat, *made.values()),
-                                            combine_sources(src, load_usda_sr_legacy_source()), reviews, es)
+                                            combine_sources(src, load_usda_sr_legacy_source()), reviews,
+                                            combine_evidence(es, mine)) + evidence_problems(mine)
     if problems:
         raise SystemExit("problems of the added foods:\n" + "\n".join(problems))
     return made

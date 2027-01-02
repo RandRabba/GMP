@@ -10,6 +10,7 @@ documented evidence item with its own source and method, and every group without
                                                                               absent / unknown / conflict
     proposed_allergen_values(status) -> dict | None   the R1-scale values for catalogue_review.AllergenReview ONLY when
                                                       all 14 groups are resolved; never sets a review to "reviewed"
+    combine_evidence(first, *others)                  several evidence files as one set
     evidence_problems(evidence_set, catalogue_refs) -> list[str]             validation (empty = consistent)
 
 Statuses of one evidence item
@@ -205,6 +206,32 @@ def resolve(food_ref: str, es: AllergenEvidenceSet) -> FoodAllergenStatus:
         else:
             groups[g] = GroupResult("unknown", (), pending)
     return FoodAllergenStatus(food_ref, groups)
+
+
+def combine_evidence(first: AllergenEvidenceSet, *others: AllergenEvidenceSet) -> AllergenEvidenceSet:
+    """Several evidence files as one set (the files stay as they are). Every food has its evidence in ONE file, and a source
+    or method that two files name must be the same in both; anything else is refused."""
+    sets = (first, *others)
+    if len({s.data_use for s in sets}) != 1 or len({s.status for s in sets}) != 1:
+        raise ValueError("the evidence sets have another data use or status")
+    if len({s.evidence_set_id for s in sets}) != len(sets):
+        raise ValueError("the same evidence set is given twice")
+    foods: set[str] = set()
+    for s in sets:
+        mine = {e.food_ref for e in s.evidence}
+        if twice := sorted(mine & foods):
+            raise ValueError(f"the same food is in two evidence sets: {', '.join(twice)}")
+        foods |= mine
+    sources, methods = {}, {}
+    for s in sets:
+        for known, items, key in ((sources, s.sources, "source_id"), (methods, s.methods, "method_id")):
+            for x in items:
+                if known.setdefault(getattr(x, key), x) != x:
+                    raise ValueError(f"{getattr(x, key)} differs between the evidence sets")
+    return first.model_copy(update={
+        "evidence_set_id": f"{first.evidence_set_id}-combined", "sources": tuple(sources.values()),
+        "methods": tuple(methods.values()), "evidence": tuple(e for s in sets for e in s.evidence),
+        "notes": tuple(dict.fromkeys(n for s in sets for n in s.notes))})
 
 
 R1 = {"present": "contains", "may_contain": "may_contain", "absent": "does_not_contain"}
