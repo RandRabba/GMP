@@ -2,6 +2,8 @@
 
 30 December 2026, after the local score improvement task. All evidence uses synthetic data.
 
+**Note on four more lunch, dinner and snack drafts, 2 January 2027: no score changed.** With synthetic approvals, all 14 allergies and both tested pairs now get a 7-day plan. Nothing is approved. The evidence and its limits are in section 13.
+
 **Note on plans for patients with an allergy, 2 January 2027: no score changed.** GMP has allergen evidence for the 15 added foods, four more draft meals, a new plan after a changed allergy, and no fava beans. Nothing is approved, and the app and DMS do not use the new plan yet. The evidence and its limits are in section 12.
 
 **Note on the first tests on a real phone, 2 January 2027: no score changed.** The whole app ran on one Android phone against local test servers, with a test sign-in and synthetic data. R38 stays at 30%. The evidence and its limits are in section 10.
@@ -444,3 +446,13 @@ Seven local meals made from these foods were added the same day, so GMP now has 
 **Plans with synthetic approvals, 7 days:** when the variety rule allows a meal 7 times in 7 days, 13 of the 14 allergen groups, milk with gluten, and milk with tree nuts get a valid plan. Fish does not: one meal is left for lunch and dinner together. When the rule allows 4 times, no allergy gets a plan, because only one lunch is left.
 
 **Limits:** all of this is synthetic and was tested on one computer. DMS and the app need changes first (`Backend/integration/DMS_INTERFACES.md`, part 4). Decision REL-2 must be "ingredient_level", or patients with an allergy get no plan. More lunches are needed.
+
+## 13. Four more draft meals for patients with an allergy, without a score change
+
+2 January 2027. **No score, weight or rule changed:** 73.00 declared and 70.10 conservative, of 94.5 points. Nothing was approved.
+
+The project lead chose RCP-0207, RCP-0208 and RCP-0209 (lunch and dinner) and SNK-0111 (snack), with their amounts and Arabic names. They are drafts, and nobody has reviewed them. GMP now has 34 draft meals, 1 of them withdrawn ([ingredients and nutrition](GMP_SR_LEGACY_CANDIDATE_SOURCE.md)). They use existing foods and existing evidence only; no food, evidence, policy or engine rule changed, and the 30 earlier meals are unchanged. SNK-0111 uses only foods of the first 39, so it follows the release settings; the other three wait for the review of their foods.
+
+**Plans with synthetic approvals, 7 days:** all 14 allergen groups, milk with gluten, and milk with tree nuts get a valid plan, both when a meal may be used 7 times in 7 days and when it may be used 4 times. This replaces the result in section 12, where fish got no plan and no allergy got one at 4 times.
+
+**Limits:** all of this is synthetic and was tested on one computer. With a limit of 3, six of the 16 cases get no plan: breakfasts are missing for gluten, eggs, tree nuts and both pairs, and lunches and dinners for fish. The variety rule and decision REL-2 are still open, and DMS and the app still need their changes (section 12).

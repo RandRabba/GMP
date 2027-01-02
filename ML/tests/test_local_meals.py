@@ -1,4 +1,4 @@
-"""The eleven LOCAL MEALS the project lead chose on 2027-01-02: unreviewed drafts. RCP-0105 is withdrawn (fava beans).
+"""The fifteen LOCAL MEALS the project lead chose on 2027-01-02: unreviewed drafts. RCP-0105 is withdrawn (fava beans).
 
 The amounts are compared with the USDA household measures and the totals with a calculation that uses nothing of GMP.
 Every approval, patient and release in this file is SYNTHETIC and is written nowhere.
@@ -24,14 +24,14 @@ from dms_ml.meal_plan.withdrawn import FAVA as WITHDRAWN
 
 LOCAL = [d for d in ALL_DEFS if d not in DEFS]
 OFFERED = [d for d in LOCAL if d.recipe_id != "RCP-0105"]
-WITH_NEW = [d for d in OFFERED if any(c.food_ref in NEW for c in d.components)]      # RCP-0109 uses only earlier foods
+WITH_NEW = [d for d in OFFERED if any(c.food_ref in NEW for c in d.components)]      # RCP-0109 and SNK-0111: only earlier foods
 DRAFT = None                                            # USDA publishes no household measure: the amount is a draft
 TOMATO = (170457, 123, 'medium whole (2-3/5" dia)', 1)
 YOGURT = (170886, 113, "container (4 oz)", 1)           # USDA states this measure with the amount 0.5 and 113 g
 OIL = (171413, 4.5, "tsp", 1)
 WHITE_PITA = (174915, 60, 'pita, large (6-1/2" dia)', 1)
 CUCUMBER = (2346406, 50, DRAFT, 1)
-# meal -> type, then per component: FDC id, grams, the USDA measure it comes from, how many of that measure
+# meal -> type (or types), then per component: FDC id, grams, the USDA measure it comes from, how many of that measure
 EXPECTED = {
     "RCP-0105": ("breakfast", (173753, 85, "cup", 0.5), OIL, TOMATO, WHITE_PITA),
     "RCP-0106": ("breakfast", (2259796, 30, DRAFT, 1), (174916, 64, 'pita, large (6-1/2" dia)', 1), TOMATO, CUCUMBER),
@@ -40,10 +40,14 @@ EXPECTED = {
     "RCP-0109": ("breakfast", (2346396, 40, DRAFT, 1), (1105314, 115, "Peeled", 1), (2346394, 14, DRAFT, 1)),
     "RCP-0205": ("lunch", (171477, 86, "breast, bone and skin removed", 1), (169757, 158, "cup", 1), YOGURT, CUCUMBER),
     "RCP-0206": ("lunch", (172421, 99, "cup", 0.5), (170287, 182, "cup", 1), OIL, YOGURT, TOMATO),
+    "RCP-0207": (("lunch", "dinner"), (173757, 164, "cup", 1), (169757, 79, "cup", 0.5), TOMATO, OIL),
+    "RCP-0208": (("lunch", "dinner"), (172421, 198, "cup", 1), (2346403, 100, DRAFT, 1), (2258587, 50, DRAFT, 1), OIL),
+    "RCP-0209": (("lunch", "dinner"), (173757, 164, "cup", 1), (2346403, 100, DRAFT, 1), (1999632, 50, DRAFT, 1), OIL),
     "RCP-0305": ("dinner", (173757, 82, "cup", 0.5), (170189, 15, "tbsp", 1), OIL, WHITE_PITA),
     "SNK-0108": ("snack", (168191, 24, "date, pitted", 1), YOGURT),
     "SNK-0109": ("snack", (746771, 140, '2-7/8" dia', 1), (2346394, 14, DRAFT, 1)),
     "SNK-0110": ("snack", (746771, 140, '2-7/8" dia', 1), (168191, 24, "date, pitted", 1)),
+    "SNK-0111": ("snack", (746770, 160, "cubes", 1), (2346409, 100, DRAFT, 1)),
 }
 IDS = sorted(EXPECTED)
 NUMBERS = {"energy_kcal": ("208", "958"), "carbohydrate_g": ("205",), "protein_g": ("203",), "fat_g": ("204",), "fiber_g": ("291",)}
@@ -72,10 +76,10 @@ def usda_total(recipe_id, key):
 
 # ================================================================================================= the drafts
 def test_the_meals_are_the_chosen_ones_and_every_amount_has_its_source():
-    assert [d.recipe_id for d in LOCAL] == IDS and len(ALL_DEFS) == 30
+    assert [d.recipe_id for d in LOCAL] == IDS and len(ALL_DEFS) == 34
     for d in LOCAL:
         kind, *parts = EXPECTED[d.recipe_id]
-        assert d.meal_types == (kind,)
+        assert d.meal_types == ((kind,) if isinstance(kind, str) else kind)
         assert [(c.food_ref, c.quantity, c.unit) for c in d.components] == [(f"usda_fdc:{i}", g, "g") for i, g, *_ in parts]
         for c, (fdc, grams, measure, times) in zip(d.components, parts):
             if measure is DRAFT:
@@ -113,25 +117,30 @@ def test_the_totals_equal_an_independent_calculation_from_the_usda_values(recipe
 
 def test_a_fibre_value_that_usda_does_not_publish_leaves_the_total_incomplete():
     missing = {(i, k) for i in IDS for k in NUTRIENT_KEYS if usda_total(i, k) is None}
-    assert missing == {(i, "fiber_g") for i in ("RCP-0106", "RCP-0107", "RCP-0108", "RCP-0109", "RCP-0205")}
+    assert missing == {(i, "fiber_g") for i in ("RCP-0106", "RCP-0107", "RCP-0108", "RCP-0109", "RCP-0205",
+                                               "RCP-0208", "RCP-0209", "SNK-0111")}
 
 
 def test_the_validation_file_is_current_and_no_id_is_used_twice():
     assert json.loads(json.dumps(validate_definitions(LOCAL, ALL))) == REPORT
     every = validate_definitions(ALL_DEFS, ALL)
-    assert (len(every["templates"]), every["problems"], every["duplicate_ids"], every["approved"]) == (30, 0, [], 0)
+    assert (len(every["templates"]), every["problems"], every["duplicate_ids"], every["approved"]) == (34, 0, [], 0)
     assert validate_definitions([*ALL_DEFS, LOCAL[0]], ALL)["duplicate_ids"] == ["RCP-0105"]
 
 
-def test_the_19_earlier_meals_are_unchanged():
-    content = lambda path: hashlib.sha256(json.dumps(read(path), ensure_ascii=False, sort_keys=True,       # noqa: E731
-                                                     separators=(",", ":")).encode("utf-8")).hexdigest()
+def test_the_30_earlier_meals_are_unchanged():
+    digest = lambda x: hashlib.sha256(json.dumps(x, ensure_ascii=False, sort_keys=True,                    # noqa: E731
+                                                 separators=(",", ":")).encode("utf-8")).hexdigest()
+    content = lambda path: digest(read(path))                                                              # noqa: E731
+    earlier = [d for d in read("phase3_drafts/template_definitions_draft_local_meals.json")
+               if d["recipe_id"] not in ("RCP-0207", "RCP-0208", "RCP-0209", "SNK-0111")]
+    assert len(earlier) == 11 and digest(earlier) == "a906dad6e4ee51d6977b29ed443a709571aea11e83c3b217ab223d8e49bb99ee"
     assert len(DEFS) == 19
     assert content("phase3_drafts/template_definitions_draft.json") == "bf4e7bd8dc47d62a51e90adceb9243cef03e3278af83a3bdbf79788dad305540"
     assert content("candidate_templates/gmp_template_validation_v1.json") == "334e4f978a60328acaa82a40fb6dfc7cfe12fb0f819498312ee331fa8d05b063"
 
 
-def test_every_tool_reads_all_30_meals():
+def test_every_tool_reads_all_34_meals():
     wanted = [d.template_id for d in ALL_DEFS]
     assert [d.template_id for d in script("build_release").load_inputs()[2]] == wanted
     sheets = {s.name: s for s in script("food_meal_worksheet").sheets()}
@@ -155,14 +164,16 @@ def experiment():
 
 # ================================================================================================= the release
 def test_no_meal_with_an_unreviewed_food_is_released_today_and_the_others_stay_the_same():
-    """RCP-0109 uses only foods of the first 39, so it follows the release settings like the 19 earlier drafts."""
+    """RCP-0109 and SNK-0111 use only foods of the first 39, so they follow the release settings like the first 19 drafts."""
+    follow = {"MT-RCP-0109", "MT-SNK-0111"}
     before, after = (build_release(settings(), ALL, ALL_EVID, d, PROP) for d in (DEFS, ALL_DEFS))
     assert after.catalogue == before.catalogue
-    assert [t for t in after.registry.templates if t.template_id != "MT-RCP-0109"] == list(before.registry.templates)
+    assert [t for t in after.registry.templates if t.template_id not in follow] == list(before.registry.templates)
     assert {t: r.split(":")[0] for t, r in after.excluded} == \
         {**{d.template_id: "food_not_in_release" for d in WITH_NEW}, "MT-RCP-0105": "withdrawn"}
     strict = build_release(settings(include_draft_template_amounts=False), ALL, ALL_EVID, ALL_DEFS, PROP)
-    assert ("MT-RCP-0109", "draft_reference_amounts_not_released") in strict.excluded
+    assert follow <= {t.template_id for t in after.registry.templates}
+    assert {(t, "draft_reference_amounts_not_released") for t in follow} <= set(strict.excluded)
 
 
 @pytest.mark.parametrize("d, ref", [(d, c.food_ref) for d in OFFERED for c in d.components if c.food_ref in NEW],
@@ -193,7 +204,7 @@ def plan_from(monkeypatch, definitions, allergen=None, evidence=ALL_EVID):
 
 
 def only(d):
-    """The earlier meals, and this local meal as the only one of its type."""
+    """The first 19 meals, and this local meal as the only one of its (first) type."""
     return [d, *(x for x in DEFS if d.meal_types[0] not in x.meal_types)]
 
 
@@ -213,9 +224,9 @@ def test_a_seven_day_plan_with_the_meal_passes_the_independent_validator(monkeyp
     assert all(m.totals["fiber_g"].exact == complete for m in mine)                  # incomplete stays incomplete, also in a plan
 
 
-def test_all_29_offered_meals_together_give_a_valid_seven_day_plan_with_local_meals(monkeypatch):
+def test_all_33_offered_meals_together_give_a_valid_seven_day_plan_with_local_meals(monkeypatch):
     plan, used = plan_from(monkeypatch, ALL_DEFS)
-    assert isinstance(plan, MealPlan) and len(plan.days) == 7 and len(used["registry"].templates) == 29
+    assert isinstance(plan, MealPlan) and len(plan.days) == 7 and len(used["registry"].templates) == 33
     assert {m.template.template_id for m in meals_of(plan)} & {d.template_id for d in LOCAL}
     assert verify_meal_plan(plan, validated_at=fx.NOW, **used).passed
 

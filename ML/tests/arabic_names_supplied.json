@@ -90,6 +90,10 @@
     {"recipe_id": "RCP-0107", "name_en": "Whole chickpeas with olive oil, tomato and cucumber", "name_ar": "حمص حب بزيت الزيتون مع بندورة وخيار"},
     {"recipe_id": "RCP-0108", "name_en": "Boiled eggs with potato and tomato", "name_ar": "بيض مسلوق مع بطاطا وبندورة"},
     {"recipe_id": "RCP-0109", "name_en": "Rolled oats cooked in water with banana and walnuts", "name_ar": "شوفان مطبوخ بالماء مع موز وجوز"},
-    {"recipe_id": "SNK-0110", "name_en": "Navel orange with a Medjool date", "name_ar": "برتقال مع تمر مجهول"}
+    {"recipe_id": "SNK-0110", "name_en": "Navel orange with a Medjool date", "name_ar": "برتقال مع تمر مجهول"},
+    {"recipe_id": "RCP-0207", "name_en": "Whole chickpeas with white rice and tomato", "name_ar": "حمص حب مع أرز أبيض وبندورة"},
+    {"recipe_id": "RCP-0208", "name_en": "Lentils with potato and carrots", "name_ar": "عدس مع بطاطا وجزر"},
+    {"recipe_id": "RCP-0209", "name_en": "Whole chickpeas with potato and spinach", "name_ar": "حمص حب مع بطاطا وسبانخ"},
+    {"recipe_id": "SNK-0111", "name_en": "Cantaloupe with strawberries", "name_ar": "شمام مع فراولة"}
   ]
 }

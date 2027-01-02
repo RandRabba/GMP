@@ -104,7 +104,11 @@
     "MT-RCP-0107": "حمص حب بزيت الزيتون مع بندورة وخيار",
     "MT-RCP-0108": "بيض مسلوق مع بطاطا وبندورة",
     "MT-RCP-0109": "شوفان مطبوخ بالماء مع موز وجوز",
-    "MT-SNK-0110": "برتقال مع تمر مجهول"
+    "MT-SNK-0110": "برتقال مع تمر مجهول",
+    "MT-RCP-0207": "حمص حب مع أرز أبيض وبندورة",
+    "MT-RCP-0208": "عدس مع بطاطا وجزر",
+    "MT-RCP-0209": "حمص حب مع بطاطا وسبانخ",
+    "MT-SNK-0111": "شمام مع فراولة"
   },
   "sources": {
     "project-lead-arabic-names": {
@@ -114,7 +118,7 @@
       "supplied_by": "Project lead: reviewed as a native speaker, drafted with an AI assistant (decision D5-2)"
     },
     "project-lead-arabic-names-2027-01-02": {
-      "name": "Arabic names of the 15 foods and 11 meals added to GMP",
+      "name": "Arabic names of the 15 foods and 15 meals added to GMP",
       "version": "2027-01-02",
       "licence": "Supplied by the project lead for use in this project; no other licence is stated",
       "supplied_by": "Project lead: confirmed on 2027-01-02, drafted with an AI assistant (decision D5-2)"
@@ -205,7 +209,11 @@
     "MT-RCP-0107": "project-lead-arabic-names-2027-01-02",
     "MT-RCP-0108": "project-lead-arabic-names-2027-01-02",
     "MT-RCP-0109": "project-lead-arabic-names-2027-01-02",
-    "MT-SNK-0110": "project-lead-arabic-names-2027-01-02"
+    "MT-SNK-0110": "project-lead-arabic-names-2027-01-02",
+    "MT-RCP-0207": "project-lead-arabic-names-2027-01-02",
+    "MT-RCP-0208": "project-lead-arabic-names-2027-01-02",
+    "MT-RCP-0209": "project-lead-arabic-names-2027-01-02",
+    "MT-SNK-0111": "project-lead-arabic-names-2027-01-02"
   },
   "substitutions": [],
   "policy": {
