@@ -19,12 +19,12 @@ from __future__ import annotations
 import re
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_serializer
 
 from .allergen_evidence import ALLERGEN_GROUPS, AllergenEvidenceSet, resolve
 from .catalogue_review import FoodReview
-from .catalogue_source_usda import ENGINE_UNITS
-from .contracts import ID, NUTRIENT_KEYS, SEMVER, Contract, DataUse, sha256_of
+from .catalogue_source_usda import ENGINE_UNITS, SrLegacy
+from .contracts import ID, NUTRIENT_KEYS, SEMVER, Contract, DataUse, _drop_none, sha256_of
 
 CANDIDATE_CATALOGUE_VERSION = "1.0.0"
 
@@ -73,6 +73,11 @@ class CandidateFood(Contract):
     review_status: str
     approval_status: Literal["not_approved", "approved"]
     production_usable: bool = False
+    source_release: SrLegacy | None = Field(None, description="None = USDA Foundation")
+
+    @model_serializer(mode="wrap")
+    def _ser(self, handler):
+        return _drop_none(handler(self), ("source_release",))
 
 
 class CandidateCatalogue(Contract):
@@ -142,10 +147,22 @@ def build_candidate_catalogue(source: dict, reviews: list[FoodReview], evidence:
                           "values_needing_acceptance": sum(1 for k in NUTRIENT_KEYS if nutrients[k].needs_acceptance),
                           "household_measures": len(portions)},
             review_status=rv.status, approval_status="approved" if rv.status == "approved" else "not_approved",
-            production_usable=False))
+            production_usable=False, source_release=rec.source_release))
     return CandidateCatalogue(catalogue_id=catalogue_id, version=version, data_use=data_use,
                               allergen_evidence=f"{evidence.evidence_set_id}@{evidence.version} {evidence.sha256}",
                               foods=tuple(foods))
+
+
+def combine_catalogues(first: CandidateCatalogue, *others: CandidateCatalogue) -> CandidateCatalogue:
+    """The candidate files as one catalogue (the files stay as they are). Refuses a food that is in two of them."""
+    foods = first.foods
+    for other in others:
+        if twice := sorted({f.canonical_id for f in foods} & {f.canonical_id for f in other.foods}):
+            raise ValueError(f"the same food is in two candidate catalogues: {', '.join(twice)}")
+        if (first.data_use, first.allergen_evidence) != (other.data_use, other.allergen_evidence):
+            raise ValueError("the candidate catalogues have another data use or allergen evidence set")
+        foods += other.foods
+    return first.model_copy(update={"catalogue_id": f"{first.catalogue_id}-combined", "foods": foods})
 
 
 def _norm(name: str) -> str:
@@ -174,6 +191,8 @@ def validate_candidate_catalogue(cat: CandidateCatalogue, source: dict, reviews:
             continue
         if f.source_record_sha256 != rec.record_sha256:
             p.append(f"{f.canonical_id}: source record changed")
+        if f.source_release != rec.source_release:
+            p.append(f"{f.canonical_id}: names another release than its source record")
         if f.basis_unit not in ("g", "ml") or (f.basis_amount, f.basis_unit) != (rec.raw_basis()[0], rec.raw_basis()[1]):
             p.append(f"{f.canonical_id}: basis differs from the source or unsupported unit")
         for k in NUTRIENT_KEYS:

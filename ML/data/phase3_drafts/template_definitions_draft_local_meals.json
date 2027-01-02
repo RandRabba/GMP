@@ -1,0 +1,495 @@
+[
+ {
+  "aliases": [],
+  "approved": null,
+  "categories": [
+   {
+    "category": "breakfast",
+    "reason": "Pulses with bread and a vegetable are a common breakfast composition.",
+    "reviewed_at": null,
+    "reviewed_by": null,
+    "status": "proposed"
+   }
+  ],
+  "components": [
+   {
+    "component_id": "c1",
+    "food_ref": "usda_fdc:173753",
+    "quantity": 85.0,
+    "quantity_source": "usda: 1/2 cup (1 cup = 170 g)",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c2",
+    "food_ref": "usda_fdc:171413",
+    "quantity": 4.5,
+    "quantity_source": "usda: 1 tsp = 4.5 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c3",
+    "food_ref": "usda_fdc:170457",
+    "quantity": 123.0,
+    "quantity_source": "usda: 1 medium whole (2-3/5\" dia) = 123 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c4",
+    "food_ref": "usda_fdc:174915",
+    "quantity": 60.0,
+    "quantity_source": "usda: 1 large pita (6-1/2\" dia) = 60 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   }
+  ],
+  "composition_method": "calculated_from_ingredients",
+  "data_use": "production",
+  "kind": "recipe",
+  "meal_types": [
+   "breakfast"
+  ],
+  "method_text": "Beans weighed COOKED (USDA record: boiled, without salt); olive oil added uncooked; tomato raw. Lemon, garlic and added salt are not included.",
+  "name_ar": null,
+  "name_en": "Boiled fava beans with olive oil, tomato and white pita bread",
+  "recipe_id": "RCP-0105",
+  "regions": [],
+  "rejection": null,
+  "reviewed": null,
+  "serving": null,
+  "sources": [
+   "USDA FoodData Central SR Legacy 2018-04 (CC0 1.0): ingredient records as cited per component",
+   "Composition and amounts chosen by the project lead on 2027-01-02, categories by the GMP engineering team: PROPOSED DRAFT for the doctor's review - not clinically approved"
+  ],
+  "status": "needs_review",
+  "unlinked_ingredients": [],
+  "version": "0.1.0"
+ },
+ {
+  "aliases": [],
+  "approved": null,
+  "categories": [
+   {
+    "category": "breakfast",
+    "reason": "Cheese + bread + vegetables is a common breakfast composition.",
+    "reviewed_at": null,
+    "reviewed_by": null,
+    "status": "proposed"
+   }
+  ],
+  "components": [
+   {
+    "component_id": "c1",
+    "food_ref": "usda_fdc:2259796",
+    "quantity": 30.0,
+    "quantity_source": "PROPOSED DRAFT amount (USDA publishes no household measure for this record) - requires review",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c2",
+    "food_ref": "usda_fdc:174916",
+    "quantity": 64.0,
+    "quantity_source": "usda: 1 large pita (6-1/2\" dia) = 64 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c3",
+    "food_ref": "usda_fdc:170457",
+    "quantity": 123.0,
+    "quantity_source": "usda: 1 medium whole (2-3/5\" dia) = 123 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c4",
+    "food_ref": "usda_fdc:2346406",
+    "quantity": 50.0,
+    "quantity_source": "PROPOSED DRAFT amount (USDA publishes no household measure for this record) - requires review",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   }
+  ],
+  "composition_method": "calculated_from_ingredients",
+  "data_use": "production",
+  "kind": "recipe",
+  "meal_types": [
+   "breakfast"
+  ],
+  "method_text": "Served cold; vegetables raw. Lemon, garlic and added salt are not included.",
+  "name_ar": null,
+  "name_en": "Feta cheese with whole-wheat pita bread, tomato and cucumber",
+  "recipe_id": "RCP-0106",
+  "regions": [],
+  "rejection": null,
+  "reviewed": null,
+  "serving": null,
+  "sources": [
+   "USDA FoodData Central SR Legacy 2018-04 (CC0 1.0): ingredient records as cited per component",
+   "USDA FoodData Central Foundation Foods 2026-10-29 (CC0 1.0): ingredient records as cited per component",
+   "Composition and amounts chosen by the project lead on 2027-01-02, categories by the GMP engineering team: PROPOSED DRAFT for the doctor's review - not clinically approved"
+  ],
+  "status": "needs_review",
+  "unlinked_ingredients": [],
+  "version": "0.1.0"
+ },
+ {
+  "aliases": [],
+  "approved": null,
+  "categories": [
+   {
+    "category": "lunch",
+    "reason": "Protein + grain + vegetable is a complete main meal.",
+    "reviewed_at": null,
+    "reviewed_by": null,
+    "status": "proposed"
+   }
+  ],
+  "components": [
+   {
+    "component_id": "c1",
+    "food_ref": "usda_fdc:171477",
+    "quantity": 86.0,
+    "quantity_source": "usda: 1/2 breast, bone and skin removed = 86 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c2",
+    "food_ref": "usda_fdc:169757",
+    "quantity": 158.0,
+    "quantity_source": "usda: 1 cup = 158 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c3",
+    "food_ref": "usda_fdc:170886",
+    "quantity": 113.0,
+    "quantity_source": "usda: one 4 oz container = 113 g (published as amount 0.5, 'container (4 oz)')",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c4",
+    "food_ref": "usda_fdc:2346406",
+    "quantity": 50.0,
+    "quantity_source": "PROPOSED DRAFT amount (USDA publishes no household measure for this record) - requires review",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   }
+  ],
+  "composition_method": "calculated_from_ingredients",
+  "data_use": "production",
+  "kind": "recipe",
+  "meal_types": [
+   "lunch"
+  ],
+  "method_text": "Chicken and rice weighed COOKED (USDA records: roasted meat without skin; rice cooked without salt); cucumber raw. No added fat. Lemon, garlic and added salt are not included.",
+  "name_ar": null,
+  "name_en": "Roasted chicken breast with white rice, plain low-fat yogurt and cucumber",
+  "recipe_id": "RCP-0205",
+  "regions": [],
+  "rejection": null,
+  "reviewed": null,
+  "serving": null,
+  "sources": [
+   "USDA FoodData Central SR Legacy 2018-04 (CC0 1.0): ingredient records as cited per component",
+   "USDA FoodData Central Foundation Foods 2026-10-29 (CC0 1.0): ingredient records as cited per component",
+   "Composition and amounts chosen by the project lead on 2027-01-02, categories by the GMP engineering team: PROPOSED DRAFT for the doctor's review - not clinically approved"
+  ],
+  "status": "needs_review",
+  "unlinked_ingredients": [],
+  "version": "0.1.0"
+ },
+ {
+  "aliases": [],
+  "approved": null,
+  "categories": [
+   {
+    "category": "lunch",
+    "reason": "Pulses + grain + vegetable is a complete main meal.",
+    "reviewed_at": null,
+    "reviewed_by": null,
+    "status": "proposed"
+   }
+  ],
+  "components": [
+   {
+    "component_id": "c1",
+    "food_ref": "usda_fdc:172421",
+    "quantity": 99.0,
+    "quantity_source": "usda: 1/2 cup (1 cup = 198 g)",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c2",
+    "food_ref": "usda_fdc:170287",
+    "quantity": 182.0,
+    "quantity_source": "usda: 1 cup = 182 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c3",
+    "food_ref": "usda_fdc:171413",
+    "quantity": 4.5,
+    "quantity_source": "usda: 1 tsp = 4.5 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c4",
+    "food_ref": "usda_fdc:170886",
+    "quantity": 113.0,
+    "quantity_source": "usda: one 4 oz container = 113 g (published as amount 0.5, 'container (4 oz)')",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c5",
+    "food_ref": "usda_fdc:170457",
+    "quantity": 123.0,
+    "quantity_source": "usda: 1 medium whole (2-3/5\" dia) = 123 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   }
+  ],
+  "composition_method": "calculated_from_ingredients",
+  "data_use": "production",
+  "kind": "recipe",
+  "meal_types": [
+   "lunch"
+  ],
+  "method_text": "Lentils and bulgur weighed COOKED (USDA records); olive oil added uncooked; tomato raw. Lemon, garlic and added salt are not included.",
+  "name_ar": null,
+  "name_en": "Lentils and bulgur with olive oil, plain low-fat yogurt and tomato",
+  "recipe_id": "RCP-0206",
+  "regions": [],
+  "rejection": null,
+  "reviewed": null,
+  "serving": null,
+  "sources": [
+   "USDA FoodData Central SR Legacy 2018-04 (CC0 1.0): ingredient records as cited per component",
+   "Composition and amounts chosen by the project lead on 2027-01-02, categories by the GMP engineering team: PROPOSED DRAFT for the doctor's review - not clinically approved"
+  ],
+  "status": "needs_review",
+  "unlinked_ingredients": [],
+  "version": "0.1.0"
+ },
+ {
+  "aliases": [],
+  "approved": null,
+  "categories": [
+   {
+    "category": "dinner",
+    "reason": "Pulses with bread are a common light evening meal.",
+    "reviewed_at": null,
+    "reviewed_by": null,
+    "status": "proposed"
+   }
+  ],
+  "components": [
+   {
+    "component_id": "c1",
+    "food_ref": "usda_fdc:173757",
+    "quantity": 82.0,
+    "quantity_source": "usda: 1/2 cup (1 cup = 164 g)",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c2",
+    "food_ref": "usda_fdc:170189",
+    "quantity": 15.0,
+    "quantity_source": "usda: 1 tbsp = 15 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c3",
+    "food_ref": "usda_fdc:171413",
+    "quantity": 4.5,
+    "quantity_source": "usda: 1 tsp = 4.5 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c4",
+    "food_ref": "usda_fdc:174915",
+    "quantity": 60.0,
+    "quantity_source": "usda: 1 large pita (6-1/2\" dia) = 60 g",
+    "role": "ingredient",
+    "scalable": true,
+    "unit": "g"
+   }
+  ],
+  "composition_method": "calculated_from_ingredients",
+  "data_use": "production",
+  "kind": "recipe",
+  "meal_types": [
+   "dinner"
+  ],
+  "method_text": "Chickpeas weighed COOKED (USDA record: boiled, without salt); tahini and olive oil added uncooked. Lemon, garlic and added salt are not included.",
+  "name_ar": null,
+  "name_en": "Whole chickpeas with tahini, olive oil and white pita bread",
+  "recipe_id": "RCP-0305",
+  "regions": [],
+  "rejection": null,
+  "reviewed": null,
+  "serving": null,
+  "sources": [
+   "USDA FoodData Central SR Legacy 2018-04 (CC0 1.0): ingredient records as cited per component",
+   "Composition and amounts chosen by the project lead on 2027-01-02, categories by the GMP engineering team: PROPOSED DRAFT for the doctor's review - not clinically approved"
+  ],
+  "status": "needs_review",
+  "unlinked_ingredients": [],
+  "version": "0.1.0"
+ },
+ {
+  "aliases": [],
+  "approved": null,
+  "categories": [
+   {
+    "category": "morning_snack",
+    "reason": "Fruit with yogurt is a common mid-morning snack.",
+    "reviewed_at": null,
+    "reviewed_by": null,
+    "status": "proposed"
+   },
+   {
+    "category": "afternoon_snack",
+    "reason": "Also a common afternoon snack.",
+    "reviewed_at": null,
+    "reviewed_by": null,
+    "status": "proposed"
+   }
+  ],
+  "components": [
+   {
+    "component_id": "c1",
+    "food_ref": "usda_fdc:168191",
+    "quantity": 24.0,
+    "quantity_source": "usda: 1 date, pitted = 24 g",
+    "role": "food",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c2",
+    "food_ref": "usda_fdc:170886",
+    "quantity": 113.0,
+    "quantity_source": "usda: one 4 oz container = 113 g (published as amount 0.5, 'container (4 oz)')",
+    "role": "food",
+    "scalable": true,
+    "unit": "g"
+   }
+  ],
+  "composition_method": "food_combination",
+  "data_use": "production",
+  "kind": "snack",
+  "meal_types": [
+   "snack"
+  ],
+  "method_text": "One pitted date; nothing is cooked. Lemon, garlic and added salt are not included.",
+  "name_ar": null,
+  "name_en": "Medjool date with plain low-fat yogurt",
+  "recipe_id": "SNK-0108",
+  "regions": [],
+  "rejection": null,
+  "reviewed": null,
+  "serving": null,
+  "sources": [
+   "USDA FoodData Central SR Legacy 2018-04 (CC0 1.0): ingredient records as cited per component",
+   "Composition and amounts chosen by the project lead on 2027-01-02, categories by the GMP engineering team: PROPOSED DRAFT for the doctor's review - not clinically approved"
+  ],
+  "status": "needs_review",
+  "unlinked_ingredients": [],
+  "version": "0.1.0"
+ },
+ {
+  "aliases": [],
+  "approved": null,
+  "categories": [
+   {
+    "category": "morning_snack",
+    "reason": "Fruit with a small portion of nuts is a common between-meal snack.",
+    "reviewed_at": null,
+    "reviewed_by": null,
+    "status": "proposed"
+   },
+   {
+    "category": "afternoon_snack",
+    "reason": "The same snack suits the gap between lunch and dinner.",
+    "reviewed_at": null,
+    "reviewed_by": null,
+    "status": "proposed"
+   }
+  ],
+  "components": [
+   {
+    "component_id": "c1",
+    "food_ref": "usda_fdc:746771",
+    "quantity": 140.0,
+    "quantity_source": "usda: 1 fruit (each, 2-7/8\" dia) = 140 g",
+    "role": "food",
+    "scalable": true,
+    "unit": "g"
+   },
+   {
+    "component_id": "c2",
+    "food_ref": "usda_fdc:2346394",
+    "quantity": 14.0,
+    "quantity_source": "PROPOSED DRAFT amount (USDA publishes no household measure for this record) - requires review",
+    "role": "food",
+    "scalable": true,
+    "unit": "g"
+   }
+  ],
+  "composition_method": "food_combination",
+  "data_use": "production",
+  "kind": "snack",
+  "meal_types": [
+   "snack"
+  ],
+  "method_text": "Orange and walnuts raw; nothing is cooked. Lemon, garlic and added salt are not included.",
+  "name_ar": null,
+  "name_en": "Navel orange with walnuts",
+  "recipe_id": "SNK-0109",
+  "regions": [],
+  "rejection": null,
+  "reviewed": null,
+  "serving": null,
+  "sources": [
+   "USDA FoodData Central Foundation Foods 2026-10-29 (CC0 1.0): ingredient records as cited per component",
+   "Composition and amounts chosen by the project lead on 2027-01-02, categories by the GMP engineering team: PROPOSED DRAFT for the doctor's review - not clinically approved"
+  ],
+  "status": "needs_review",
+  "unlinked_ingredients": [],
+  "version": "0.1.0"
+ }
+]

@@ -418,3 +418,9 @@ Phone: OPPO A74 (CPH2219), Android 13, ColorOS 13, connected by USB. `Backend/in
 | "No answer from the System Backend" | Caused by the test server's own switch, which sends GMP to an address where nothing answers |
 
 **Limits:** one phone and one debug build. Real sign-in, hosted servers, a mobile network and a release build are not tested. Sending the app to the background and back was not tested on the phone. No doctor has reviewed the texts.
+
+## 11. Fifteen more candidate foods and seven draft meals, without a score change
+
+2 January 2027. **No score, weight or rule changed.** Fifteen foods were added as candidates, 13 from USDA SR Legacy (April 2018) and 2 from USDA Foundation Foods: [source, foods and limits](GMP_SR_LEGACY_CANDIDATE_SOURCE.md). GMP now has 54 candidate foods. The new ones are not reviewed or approved, and their allergens are unknown. A release leaves out every one of them, whatever its source, until its food review is approved. The project lead confirmed their Arabic names, so all 54 foods and all meals have one; R17 stays at 60%, because no catalogue is released. The 39 earlier foods, the 19 earlier meals and their hashes are unchanged.
+
+Seven local meals made from these foods were added the same day, so GMP now has 26 draft meals. They are drafts: the amounts are engineering drafts for review, nobody has reviewed them, and none is released while one of its foods has no approved review.

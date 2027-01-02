@@ -1,0 +1,328 @@
+{
+ "allergen_evidence": "gmp-allergen-evidence@1.0.0 a13c1ce9c0e65b7d801887a10039644352282e1f70df80972f91adb9da7ba2af",
+ "catalogue_id": "gmp-candidate-catalogue-additions",
+ "data_use": "production",
+ "foods": [
+  {
+   "aliases": [],
+   "allergens": {
+    "celery": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "cereals_containing_gluten": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "crustaceans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "eggs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "fish": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "lupin": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "milk": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "molluscs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "mustard": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "peanuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sesame": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "soybeans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sulphites": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "tree_nuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    }
+   },
+   "approval_status": "not_approved",
+   "basis_amount": 100.0,
+   "basis_unit": "g",
+   "canonical_id": "usda_fdc:2259796",
+   "completeness": {
+    "allergen_conflicts": 0,
+    "allergen_groups_resolved": 0,
+    "allergen_groups_unknown": 14,
+    "engine_nutrients_reported": 4,
+    "household_measures": 0,
+    "missing_nutrients": [
+     "fiber_g"
+    ],
+    "values_needing_acceptance": 1
+   },
+   "composition": "processed_or_multi_ingredient",
+   "ingredients": [],
+   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "name_ar": null,
+   "name_en": "Cheese, feta, whole milk, crumbled",
+   "nutrients": {
+    "carbohydrate_g": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "205",
+     "state": "reported",
+     "unit": "G",
+     "value": 5.58318
+    },
+    "energy_kcal": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": true,
+     "source_nutrient": "958",
+     "state": "reported",
+     "unit": "KCAL",
+     "value": 273.472498
+    },
+    "fat_g": {
+     "basis": "measured",
+     "derivation_code": "A",
+     "needs_acceptance": false,
+     "source_nutrient": "204",
+     "state": "reported",
+     "unit": "G",
+     "value": 19.08
+    },
+    "fiber_g": {
+     "basis": null,
+     "derivation_code": null,
+     "needs_acceptance": false,
+     "source_nutrient": null,
+     "state": "not_reported",
+     "unit": "G",
+     "value": null
+    },
+    "protein_g": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "203",
+     "state": "reported",
+     "unit": "G",
+     "value": 19.70782
+    }
+   },
+   "portions": [],
+   "production_usable": false,
+   "quality_flags": [
+    "info:USDA_CALCULATED_NC:energy_kcal",
+    "medium:USDA_ALTERNATIVE_NUTRIENT_958:energy_kcal",
+    "info:USDA_CALCULATED_NC:carbohydrate_g",
+    "info:USDA_CALCULATED_NC:protein_g"
+   ],
+   "review_status": "imported",
+   "source": "usda_fdc",
+   "source_category": "Dairy and Egg Products",
+   "source_record_id": "2259796",
+   "source_record_sha256": "9d4f42919c25fb2a608cfcab27239142f398a69ebd514244b69e1b3ea3884970"
+  },
+  {
+   "aliases": [],
+   "allergens": {
+    "celery": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "cereals_containing_gluten": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "crustaceans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "eggs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "fish": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "lupin": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "milk": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "molluscs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "mustard": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "peanuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sesame": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "soybeans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sulphites": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "tree_nuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    }
+   },
+   "approval_status": "not_approved",
+   "basis_amount": 100.0,
+   "basis_unit": "g",
+   "canonical_id": "usda_fdc:746771",
+   "completeness": {
+    "allergen_conflicts": 0,
+    "allergen_groups_resolved": 0,
+    "allergen_groups_unknown": 14,
+    "engine_nutrients_reported": 5,
+    "household_measures": 2,
+    "missing_nutrients": [],
+    "values_needing_acceptance": 0
+   },
+   "composition": "processed_or_multi_ingredient",
+   "ingredients": [],
+   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "name_ar": null,
+   "name_en": "Oranges, raw, navels",
+   "nutrients": {
+    "carbohydrate_g": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "205",
+     "state": "reported",
+     "unit": "G",
+     "value": 11.8
+    },
+    "energy_kcal": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "208",
+     "state": "reported",
+     "unit": "KCAL",
+     "value": 47.0
+    },
+    "fat_g": {
+     "basis": "measured",
+     "derivation_code": "A",
+     "needs_acceptance": false,
+     "source_nutrient": "204",
+     "state": "reported",
+     "unit": "G",
+     "value": 0.15
+    },
+    "fiber_g": {
+     "basis": "measured",
+     "derivation_code": "A",
+     "needs_acceptance": false,
+     "source_nutrient": "291",
+     "state": "reported",
+     "unit": "G",
+     "value": 2.0
+    },
+    "protein_g": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "203",
+     "state": "reported",
+     "unit": "G",
+     "value": 0.91
+    }
+   },
+   "portions": [
+    {
+     "description": "1.0 cup sections no membranes",
+     "gram_weight": 165.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 each 2-7/8\" dia",
+     "gram_weight": 140.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    }
+   ],
+   "production_usable": false,
+   "quality_flags": [
+    "info:USDA_CALCULATED_NC:energy_kcal",
+    "info:USDA_CALCULATED_NC:carbohydrate_g",
+    "info:USDA_CALCULATED_NC:protein_g"
+   ],
+   "review_status": "imported",
+   "source": "usda_fdc",
+   "source_category": "Fruits and Fruit Juices",
+   "source_record_id": "746771",
+   "source_record_sha256": "f01ab517b61e4bd017435559b7c0fc9db15e4f4f799bc0868a74777d6e2fae2b"
+  }
+ ],
+ "schema_version": "1.0.0",
+ "status": "candidate",
+ "version": "1.0.0"
+}

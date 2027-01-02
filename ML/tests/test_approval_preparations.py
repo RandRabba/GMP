@@ -90,8 +90,8 @@ def test_the_result_file_is_new_and_never_among_the_librarys_data(tmp_path, caps
 def test_the_worksheet_has_every_food_and_meal_and_no_missing_value_became_zero():
     foods, evidence, meals, _ = ws.load_inputs()
     by = {s.name: s for s in ws.sheets()}
-    assert {k: len(s.rows) for k, s in by.items()} == {"Foods": 39, "Meals": 19, "Meal quantities": 51, "Arabic names": 58,
-                                                      "Restrictions": 39, "Allergens": 39 * len(ALLERGEN_CODES)}
+    assert {k: len(s.rows) for k, s in by.items()} == {"Foods": 54, "Meals": 26, "Meal quantities": 76, "Arabic names": 80,
+                                                      "Restrictions": 54, "Allergens": 54 * len(ALLERGEN_CODES)}    # 39 + 15 and 19 + 7 added later
     first = by["Foods"].columns.index("Energy (kcal)")
     for food, row in zip(foods.foods, by["Foods"].rows):
         for k, shown in zip(NUTRIENT_KEYS, row[first:]):
@@ -100,15 +100,16 @@ def test_the_worksheet_has_every_food_and_meal_and_no_missing_value_became_zero(
     present = {(e.food_ref, e.allergen.replace("_", " ")) for e in evidence.evidence if e.status == "present"}
     assert {(r[0], r[2]) for r in by["Allergens"].rows if r[3] == "present"} == present
     assert {r[3] for r in by["Allergens"].rows} == {"present", "unknown"}                # an unapproved "absent" stays unknown
-    assert sum(r[6].startswith("draft") for r in by["Meal quantities"].rows) == 29
+    assert sum(r[6].startswith("draft") for r in by["Meal quantities"].rows) == 29 + 4
     assert all(r[7].startswith("usda") for r in by["Meal quantities"].rows if not r[6].startswith("draft"))
 
 
 def test_the_meal_totals_are_those_of_the_template_validation():
-    known = {t["name_en"]: t for t in json.loads((ROOT / "data/candidate_templates/gmp_template_validation_v1.json")
-                                                 .read_text(encoding="utf-8"))["templates"]}
+    known = {t["name_en"]: t for name in ("gmp_template_validation_v1", "gmp_template_validation_local_meals_v1")
+             for t in json.loads((ROOT / f"data/candidate_templates/{name}.json").read_text(encoding="utf-8"))["templates"]}
     meals = next(s for s in ws.sheets() if s.name == "Meals")
     first = meals.columns.index("Energy (kcal)")
+    assert len(known) == len(meals.rows) == 26
     for row in meals.rows:
         t = known[row[1]]
         for k, shown in zip(NUTRIENT_KEYS, row[first:]):

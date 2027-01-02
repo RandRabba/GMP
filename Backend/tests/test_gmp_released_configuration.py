@@ -34,7 +34,7 @@ def _release(tmp_path, **settings):
     sys.path.insert(0, str(ML_ROOT / "tests"))
     import test_release as rel_tests            # the ML repository's SYNTHETIC release settings
     from dms_ml.meal_plan.release import build_release
-    res = build_release(rel_tests.settings(**settings), rel_tests.CAND, rel_tests.EVID, rel_tests.DEFS, rel_tests.PROP)
+    res = build_release(rel_tests.settings(**settings), rel_tests.ALL, rel_tests.EVID, rel_tests.ALL_DEFS, rel_tests.PROP)
     files = {}
     for name, obj in (("catalogue", res.catalogue), ("templates", res.registry), ("policy", res.policy)):
         p = tmp_path / f"{name}.json"

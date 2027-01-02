@@ -5,7 +5,8 @@ and the definitions, and lists every problem (empty list = the published catalog
     problems = check_published(catalogue, registry, source, reviews, definitions, reviewers=None)
 
 Checks
-  C1  every published food is a source record with exactly one APPROVED review for its current source hash
+  C1  every published food is a source record with exactly one APPROVED review for its current source hash, and a USDA
+      food names the release (Foundation / SR Legacy) its record comes from
   C2  its basis is unambiguous or decided "confirmed_as_stored"; basis unit g / ml; servings defined in that unit
   C3  its 5 engine nutrients equal the RAW source values / states (recomputed here from raw(), not from the layer)
   C4  allergens reviewed for all 14 codes and listed fail-closed; dietary attributes reviewed and copied exactly
@@ -86,6 +87,10 @@ def check_published(catalogue, registry, source: dict, reviews: list, definition
         rv = rs[0]
         if rv.source_record_sha256 != rec.record_sha256:
             p.append(f"C1 {ref}: the source changed since the review")
+        if hasattr(rec, "usda_release"):
+            want = (f"USDA FDC {rec.usda_release.label} record {rec.record_sha256[:16]}", rec.usda_release.sha256)
+            if (food.source_version, food.source_sha256) != want:
+                p.append(f"C1 {ref}: names another source release than {rec.usda_release.label}")
         facts = _raw_facts(rec)
         printed = facts["printed"]
         if ("ml" in printed and facts["unit"] == "g") and rv.basis.decision != "confirmed_as_stored":

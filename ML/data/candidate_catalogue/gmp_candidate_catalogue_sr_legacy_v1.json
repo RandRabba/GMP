@@ -1,0 +1,2231 @@
+{
+ "allergen_evidence": "gmp-allergen-evidence@1.0.0 a13c1ce9c0e65b7d801887a10039644352282e1f70df80972f91adb9da7ba2af",
+ "catalogue_id": "gmp-candidate-catalogue-sr-legacy",
+ "data_use": "production",
+ "foods": [
+  {
+   "aliases": [],
+   "allergens": {
+    "celery": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "cereals_containing_gluten": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "crustaceans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "eggs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "fish": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "lupin": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "milk": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "molluscs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "mustard": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "peanuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sesame": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "soybeans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sulphites": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "tree_nuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    }
+   },
+   "approval_status": "not_approved",
+   "basis_amount": 100.0,
+   "basis_unit": "g",
+   "canonical_id": "usda_fdc:168191",
+   "completeness": {
+    "allergen_conflicts": 0,
+    "allergen_groups_resolved": 0,
+    "allergen_groups_unknown": 14,
+    "engine_nutrients_reported": 5,
+    "household_measures": 1,
+    "missing_nutrients": [],
+    "values_needing_acceptance": 0
+   },
+   "composition": "processed_or_multi_ingredient",
+   "ingredients": [],
+   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "name_ar": null,
+   "name_en": "Dates, medjool",
+   "nutrients": {
+    "carbohydrate_g": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "205",
+     "state": "reported",
+     "unit": "G",
+     "value": 74.97
+    },
+    "energy_kcal": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "208",
+     "state": "reported",
+     "unit": "KCAL",
+     "value": 277.0
+    },
+    "fat_g": {
+     "basis": "measured",
+     "derivation_code": "A",
+     "needs_acceptance": false,
+     "source_nutrient": "204",
+     "state": "reported",
+     "unit": "G",
+     "value": 0.15
+    },
+    "fiber_g": {
+     "basis": "measured",
+     "derivation_code": "A",
+     "needs_acceptance": false,
+     "source_nutrient": "291",
+     "state": "reported",
+     "unit": "G",
+     "value": 6.7
+    },
+    "protein_g": {
+     "basis": "measured",
+     "derivation_code": "A",
+     "needs_acceptance": false,
+     "source_nutrient": "203",
+     "state": "reported",
+     "unit": "G",
+     "value": 1.81
+    }
+   },
+   "portions": [
+    {
+     "description": "1.0 undetermined date, pitted",
+     "gram_weight": 24.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    }
+   ],
+   "production_usable": false,
+   "quality_flags": [
+    "info:USDA_SR_LEGACY_LAST_RELEASED_2018_NOT_UPDATED:record",
+    "info:USDA_CALCULATED_NC:energy_kcal",
+    "info:USDA_CALCULATED_NC:carbohydrate_g"
+   ],
+   "review_status": "imported",
+   "source": "usda_fdc",
+   "source_category": "Fruits and Fruit Juices",
+   "source_record_id": "168191",
+   "source_record_sha256": "257ce373ed2189495b81e5c6c7689a8979208cf94bc9561597e02b59c6a956cd",
+   "source_release": "SR Legacy 2018-04"
+  },
+  {
+   "aliases": [],
+   "allergens": {
+    "celery": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "cereals_containing_gluten": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "crustaceans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "eggs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "fish": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "lupin": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "milk": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "molluscs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "mustard": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "peanuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sesame": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "soybeans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sulphites": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "tree_nuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    }
+   },
+   "approval_status": "not_approved",
+   "basis_amount": 100.0,
+   "basis_unit": "g",
+   "canonical_id": "usda_fdc:169757",
+   "completeness": {
+    "allergen_conflicts": 0,
+    "allergen_groups_resolved": 0,
+    "allergen_groups_unknown": 14,
+    "engine_nutrients_reported": 5,
+    "household_measures": 1,
+    "missing_nutrients": [],
+    "values_needing_acceptance": 3
+   },
+   "composition": "processed_or_multi_ingredient",
+   "ingredients": [],
+   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "name_ar": null,
+   "name_en": "Rice, white, long-grain, regular, unenriched, cooked without salt",
+   "nutrients": {
+    "carbohydrate_g": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "205",
+     "state": "reported",
+     "unit": "G",
+     "value": 28.17
+    },
+    "energy_kcal": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "208",
+     "state": "reported",
+     "unit": "KCAL",
+     "value": 130.0
+    },
+    "fat_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "204",
+     "state": "reported",
+     "unit": "G",
+     "value": 0.28
+    },
+    "fiber_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "291",
+     "state": "reported",
+     "unit": "G",
+     "value": 0.4
+    },
+    "protein_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "203",
+     "state": "reported",
+     "unit": "G",
+     "value": 2.69
+    }
+   },
+   "portions": [
+    {
+     "description": "1.0 undetermined cup",
+     "gram_weight": 158.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    }
+   ],
+   "production_usable": false,
+   "quality_flags": [
+    "info:USDA_SR_LEGACY_LAST_RELEASED_2018_NOT_UPDATED:record",
+    "info:USDA_CALCULATED_NC:energy_kcal",
+    "info:USDA_CALCULATED_NC:carbohydrate_g",
+    "medium:USDA_DERIVATION_NOT_STATED:protein_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fat_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fiber_g"
+   ],
+   "review_status": "imported",
+   "source": "usda_fdc",
+   "source_category": "Cereal Grains and Pasta",
+   "source_record_id": "169757",
+   "source_record_sha256": "a1fbec786d76d949fa9e321262d47cd674214225e8c6b9856d795d6e385f125e",
+   "source_release": "SR Legacy 2018-04"
+  },
+  {
+   "aliases": [],
+   "allergens": {
+    "celery": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "cereals_containing_gluten": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "crustaceans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "eggs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "fish": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "lupin": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "milk": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "molluscs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "mustard": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "peanuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sesame": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "soybeans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sulphites": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "tree_nuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    }
+   },
+   "approval_status": "not_approved",
+   "basis_amount": 100.0,
+   "basis_unit": "g",
+   "canonical_id": "usda_fdc:170189",
+   "completeness": {
+    "allergen_conflicts": 0,
+    "allergen_groups_resolved": 0,
+    "allergen_groups_unknown": 14,
+    "engine_nutrients_reported": 5,
+    "household_measures": 2,
+    "missing_nutrients": [],
+    "values_needing_acceptance": 3
+   },
+   "composition": "processed_or_multi_ingredient",
+   "ingredients": [],
+   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "name_ar": null,
+   "name_en": "Seeds, sesame butter, tahini, from roasted and toasted kernels (most common type)",
+   "nutrients": {
+    "carbohydrate_g": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "205",
+     "state": "reported",
+     "unit": "G",
+     "value": 21.19
+    },
+    "energy_kcal": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "208",
+     "state": "reported",
+     "unit": "KCAL",
+     "value": 595.0
+    },
+    "fat_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "204",
+     "state": "reported",
+     "unit": "G",
+     "value": 53.76
+    },
+    "fiber_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "291",
+     "state": "reported",
+     "unit": "G",
+     "value": 9.3
+    },
+    "protein_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "203",
+     "state": "reported",
+     "unit": "G",
+     "value": 17.0
+    }
+   },
+   "portions": [
+    {
+     "description": "1.0 undetermined tbsp",
+     "gram_weight": 15.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined oz",
+     "gram_weight": 28.35,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    }
+   ],
+   "production_usable": false,
+   "quality_flags": [
+    "info:USDA_SR_LEGACY_LAST_RELEASED_2018_NOT_UPDATED:record",
+    "info:USDA_CALCULATED_NC:energy_kcal",
+    "info:USDA_CALCULATED_NC:carbohydrate_g",
+    "medium:USDA_DERIVATION_NOT_STATED:protein_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fat_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fiber_g"
+   ],
+   "review_status": "imported",
+   "source": "usda_fdc",
+   "source_category": "Nut and Seed Products",
+   "source_record_id": "170189",
+   "source_record_sha256": "d55c68e58ad7c017e36c39da0ce00bfe24b63166de0fd516bd5da94af5365c6e",
+   "source_release": "SR Legacy 2018-04"
+  },
+  {
+   "aliases": [],
+   "allergens": {
+    "celery": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "cereals_containing_gluten": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "crustaceans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "eggs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "fish": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "lupin": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "milk": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "molluscs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "mustard": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "peanuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sesame": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "soybeans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sulphites": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "tree_nuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    }
+   },
+   "approval_status": "not_approved",
+   "basis_amount": 100.0,
+   "basis_unit": "g",
+   "canonical_id": "usda_fdc:170287",
+   "completeness": {
+    "allergen_conflicts": 0,
+    "allergen_groups_resolved": 0,
+    "allergen_groups_unknown": 14,
+    "engine_nutrients_reported": 5,
+    "household_measures": 2,
+    "missing_nutrients": [],
+    "values_needing_acceptance": 3
+   },
+   "composition": "processed_or_multi_ingredient",
+   "ingredients": [],
+   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "name_ar": null,
+   "name_en": "Bulgur, cooked",
+   "nutrients": {
+    "carbohydrate_g": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "205",
+     "state": "reported",
+     "unit": "G",
+     "value": 18.58
+    },
+    "energy_kcal": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "208",
+     "state": "reported",
+     "unit": "KCAL",
+     "value": 83.0
+    },
+    "fat_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "204",
+     "state": "reported",
+     "unit": "G",
+     "value": 0.24
+    },
+    "fiber_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "291",
+     "state": "reported",
+     "unit": "G",
+     "value": 4.5
+    },
+    "protein_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "203",
+     "state": "reported",
+     "unit": "G",
+     "value": 3.08
+    }
+   },
+   "portions": [
+    {
+     "description": "1.0 undetermined cup",
+     "gram_weight": 182.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined tbsp",
+     "gram_weight": 8.4,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    }
+   ],
+   "production_usable": false,
+   "quality_flags": [
+    "info:USDA_SR_LEGACY_LAST_RELEASED_2018_NOT_UPDATED:record",
+    "info:USDA_CALCULATED_NC:energy_kcal",
+    "info:USDA_CALCULATED_NC:carbohydrate_g",
+    "medium:USDA_DERIVATION_NOT_STATED:protein_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fat_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fiber_g"
+   ],
+   "review_status": "imported",
+   "source": "usda_fdc",
+   "source_category": "Cereal Grains and Pasta",
+   "source_record_id": "170287",
+   "source_record_sha256": "a2888b796357cc303e6d3a728f1fc6cccab20df5fc0828f49726842f87550aa7",
+   "source_release": "SR Legacy 2018-04"
+  },
+  {
+   "aliases": [],
+   "allergens": {
+    "celery": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "cereals_containing_gluten": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "crustaceans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "eggs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "fish": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "lupin": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "milk": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "molluscs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "mustard": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "peanuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sesame": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "soybeans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sulphites": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "tree_nuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    }
+   },
+   "approval_status": "not_approved",
+   "basis_amount": 100.0,
+   "basis_unit": "g",
+   "canonical_id": "usda_fdc:170457",
+   "completeness": {
+    "allergen_conflicts": 0,
+    "allergen_groups_resolved": 0,
+    "allergen_groups_unknown": 14,
+    "engine_nutrients_reported": 5,
+    "household_measures": 13,
+    "missing_nutrients": [],
+    "values_needing_acceptance": 2
+   },
+   "composition": "processed_or_multi_ingredient",
+   "ingredients": [],
+   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "name_ar": null,
+   "name_en": "Tomatoes, red, ripe, raw, year round average",
+   "nutrients": {
+    "carbohydrate_g": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "205",
+     "state": "reported",
+     "unit": "G",
+     "value": 3.89
+    },
+    "energy_kcal": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "208",
+     "state": "reported",
+     "unit": "KCAL",
+     "value": 18.0
+    },
+    "fat_g": {
+     "basis": "estimated",
+     "derivation_code": "JO",
+     "needs_acceptance": true,
+     "source_nutrient": "204",
+     "state": "reported",
+     "unit": "G",
+     "value": 0.2
+    },
+    "fiber_g": {
+     "basis": "measured",
+     "derivation_code": "JA",
+     "needs_acceptance": false,
+     "source_nutrient": "291",
+     "state": "reported",
+     "unit": "G",
+     "value": 1.2
+    },
+    "protein_g": {
+     "basis": "estimated",
+     "derivation_code": "JO",
+     "needs_acceptance": true,
+     "source_nutrient": "203",
+     "state": "reported",
+     "unit": "G",
+     "value": 0.88
+    }
+   },
+   "portions": [
+    {
+     "description": "1.0 undetermined cup cherry tomatoes",
+     "gram_weight": 149.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined cup, chopped or sliced",
+     "gram_weight": 180.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined Italian tomato",
+     "gram_weight": 62.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined cherry",
+     "gram_weight": 17.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined large whole (3\" dia)",
+     "gram_weight": 182.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined medium whole (2-3/5\" dia)",
+     "gram_weight": 123.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined slice, medium (1/4\" thick)",
+     "gram_weight": 20.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined plum tomato",
+     "gram_weight": 62.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined small whole (2-2/5\" dia)",
+     "gram_weight": 91.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined slice, thick/large (1/2\" thick)",
+     "gram_weight": 27.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined wedge (1/4 of medium tomato)",
+     "gram_weight": 31.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined slice, thin/small",
+     "gram_weight": 15.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined NLEA serving",
+     "gram_weight": 148.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    }
+   ],
+   "production_usable": false,
+   "quality_flags": [
+    "info:USDA_SR_LEGACY_LAST_RELEASED_2018_NOT_UPDATED:record",
+    "info:USDA_CALCULATED_NC:energy_kcal",
+    "info:USDA_CALCULATED_NC:carbohydrate_g",
+    "medium:USDA_ESTIMATED_JO:protein_g",
+    "medium:USDA_ESTIMATED_JO:fat_g"
+   ],
+   "review_status": "imported",
+   "source": "usda_fdc",
+   "source_category": "Vegetables and Vegetable Products",
+   "source_record_id": "170457",
+   "source_record_sha256": "9fdc90379cbd5c59c09907e6bf8a40b860b6117300897e8463fcc6d7587900b2",
+   "source_release": "SR Legacy 2018-04"
+  },
+  {
+   "aliases": [],
+   "allergens": {
+    "celery": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "cereals_containing_gluten": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "crustaceans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "eggs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "fish": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "lupin": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "milk": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "molluscs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "mustard": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "peanuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sesame": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "soybeans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sulphites": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "tree_nuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    }
+   },
+   "approval_status": "not_approved",
+   "basis_amount": 100.0,
+   "basis_unit": "g",
+   "canonical_id": "usda_fdc:170886",
+   "completeness": {
+    "allergen_conflicts": 0,
+    "allergen_groups_resolved": 0,
+    "allergen_groups_unknown": 14,
+    "engine_nutrients_reported": 5,
+    "household_measures": 4,
+    "missing_nutrients": [],
+    "values_needing_acceptance": 3
+   },
+   "composition": "processed_or_multi_ingredient",
+   "ingredients": [],
+   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "name_ar": null,
+   "name_en": "Yogurt, plain, low fat",
+   "nutrients": {
+    "carbohydrate_g": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "205",
+     "state": "reported",
+     "unit": "G",
+     "value": 7.04
+    },
+    "energy_kcal": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "208",
+     "state": "reported",
+     "unit": "KCAL",
+     "value": 63.0
+    },
+    "fat_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "204",
+     "state": "reported",
+     "unit": "G",
+     "value": 1.55
+    },
+    "fiber_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "291",
+     "state": "reported",
+     "unit": "G",
+     "value": 0.0
+    },
+    "protein_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "203",
+     "state": "reported",
+     "unit": "G",
+     "value": 5.25
+    }
+   },
+   "portions": [
+    {
+     "description": "1.0 undetermined container (6 oz)",
+     "gram_weight": 170.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined container (8 oz)",
+     "gram_weight": 227.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "0.5 undetermined container (4 oz)",
+     "gram_weight": 113.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined cup (8 fl oz)",
+     "gram_weight": 245.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    }
+   ],
+   "production_usable": false,
+   "quality_flags": [
+    "info:USDA_SR_LEGACY_LAST_RELEASED_2018_NOT_UPDATED:record",
+    "info:USDA_CALCULATED_NC:energy_kcal",
+    "info:USDA_CALCULATED_NC:carbohydrate_g",
+    "medium:USDA_DERIVATION_NOT_STATED:protein_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fat_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fiber_g"
+   ],
+   "review_status": "imported",
+   "source": "usda_fdc",
+   "source_category": "Dairy and Egg Products",
+   "source_record_id": "170886",
+   "source_record_sha256": "bb100be94bf67dec6811eb5f77175bd8ec4c403e0d907bceb05d8c1384849928",
+   "source_release": "SR Legacy 2018-04"
+  },
+  {
+   "aliases": [],
+   "allergens": {
+    "celery": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "cereals_containing_gluten": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "crustaceans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "eggs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "fish": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "lupin": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "milk": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "molluscs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "mustard": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "peanuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sesame": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "soybeans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sulphites": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "tree_nuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    }
+   },
+   "approval_status": "not_approved",
+   "basis_amount": 100.0,
+   "basis_unit": "g",
+   "canonical_id": "usda_fdc:171413",
+   "completeness": {
+    "allergen_conflicts": 0,
+    "allergen_groups_resolved": 0,
+    "allergen_groups_unknown": 14,
+    "engine_nutrients_reported": 5,
+    "household_measures": 3,
+    "missing_nutrients": [],
+    "values_needing_acceptance": 2
+   },
+   "composition": "processed_or_multi_ingredient",
+   "ingredients": [],
+   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "name_ar": null,
+   "name_en": "Oil, olive, salad or cooking",
+   "nutrients": {
+    "carbohydrate_g": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "205",
+     "state": "reported",
+     "unit": "G",
+     "value": 0.0
+    },
+    "energy_kcal": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "208",
+     "state": "reported",
+     "unit": "KCAL",
+     "value": 884.0
+    },
+    "fat_g": {
+     "basis": "estimated",
+     "derivation_code": "O",
+     "needs_acceptance": true,
+     "source_nutrient": "204",
+     "state": "reported",
+     "unit": "G",
+     "value": 100.0
+    },
+    "fiber_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "291",
+     "state": "reported",
+     "unit": "G",
+     "value": 0.0
+    },
+    "protein_g": {
+     "basis": "measured",
+     "derivation_code": "A",
+     "needs_acceptance": false,
+     "source_nutrient": "203",
+     "state": "reported",
+     "unit": "G",
+     "value": 0.0
+    }
+   },
+   "portions": [
+    {
+     "description": "1.0 undetermined tablespoon",
+     "gram_weight": 13.5,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined cup",
+     "gram_weight": 216.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined tsp",
+     "gram_weight": 4.5,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    }
+   ],
+   "production_usable": false,
+   "quality_flags": [
+    "info:USDA_SR_LEGACY_LAST_RELEASED_2018_NOT_UPDATED:record",
+    "info:USDA_CALCULATED_NC:energy_kcal",
+    "info:USDA_CALCULATED_NC:carbohydrate_g",
+    "medium:USDA_ESTIMATED_O:fat_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fiber_g"
+   ],
+   "review_status": "imported",
+   "source": "usda_fdc",
+   "source_category": "Fats and Oils",
+   "source_record_id": "171413",
+   "source_record_sha256": "3a3a475532b7d57e1c14750546b5ddfc0af7d6a9826faa776d076c567a4f2aeb",
+   "source_release": "SR Legacy 2018-04"
+  },
+  {
+   "aliases": [],
+   "allergens": {
+    "celery": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "cereals_containing_gluten": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "crustaceans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "eggs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "fish": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "lupin": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "milk": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "molluscs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "mustard": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "peanuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sesame": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "soybeans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sulphites": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "tree_nuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    }
+   },
+   "approval_status": "not_approved",
+   "basis_amount": 100.0,
+   "basis_unit": "g",
+   "canonical_id": "usda_fdc:171477",
+   "completeness": {
+    "allergen_conflicts": 0,
+    "allergen_groups_resolved": 0,
+    "allergen_groups_unknown": 14,
+    "engine_nutrients_reported": 5,
+    "household_measures": 3,
+    "missing_nutrients": [],
+    "values_needing_acceptance": 4
+   },
+   "composition": "processed_or_multi_ingredient",
+   "ingredients": [],
+   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "name_ar": null,
+   "name_en": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+   "nutrients": {
+    "carbohydrate_g": {
+     "basis": "estimated",
+     "derivation_code": "Z",
+     "needs_acceptance": true,
+     "source_nutrient": "205",
+     "state": "reported",
+     "unit": "G",
+     "value": 0.0
+    },
+    "energy_kcal": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "208",
+     "state": "reported",
+     "unit": "KCAL",
+     "value": 165.0
+    },
+    "fat_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "204",
+     "state": "reported",
+     "unit": "G",
+     "value": 3.57
+    },
+    "fiber_g": {
+     "basis": "estimated",
+     "derivation_code": "Z",
+     "needs_acceptance": true,
+     "source_nutrient": "291",
+     "state": "reported",
+     "unit": "G",
+     "value": 0.0
+    },
+    "protein_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "203",
+     "state": "reported",
+     "unit": "G",
+     "value": 31.02
+    }
+   },
+   "portions": [
+    {
+     "description": "1.0 undetermined cup, chopped or diced",
+     "gram_weight": 140.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined unit (yield from 1 lb ready-to-cook chicken)",
+     "gram_weight": 52.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "0.5 undetermined breast, bone and skin removed",
+     "gram_weight": 86.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    }
+   ],
+   "production_usable": false,
+   "quality_flags": [
+    "info:USDA_SR_LEGACY_LAST_RELEASED_2018_NOT_UPDATED:record",
+    "info:USDA_CALCULATED_NC:energy_kcal",
+    "medium:USDA_ESTIMATED_Z:carbohydrate_g",
+    "medium:USDA_DERIVATION_NOT_STATED:protein_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fat_g",
+    "medium:USDA_ESTIMATED_Z:fiber_g"
+   ],
+   "review_status": "imported",
+   "source": "usda_fdc",
+   "source_category": "Poultry Products",
+   "source_record_id": "171477",
+   "source_record_sha256": "c0a00a4e5fa878e35dca8ba9713b8962a87421a490223a4ed34527f86608abb8",
+   "source_release": "SR Legacy 2018-04"
+  },
+  {
+   "aliases": [],
+   "allergens": {
+    "celery": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "cereals_containing_gluten": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "crustaceans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "eggs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "fish": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "lupin": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "milk": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "molluscs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "mustard": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "peanuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sesame": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "soybeans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sulphites": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "tree_nuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    }
+   },
+   "approval_status": "not_approved",
+   "basis_amount": 100.0,
+   "basis_unit": "g",
+   "canonical_id": "usda_fdc:172421",
+   "completeness": {
+    "allergen_conflicts": 0,
+    "allergen_groups_resolved": 0,
+    "allergen_groups_unknown": 14,
+    "engine_nutrients_reported": 5,
+    "household_measures": 2,
+    "missing_nutrients": [],
+    "values_needing_acceptance": 3
+   },
+   "composition": "processed_or_multi_ingredient",
+   "ingredients": [],
+   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "name_ar": null,
+   "name_en": "Lentils, mature seeds, cooked, boiled, without salt",
+   "nutrients": {
+    "carbohydrate_g": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "205",
+     "state": "reported",
+     "unit": "G",
+     "value": 20.13
+    },
+    "energy_kcal": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "208",
+     "state": "reported",
+     "unit": "KCAL",
+     "value": 116.0
+    },
+    "fat_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "204",
+     "state": "reported",
+     "unit": "G",
+     "value": 0.38
+    },
+    "fiber_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "291",
+     "state": "reported",
+     "unit": "G",
+     "value": 7.9
+    },
+    "protein_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "203",
+     "state": "reported",
+     "unit": "G",
+     "value": 9.02
+    }
+   },
+   "portions": [
+    {
+     "description": "1.0 undetermined cup",
+     "gram_weight": 198.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined tbsp",
+     "gram_weight": 12.3,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    }
+   ],
+   "production_usable": false,
+   "quality_flags": [
+    "info:USDA_SR_LEGACY_LAST_RELEASED_2018_NOT_UPDATED:record",
+    "info:USDA_CALCULATED_NC:energy_kcal",
+    "info:USDA_CALCULATED_NC:carbohydrate_g",
+    "medium:USDA_DERIVATION_NOT_STATED:protein_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fat_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fiber_g"
+   ],
+   "review_status": "imported",
+   "source": "usda_fdc",
+   "source_category": "Legumes and Legume Products",
+   "source_record_id": "172421",
+   "source_record_sha256": "ac68059bf9833ee816714e2e2f1b4615ce0afdc2729f8119a3c7f6bb58aa91dc",
+   "source_release": "SR Legacy 2018-04"
+  },
+  {
+   "aliases": [],
+   "allergens": {
+    "celery": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "cereals_containing_gluten": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "crustaceans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "eggs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "fish": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "lupin": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "milk": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "molluscs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "mustard": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "peanuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sesame": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "soybeans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sulphites": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "tree_nuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    }
+   },
+   "approval_status": "not_approved",
+   "basis_amount": 100.0,
+   "basis_unit": "g",
+   "canonical_id": "usda_fdc:173753",
+   "completeness": {
+    "allergen_conflicts": 0,
+    "allergen_groups_resolved": 0,
+    "allergen_groups_unknown": 14,
+    "engine_nutrients_reported": 5,
+    "household_measures": 1,
+    "missing_nutrients": [],
+    "values_needing_acceptance": 3
+   },
+   "composition": "processed_or_multi_ingredient",
+   "ingredients": [],
+   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "name_ar": null,
+   "name_en": "Broadbeans (fava beans), mature seeds, cooked, boiled, without salt",
+   "nutrients": {
+    "carbohydrate_g": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "205",
+     "state": "reported",
+     "unit": "G",
+     "value": 19.65
+    },
+    "energy_kcal": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "208",
+     "state": "reported",
+     "unit": "KCAL",
+     "value": 110.0
+    },
+    "fat_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "204",
+     "state": "reported",
+     "unit": "G",
+     "value": 0.4
+    },
+    "fiber_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "291",
+     "state": "reported",
+     "unit": "G",
+     "value": 5.4
+    },
+    "protein_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "203",
+     "state": "reported",
+     "unit": "G",
+     "value": 7.6
+    }
+   },
+   "portions": [
+    {
+     "description": "1.0 undetermined cup",
+     "gram_weight": 170.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    }
+   ],
+   "production_usable": false,
+   "quality_flags": [
+    "info:USDA_SR_LEGACY_LAST_RELEASED_2018_NOT_UPDATED:record",
+    "info:USDA_CALCULATED_NC:energy_kcal",
+    "info:USDA_CALCULATED_NC:carbohydrate_g",
+    "medium:USDA_DERIVATION_NOT_STATED:protein_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fat_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fiber_g"
+   ],
+   "review_status": "imported",
+   "source": "usda_fdc",
+   "source_category": "Legumes and Legume Products",
+   "source_record_id": "173753",
+   "source_record_sha256": "7d76801d0bfec6290fbac6c73f57180ddcb445c77f702f4bff775a99dc929768",
+   "source_release": "SR Legacy 2018-04"
+  },
+  {
+   "aliases": [],
+   "allergens": {
+    "celery": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "cereals_containing_gluten": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "crustaceans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "eggs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "fish": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "lupin": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "milk": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "molluscs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "mustard": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "peanuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sesame": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "soybeans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sulphites": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "tree_nuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    }
+   },
+   "approval_status": "not_approved",
+   "basis_amount": 100.0,
+   "basis_unit": "g",
+   "canonical_id": "usda_fdc:173757",
+   "completeness": {
+    "allergen_conflicts": 0,
+    "allergen_groups_resolved": 0,
+    "allergen_groups_unknown": 14,
+    "engine_nutrients_reported": 5,
+    "household_measures": 1,
+    "missing_nutrients": [],
+    "values_needing_acceptance": 3
+   },
+   "composition": "processed_or_multi_ingredient",
+   "ingredients": [],
+   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "name_ar": null,
+   "name_en": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+   "nutrients": {
+    "carbohydrate_g": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "205",
+     "state": "reported",
+     "unit": "G",
+     "value": 27.42
+    },
+    "energy_kcal": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "208",
+     "state": "reported",
+     "unit": "KCAL",
+     "value": 164.0
+    },
+    "fat_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "204",
+     "state": "reported",
+     "unit": "G",
+     "value": 2.59
+    },
+    "fiber_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "291",
+     "state": "reported",
+     "unit": "G",
+     "value": 7.6
+    },
+    "protein_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "203",
+     "state": "reported",
+     "unit": "G",
+     "value": 8.86
+    }
+   },
+   "portions": [
+    {
+     "description": "1.0 undetermined cup",
+     "gram_weight": 164.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    }
+   ],
+   "production_usable": false,
+   "quality_flags": [
+    "info:USDA_SR_LEGACY_LAST_RELEASED_2018_NOT_UPDATED:record",
+    "info:USDA_CALCULATED_NC:energy_kcal",
+    "info:USDA_CALCULATED_NC:carbohydrate_g",
+    "medium:USDA_DERIVATION_NOT_STATED:protein_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fat_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fiber_g"
+   ],
+   "review_status": "imported",
+   "source": "usda_fdc",
+   "source_category": "Legumes and Legume Products",
+   "source_record_id": "173757",
+   "source_record_sha256": "7f119606952eda375aea30611ea1c43cfe1a5a173162eda5a6febf81e20e47d1",
+   "source_release": "SR Legacy 2018-04"
+  },
+  {
+   "aliases": [],
+   "allergens": {
+    "celery": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "cereals_containing_gluten": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "crustaceans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "eggs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "fish": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "lupin": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "milk": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "molluscs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "mustard": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "peanuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sesame": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "soybeans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sulphites": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "tree_nuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    }
+   },
+   "approval_status": "not_approved",
+   "basis_amount": 100.0,
+   "basis_unit": "g",
+   "canonical_id": "usda_fdc:174915",
+   "completeness": {
+    "allergen_conflicts": 0,
+    "allergen_groups_resolved": 0,
+    "allergen_groups_unknown": 14,
+    "engine_nutrients_reported": 5,
+    "household_measures": 2,
+    "missing_nutrients": [],
+    "values_needing_acceptance": 3
+   },
+   "composition": "processed_or_multi_ingredient",
+   "ingredients": [],
+   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "name_ar": null,
+   "name_en": "Bread, pita, white, enriched",
+   "nutrients": {
+    "carbohydrate_g": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "205",
+     "state": "reported",
+     "unit": "G",
+     "value": 55.7
+    },
+    "energy_kcal": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "208",
+     "state": "reported",
+     "unit": "KCAL",
+     "value": 275.0
+    },
+    "fat_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "204",
+     "state": "reported",
+     "unit": "G",
+     "value": 1.2
+    },
+    "fiber_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "291",
+     "state": "reported",
+     "unit": "G",
+     "value": 2.2
+    },
+    "protein_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "203",
+     "state": "reported",
+     "unit": "G",
+     "value": 9.1
+    }
+   },
+   "portions": [
+    {
+     "description": "1.0 undetermined pita, large (6-1/2\" dia)",
+     "gram_weight": 60.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined pita, small  (4\" dia)",
+     "gram_weight": 28.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    }
+   ],
+   "production_usable": false,
+   "quality_flags": [
+    "info:USDA_SR_LEGACY_LAST_RELEASED_2018_NOT_UPDATED:record",
+    "info:USDA_CALCULATED_NC:energy_kcal",
+    "info:USDA_CALCULATED_NC:carbohydrate_g",
+    "medium:USDA_DERIVATION_NOT_STATED:protein_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fat_g",
+    "medium:USDA_DERIVATION_NOT_STATED:fiber_g"
+   ],
+   "review_status": "imported",
+   "source": "usda_fdc",
+   "source_category": "Baked Products",
+   "source_record_id": "174915",
+   "source_record_sha256": "8fc25fc2d71695c920f30bfb9fe00e7494432ed66e2b8bf7f20b62f266b86f7b",
+   "source_release": "SR Legacy 2018-04"
+  },
+  {
+   "aliases": [],
+   "allergens": {
+    "celery": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "cereals_containing_gluten": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "crustaceans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "eggs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "fish": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "lupin": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "milk": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "molluscs": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "mustard": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "peanuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sesame": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "soybeans": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "sulphites": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    },
+    "tree_nuts": {
+     "evidence_ids": [],
+     "pending_evidence_ids": [],
+     "status": "unknown"
+    }
+   },
+   "approval_status": "not_approved",
+   "basis_amount": 100.0,
+   "basis_unit": "g",
+   "canonical_id": "usda_fdc:174916",
+   "completeness": {
+    "allergen_conflicts": 0,
+    "allergen_groups_resolved": 0,
+    "allergen_groups_unknown": 14,
+    "engine_nutrients_reported": 5,
+    "household_measures": 2,
+    "missing_nutrients": [],
+    "values_needing_acceptance": 1
+   },
+   "composition": "processed_or_multi_ingredient",
+   "ingredients": [],
+   "ingredients_note": "ingredient statement not published by the source (processed or multi-ingredient food)",
+   "name_ar": null,
+   "name_en": "Bread, pita, whole-wheat",
+   "nutrients": {
+    "carbohydrate_g": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "205",
+     "state": "reported",
+     "unit": "G",
+     "value": 55.89
+    },
+    "energy_kcal": {
+     "basis": "calculated",
+     "derivation_code": "NC",
+     "needs_acceptance": false,
+     "source_nutrient": "208",
+     "state": "reported",
+     "unit": "KCAL",
+     "value": 262.0
+    },
+    "fat_g": {
+     "basis": "calculated",
+     "derivation_code": "NR",
+     "needs_acceptance": false,
+     "source_nutrient": "204",
+     "state": "reported",
+     "unit": "G",
+     "value": 1.71
+    },
+    "fiber_g": {
+     "basis": "calculated",
+     "derivation_code": "NR",
+     "needs_acceptance": false,
+     "source_nutrient": "291",
+     "state": "reported",
+     "unit": "G",
+     "value": 6.1
+    },
+    "protein_g": {
+     "basis": "not_stated",
+     "derivation_code": null,
+     "needs_acceptance": true,
+     "source_nutrient": "203",
+     "state": "reported",
+     "unit": "G",
+     "value": 9.8
+    }
+   },
+   "portions": [
+    {
+     "description": "1.0 undetermined pita, large (6-1/2\" dia)",
+     "gram_weight": 64.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    },
+    {
+     "description": "1.0 undetermined pita, small  (4\" dia)",
+     "gram_weight": 28.0,
+     "source": "USDA household measure (a measure, not a recommended serving)"
+    }
+   ],
+   "production_usable": false,
+   "quality_flags": [
+    "info:USDA_SR_LEGACY_LAST_RELEASED_2018_NOT_UPDATED:record",
+    "info:USDA_CALCULATED_NC:energy_kcal",
+    "info:USDA_CALCULATED_NC:carbohydrate_g",
+    "medium:USDA_DERIVATION_NOT_STATED:protein_g",
+    "info:USDA_CALCULATED_NR:fat_g",
+    "info:USDA_CALCULATED_NR:fiber_g"
+   ],
+   "review_status": "imported",
+   "source": "usda_fdc",
+   "source_category": "Baked Products",
+   "source_record_id": "174916",
+   "source_record_sha256": "bcea82a5e1482a252341b8fffdcebfaa4adb205984ccb85c90c7ed1c86b51362",
+   "source_release": "SR Legacy 2018-04"
+  }
+ ],
+ "schema_version": "1.0.0",
+ "status": "candidate",
+ "version": "1.0.0"
+}

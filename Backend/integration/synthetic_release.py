@@ -23,11 +23,11 @@ def release_files(folder: Path, substitutions=(), arabic_names=False, dietary_at
     who = "synthetic-reviewer"
     rules = tuple(dict(source="SYNTHETIC integration-test rule", reviewed_by=who, reviewed_at="2026-12-28", **s)
                   for s in substitutions)
-    names = {f.canonical_id: f"طعام تجريبي {n}" for n, f in enumerate(rel.CAND.foods)} | \
-        {d.template_id: f"وجبة تجريبية {n}" for n, d in enumerate(rel.DEFS)} if arabic_names is True else arabic_names or {}
+    names = {f.canonical_id: f"طعام تجريبي {n}" for n, f in enumerate(rel.ALL.foods)} | \
+        {d.template_id: f"وجبة تجريبية {n}" for n, d in enumerate(rel.ALL_DEFS)} if arabic_names is True else arabic_names or {}
     res = build_release(rel.settings(policy={**rel.SYNTHETIC_POLICY, **policy}, substitutions=rules,
                                      **rel.stated(arabic_names=names, dietary_attributes=dietary_attributes or {})),
-                        rel.CAND, rel.EVID, rel.DEFS, rel.PROP, reviewers={who: "SYNTHETIC: exists only in this test"})
+                        rel.ALL, rel.EVID, rel.ALL_DEFS, rel.PROP, reviewers={who: "SYNTHETIC: exists only in this test"})
     out = {}
     for name, obj in (("CATALOGUE", res.catalogue), ("TEMPLATE_REGISTRY", res.registry), ("POLICY", res.policy)):
         path = folder / f"{name}.json"

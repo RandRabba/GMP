@@ -1,5 +1,5 @@
 {
-  "_readme": "The Arabic names as the project lead supplied them on 2026-12-30 (decision D5-2). test_arabic_names.py compares the release settings with this list, so a missing, changed or swapped name is noticed.",
+  "_readme": "The Arabic names as the project lead supplied them on 2026-12-30 (decision D5-2); foods_added_2027_01_02 and meals_added_2027_01_02 were confirmed on 2027-01-02. test_arabic_names.py compares the release settings with this list, so a missing, changed or swapped name is noticed.",
   "foods": [
     {"id": "usda_fdc:1105314", "name_en": "Bananas, ripe and slightly ripe, raw", "name_ar": "موز ناضج، نيء"},
     {"id": "usda_fdc:1750341", "name_en": "Apples, gala, with skin, raw", "name_ar": "تفاح جالا بقشره، نيء"},
@@ -41,6 +41,23 @@
     {"id": "usda_fdc:748967", "name_en": "Eggs, Grade A, Large, egg whole", "name_ar": "بيض دجاج كامل، حجم كبير"},
     {"id": "usda_fdc:790646", "name_en": "Onions, yellow, raw", "name_ar": "بصل أصفر، نيء"}
   ],
+  "foods_added_2027_01_02": [
+    {"id": "usda_fdc:174915", "name_en": "Bread, pita, white, enriched", "name_ar": "خبز عربي أبيض (كماج)، مدعّم"},
+    {"id": "usda_fdc:174916", "name_en": "Bread, pita, whole-wheat", "name_ar": "خبز عربي من القمح الكامل"},
+    {"id": "usda_fdc:171413", "name_en": "Oil, olive, salad or cooking", "name_ar": "زيت زيتون"},
+    {"id": "usda_fdc:173753", "name_en": "Broadbeans (fava beans), mature seeds, cooked, boiled, without salt", "name_ar": "فول مسلوق، بدون ملح"},
+    {"id": "usda_fdc:173757", "name_en": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt", "name_ar": "حمص حب مسلوق، بدون ملح"},
+    {"id": "usda_fdc:172421", "name_en": "Lentils, mature seeds, cooked, boiled, without salt", "name_ar": "عدس مسلوق، بدون ملح"},
+    {"id": "usda_fdc:170287", "name_en": "Bulgur, cooked", "name_ar": "برغل مطبوخ"},
+    {"id": "usda_fdc:169757", "name_en": "Rice, white, long-grain, regular, unenriched, cooked without salt", "name_ar": "أرز أبيض طويل الحبة، مطبوخ بدون ملح"},
+    {"id": "usda_fdc:170886", "name_en": "Yogurt, plain, low fat", "name_ar": "لبن (زبادي) سادة، قليل الدسم"},
+    {"id": "usda_fdc:171477", "name_en": "Chicken, broilers or fryers, breast, meat only, cooked, roasted", "name_ar": "صدر دجاج مشوي بالفرن، بدون جلد"},
+    {"id": "usda_fdc:170189", "name_en": "Seeds, sesame butter, tahini, from roasted and toasted kernels (most common type)", "name_ar": "طحينة من سمسم محمّص"},
+    {"id": "usda_fdc:168191", "name_en": "Dates, medjool", "name_ar": "تمر مجهول"},
+    {"id": "usda_fdc:170457", "name_en": "Tomatoes, red, ripe, raw, year round average", "name_ar": "بندورة حمراء، نيئة"},
+    {"id": "usda_fdc:2259796", "name_en": "Cheese, feta, whole milk, crumbled", "name_ar": "جبنة فيتا كاملة الدسم، مفتتة"},
+    {"id": "usda_fdc:746771", "name_en": "Oranges, raw, navels", "name_ar": "برتقال أبو سُرّة، نيء"}
+  ],
   "meals": [
     {"recipe_id": "RCP-0101", "name_en": "Boiled eggs with whole-wheat bread and grape tomatoes", "name_ar": "بيض مسلوق مع خبز قمح كامل وبندورة عنبية"},
     {"recipe_id": "RCP-0102", "name_en": "Rolled oats cooked in 1% milk with banana", "name_ar": "شوفان مطبوخ بحليب 1% دسم مع موز"},
@@ -61,5 +78,14 @@
     {"recipe_id": "SNK-0105", "name_en": "Glass of 1% low-fat milk", "name_ar": "كوب حليب قليل الدسم 1%"},
     {"recipe_id": "SNK-0106", "name_en": "Low-fat cottage cheese with cantaloupe", "name_ar": "جبنة قريش قليلة الدسم مع شمام"},
     {"recipe_id": "SNK-0107", "name_en": "Whole-wheat bread with creamy peanut butter", "name_ar": "خبز قمح كامل مع زبدة فول سوداني ناعمة"}
+  ],
+  "meals_added_2027_01_02": [
+    {"recipe_id": "RCP-0105", "name_en": "Boiled fava beans with olive oil, tomato and white pita bread", "name_ar": "فول مسلوق بزيت الزيتون مع بندورة وخبز عربي"},
+    {"recipe_id": "RCP-0106", "name_en": "Feta cheese with whole-wheat pita bread, tomato and cucumber", "name_ar": "جبنة فيتا مع خبز عربي من القمح الكامل وبندورة وخيار"},
+    {"recipe_id": "RCP-0205", "name_en": "Roasted chicken breast with white rice, plain low-fat yogurt and cucumber", "name_ar": "صدر دجاج مشوي مع أرز أبيض ولبن وخيار"},
+    {"recipe_id": "RCP-0206", "name_en": "Lentils and bulgur with olive oil, plain low-fat yogurt and tomato", "name_ar": "عدس مع برغل ولبن وبندورة"},
+    {"recipe_id": "RCP-0305", "name_en": "Whole chickpeas with tahini, olive oil and white pita bread", "name_ar": "حمص حب بالطحينة وزيت الزيتون مع خبز عربي"},
+    {"recipe_id": "SNK-0108", "name_en": "Medjool date with plain low-fat yogurt", "name_ar": "تمر مجهول مع لبن"},
+    {"recipe_id": "SNK-0109", "name_en": "Navel orange with walnuts", "name_ar": "برتقال مع جوز"}
   ]
 }

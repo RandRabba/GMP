@@ -1,7 +1,13 @@
-"""USDA FOUNDATION FOODS SOURCE LAYER (Phase 3): the pinned USDA FoodData Central Foundation Foods records exactly as
-published (built by scripts/build_usda_foundation_source.py from the official zip; CC0 1.0, attribution requested).
+"""USDA SOURCE LAYER: pinned USDA FoodData Central records exactly as published (CC0 1.0, attribution requested).
+
+Two releases, each with its own pinned file; every record knows its release (``usda_release``):
+    Foundation 2026-10-29   all Foundation Foods (scripts/build_usda_foundation_source.py)
+    SR Legacy 2018-04       a few selected records (scripts/build_usda_sr_legacy_source.py). USDA released SR Legacy for
+                            the last time in April 2018 and does not update it: every record carries a flag that says so.
 
     records = load_usda_foundation_source(path, expected_sha256=USDA_FOUNDATION_SHA256)
+    records = load_usda_sr_legacy_source()       the selected SR Legacy records
+    records = load_usda_candidate_sources()      both; an id in both releases is refused
     rec = records["usda_fdc:321358"]
     rec.values                     every published nutrient value (USDA id, number, unit, amount, derivation, ...)
     rec.engine_nutrients()         the 5 engine nutrients as FoodNutrient (missing stays not_reported - never zero)
@@ -25,6 +31,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
@@ -37,6 +44,35 @@ USDA_FOUNDATION_RELEASE = "2026-10-29"
 USDA_FOUNDATION_SHA256 = "159a58ee9456f6d12fea81e7b735f2aa38cc64f77c7b0875d50b6fd95a777a0d"
 USDA_FOUNDATION_PATH = (Path(__file__).resolve().parents[2] / "data" / "usda_foundation"
                         / f"usda_fdc_foundation_{USDA_FOUNDATION_RELEASE}.source.json")
+USDA_SR_LEGACY_RELEASE = "2018-04"
+USDA_SR_LEGACY_SHA256 = "aaa2e32a64bb690d02269b6b7b6b6002fa810a05dd70cc1b16772acc6eb0e93c"
+USDA_SR_LEGACY_PATH = (Path(__file__).resolve().parents[2] / "data" / "usda_sr_legacy"
+                       / f"usda_fdc_sr_legacy_{USDA_SR_LEGACY_RELEASE}.source.json")
+NOT_UPDATED_FLAG = "info:USDA_SR_LEGACY_LAST_RELEASED_2018_NOT_UPDATED:record"
+
+
+@dataclass(frozen=True)
+class UsdaRelease:
+    source_id: str
+    data_type: str                  # as in the source file, e.g. "SR Legacy"
+    release: str
+    sha256: str
+    note: str = ""                  # shown wherever the release is named
+
+    @property
+    def label(self) -> str:
+        return f"{self.data_type} {self.release}"
+
+
+USDA_FOUNDATION = UsdaRelease("usda_fdc_foundation", "Foundation", USDA_FOUNDATION_RELEASE, USDA_FOUNDATION_SHA256)
+USDA_SR_LEGACY = UsdaRelease("usda_fdc_sr_legacy", "SR Legacy", USDA_SR_LEGACY_RELEASE, USDA_SR_LEGACY_SHA256,
+                             "last released in April 2018, not updated")
+SrLegacy = Literal["SR Legacy 2018-04"]
+
+
+def usda_release(source_release: str | None) -> UsdaRelease:
+    """The release a food names. None = Foundation (the only release before SR Legacy was added)."""
+    return {None: USDA_FOUNDATION, USDA_SR_LEGACY.label: USDA_SR_LEGACY}[source_release]
 
 MEASURED = frozenset({"A", "AR", "AS", "DA", "PAK", "RKA", "RPA", "JA", "AI", "MA"})
 CALCULATED = frozenset({"NC", "NP", "NR"})
@@ -109,6 +145,7 @@ class UsdaFoodRecord(Contract):
     values: tuple[UsdaValue, ...]
     portions: tuple[dict, ...] = ()
     source_decision: dict
+    source_release: SrLegacy | None = Field(None, description="None = Foundation")
     record_sha256: str
     raw_canonical: str = Field(repr=False)
 
@@ -116,6 +153,10 @@ class UsdaFoodRecord(Contract):
     @property
     def data_status(self) -> str:
         return "ok" if any(v.amount is not None for v in self.values) else "no_nutrient_data"
+
+    @property
+    def usda_release(self) -> UsdaRelease:
+        return usda_release(self.source_release)
 
     def raw(self) -> dict[str, Any]:
         return json.loads(self.raw_canonical)
@@ -159,7 +200,7 @@ class UsdaFoodRecord(Contract):
         """'<severity>:<code>:<nutrient>'. medium = must be accepted by the reviewer before the food can be reviewed /
         approved (estimated or unstated engine values, energy / carbohydrate from an alternative USDA nutrient);
         info = visible, standard (calculated values)."""
-        flags = []
+        flags = [NOT_UPDATED_FLAG] if self.usda_release is USDA_SR_LEGACY else []
         for key, src in self.engine_sources.items():
             for v in self._negative(key):
                 flags.append(f"medium:USDA_NEGATIVE_PUBLISHED_VALUE_{v.nutrient_number}:{key}")
@@ -177,8 +218,8 @@ class UsdaFoodRecord(Contract):
 
     def snapshot_identity(self) -> dict[str, Any]:
         return {"source": "usda_fdc", "source_record_id": self.food_id, "food_kind": "generic_food",
-                "source_version": f"USDA FDC Foundation {USDA_FOUNDATION_RELEASE} record {self.record_sha256[:16]}",
-                "source_sha256": USDA_FOUNDATION_SHA256}
+                "source_version": f"USDA FDC {self.usda_release.label} record {self.record_sha256[:16]}",
+                "source_sha256": self.usda_release.sha256}
 
     def raw_basis(self) -> tuple[float, str, str | None]:
         r = self.raw()
@@ -210,28 +251,55 @@ def _canonical(obj) -> str:
 
 def load_usda_foundation_source(path=USDA_FOUNDATION_PATH, *, expected_sha256: str = USDA_FOUNDATION_SHA256
                                 ) -> dict[str, UsdaFoodRecord]:
+    return _load(path, expected_sha256, USDA_FOUNDATION)
+
+
+def load_usda_sr_legacy_source(path=USDA_SR_LEGACY_PATH, *, expected_sha256: str = USDA_SR_LEGACY_SHA256
+                               ) -> dict[str, UsdaFoodRecord]:
+    return _load(path, expected_sha256, USDA_SR_LEGACY)
+
+
+def combine_sources(*sources: dict[str, UsdaFoodRecord]) -> dict[str, UsdaFoodRecord]:
+    """One source of several releases. A record id belongs to one release only: a second one is refused, never merged."""
+    out: dict[str, UsdaFoodRecord] = {}
+    for source in sources:
+        if twice := sorted(out.keys() & source.keys()):
+            raise UsdaSourceError(f"the same record is in two releases: {', '.join(twice)}")
+        out.update(source)
+    return out
+
+
+def load_usda_candidate_sources() -> dict[str, UsdaFoodRecord]:
+    return combine_sources(load_usda_foundation_source(), load_usda_sr_legacy_source())
+
+
+def _load(path, expected_sha256: str, release: UsdaRelease) -> dict[str, UsdaFoodRecord]:
+    name = f"USDA {release.data_type}"
     try:
         data = Path(path).read_bytes()
     except OSError:
-        raise UsdaSourceError("the USDA Foundation source file cannot be read") from None
+        raise UsdaSourceError(f"the {name} source file cannot be read") from None
     try:
         doc = json.loads(data)
     except ValueError:
-        raise UsdaSourceError("the USDA Foundation source file is not JSON") from None
+        raise UsdaSourceError(f"the {name} source file is not JSON") from None
     if hashlib.sha256(_canonical(doc).encode("utf-8")).hexdigest() != expected_sha256:
-        raise UsdaSourceError("the USDA Foundation source content does not match the pinned SHA-256")
-    if doc.get("source_id") != "usda_fdc_foundation" or doc.get("release") != USDA_FOUNDATION_RELEASE:
-        raise UsdaSourceError("not the pinned USDA Foundation release")
+        raise UsdaSourceError(f"the {name} source content does not match the pinned SHA-256")
+    if doc.get("source_id") != release.source_id or doc.get("release") != release.release:
+        raise UsdaSourceError(f"not the pinned {name} release")
     out = {}
     for f in doc["foods"]:
         raw = _canonical(f)
         ref = f"usda_fdc:{f['fdc_id']}"
         if ref in out:
             raise UsdaSourceError(f"duplicate record {ref}")
+        if f["data_type"] != release.data_type:
+            raise UsdaSourceError(f"{ref} is labelled {f['data_type']!r}, not {release.data_type!r}")
         out[ref] = UsdaFoodRecord(
             food_ref=ref, food_id=str(f["fdc_id"]), ndb_number=f.get("ndb_number"), name_en=f["description"],
             usda_category=f.get("usda_category"), publication_date=f["publication_date"],
             values=tuple(UsdaValue(**v) for v in f["values"]), portions=tuple(f["portions"]),
-            source_decision=f["source_decision"], record_sha256=hashlib.sha256(raw.encode("utf-8")).hexdigest(),
+            source_decision=f["source_decision"],
+            source_release=None if release is USDA_FOUNDATION else release.label, record_sha256=hashlib.sha256(raw.encode("utf-8")).hexdigest(),
             raw_canonical=raw)
     return out
