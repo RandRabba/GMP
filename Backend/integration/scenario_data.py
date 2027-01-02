@@ -37,6 +37,14 @@ def ui_seq_of(uid):
     return UI_FIRST_SEQ + UI_PATIENTS.index(uid)
 
 
+#: only with dms_test_server.py --manual-patients (the phone used by hand): uid -> (allergies, what it is for)
+MANUAL_PATIENTS = {"phone-plain": ((), "no allergies"),
+                   "phone-milk": (("milk",), "a milk allergy: GMP refuses a plan, because too few foods are known to be free of milk"),
+                   "phone-entry": ((), "no allergies yet: make a plan, then enter an allergy yourself")}
+MANUAL_FIRST_SEQ = 301
+TEST_PASSWORD = "synthetic-password"          # gmp_test_session.dart checks it; it protects nothing
+
+
 def token_uid(token):
     """The uid of a test token, or None when it is refused: ``it-<uid>`` or ``tok-<uid>``, optionally followed by
     ``.<claims>.<signature>`` (the browser dashboard reads the claims); ``it-expired-...`` is an expired one."""

@@ -77,7 +77,7 @@ python Patient_App/check_integration.py                    # are the two copies 
 python Patient_App/check_integration.py --analyze --test   # also run the Dart analyzer and the GMP widget tests
 ```
 
-`--analyze` also covers the four Dart tests in `Backend/integration`. For these files in VS Code, see `Backend/TESTING.md`, section 7. The end-to-end tests are skipped here. To run them against local test servers, use `Backend/integration/run_dms_integration.py --patient-app` (`Backend/TESTING.md`, section 5); with `--device` it runs the whole app on an Android virtual device.
+`--analyze` also covers the Dart files in `Backend/integration`. For these files in VS Code, see `Backend/TESTING.md`, section 7. The end-to-end tests are skipped here. To run them against local test servers, use `Backend/integration/run_dms_integration.py --patient-app` (`Backend/TESTING.md`, section 5); with `--device` it runs the whole app on an Android phone or virtual device, and with `--manual` as well you use the app by hand.
 
 The check never changes the app. It needs Flutter on `PATH` and an app whose packages were already fetched. If the app is not in `../DMS-Backend/patient_interface`, add `--app <path>`.
 

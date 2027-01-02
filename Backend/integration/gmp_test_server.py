@@ -6,6 +6,7 @@ talking to the DMS test instance. Not real, and nothing else is replaced:
   Firebase check     test tokens, the same on both sides (scenario_data.token_uid)
   released inputs    a SYNTHETIC release registered in this process only (synthetic_release.py). The production
                      registries are empty: without it every plan is refused, which "broken_engine" below shows.
+                     With --manual that release treats all candidate foods as approved, so that the local meals appear.
   /__e2e__/ routes   exist only here. They cause failures and stand in for the sender of glucose events, because the
                      System Backend does not send any:
     POST /__e2e__/control?source_unavailable=&broken_engine=&fail_commit=&store_down=     (a missing one = off)
@@ -41,6 +42,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, required=True)
     ap.add_argument("--project-names", action="store_true", help="the project's own Arabic names instead of made-up ones")
+    ap.add_argument("--manual", action="store_true", help="for the phone used by hand: the project's names, and a SYNTHETIC "
+                                                          "release that treats all candidate foods as approved")
     a = ap.parse_args()
     if os.environ.get("DMS_GMP_INTEGRATION_TEST") != "1":
         refuse("set DMS_GMP_INTEGRATION_TEST=1 (local integration test only)")
@@ -91,11 +94,11 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory(prefix="gmp_test_server_", ignore_cleanup_errors=True) as tmp:
         names = True
-        if a.project_names:                       # only the names; every setting of the release stays synthetic
+        if a.project_names or a.manual:                       # only the names; every setting of the release stays synthetic
             import dms_ml
             form = Path(dms_ml.__file__).resolve().parents[1] / "data/release/gmp_release_settings_v1.json"
             names = json.loads(form.read_text(encoding="utf-8"))["arabic_names"]
-        files = synthetic_release.release_files(Path(tmp), arabic_names=names, **{
+        files = synthetic_release.release_files(Path(tmp), arabic_names=names, treat_all_foods_as_approved=a.manual, **{
             "preservation.enabled": True, "preservation.accept_estimated_portions": True,
             "preservation.max_history_meals_per_type": 3, "variety.max_uses_in_window": 7})
         synthetic_release.register(files, os.environ.__setitem__, lambda table, k, v: table.__setitem__(k, v))
@@ -129,6 +132,8 @@ def main() -> None:
                                    classification_source="SYNTHETIC classifier"))
             return {"kind": out.kind, "action": out.extra.get("action"), "detail": out.detail}
 
+        if a.manual:
+            print("SYNTHETIC RELEASE: all candidate foods are treated as approved. Nobody approved them.", flush=True)
         print(f"GMP TEST INSTANCE READY http://127.0.0.1:{a.port}", flush=True)
         uvicorn.run(app, host="127.0.0.1", port=a.port, log_level="warning")
 
